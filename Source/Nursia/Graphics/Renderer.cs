@@ -11,7 +11,12 @@ namespace Nursia.Graphics;
 /// </summary>
 public sealed class Renderer : IDisposable
 {
-	private readonly record struct DrawItem(DrModelMeshPart Part, Matrix World, Effect Effect, BoundingSphere Sphere);
+	private readonly record struct DrawItem(
+		DrModelMeshPart Part,
+		Matrix World,
+		Effect Effect,
+		BoundingSphere Sphere,
+		Matrix[]? SkinTransforms);
 
 	private static readonly RasterizerState WireframeRasterizerState = new()
 	{
@@ -36,6 +41,7 @@ public sealed class Renderer : IDisposable
 	private SkyEffect? _skyEffect;
 	private VertexBuffer? _fullScreenVertexBuffer;
 	private DepthEffect? _depthEffect;
+	private DepthEffect? _skinnedDepthEffect;
 	private DepthViewEffect? _depthViewEffect;
 	private BlitEffect? _blitEffect;
 	private FxaaEffect? _fxaaEffect;
@@ -126,23 +132,89 @@ public sealed class Renderer : IDisposable
 	/// </exception>
 	public void EnqueuePart(DrModelMeshPart part, Matrix world, Effect effect)
 	{
+		EnqueuePart(part, world, effect, skinTransforms: null);
+	}
+
+	/// <summary>
+	/// Culls and enqueues the specified mesh part using the specified effect and skinning
+	/// transforms.
+	/// </summary>
+	/// <param name="part">The mesh part to enqueue.</param>
+	/// <param name="world">The world transform applied to the mesh part.</param>
+	/// <param name="effect">The effect used to render the mesh part.</param>
+	/// <param name="skinTransforms">
+	/// The skinning transforms for a skinned mesh part in its current pose, or
+	/// <see langword="null"/> for a static mesh part.
+	/// </param>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="part"/> or <paramref name="effect"/> is <see langword="null"/>.
+	/// </exception>
+	/// <exception cref="ArgumentException">
+	/// <paramref name="skinTransforms"/> is supplied for a static mesh part.
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// A renderer frame is not open, the skinning configuration does not match the mesh part,
+	/// or the mesh requires more than <see cref="Nrs.Constants.MaximumBones"/> bone transforms.
+	/// </exception>
+	public void EnqueuePart(DrModelMeshPart part, Matrix world, Effect effect, Matrix[]? skinTransforms)
+	{
 		ThrowIfDisposed();
 		ArgumentNullException.ThrowIfNull(part);
 		ArgumentNullException.ThrowIfNull(effect);
 		EnsureFrameOpen();
+
+		bool isSkinned = part.Skin is not null;
+		if (isSkinned)
+		{
+			if (skinTransforms is null || skinTransforms.Length == 0)
+			{
+				throw new InvalidOperationException(
+					"Skinned mesh parts require non-empty skin transforms.");
+			}
+
+			if (skinTransforms.Length > Nrs.Constants.MaximumBones)
+			{
+				throw new InvalidOperationException(
+					$"Skinned mesh parts support at most {Nrs.Constants.MaximumBones} bone transforms.");
+			}
+
+			if (effect is not IEffectSkinning { IsSkinned: true })
+			{
+				throw new InvalidOperationException(
+					"Skinned mesh parts require an effect created for skinned meshes.");
+			}
+		}
+		else
+		{
+			if (skinTransforms is not null)
+			{
+				throw new ArgumentException(
+					"Skin transforms can only be supplied for skinned mesh parts.",
+					nameof(skinTransforms));
+			}
+
+			if (effect is IEffectSkinning { IsSkinned: true })
+			{
+				throw new InvalidOperationException(
+					"A skinned effect can only render skinned mesh parts.");
+			}
+		}
 
 		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
 		{
 			return;
 		}
 
-		BoundingSphere sphere = part.BoundingSphere.TransformSphere(world);
+		Matrix cullTransform = skinTransforms is { Length: > 0 }
+			? skinTransforms[0] * world
+			: world;
+		BoundingSphere sphere = part.BoundingSphere.TransformSphere(cullTransform);
 		if (!sphere.IntersectsFrustum(_frustum))
 		{
 			return;
 		}
 
-		var item = new DrawItem(part, world, effect, sphere);
+		var item = new DrawItem(part, world, effect, sphere, skinTransforms);
 		if (effect is IEffectScreenBuffer)
 		{
 			_screenItems.Add(item);
@@ -184,6 +256,7 @@ public sealed class Renderer : IDisposable
 		_fullScreenVertexBuffer?.Dispose();
 		_skyEffect?.Dispose();
 		_depthEffect?.Dispose();
+		_skinnedDepthEffect?.Dispose();
 		_depthViewEffect?.Dispose();
 		_blitEffect?.Dispose();
 		_fxaaEffect?.Dispose();
@@ -195,6 +268,7 @@ public sealed class Renderer : IDisposable
 		_fullScreenVertexBuffer = null;
 		_skyEffect = null;
 		_depthEffect = null;
+		_skinnedDepthEffect = null;
 		_depthViewEffect = null;
 		_blitEffect = null;
 		_fxaaEffect = null;
@@ -339,14 +413,24 @@ public sealed class Renderer : IDisposable
 
 	private void RenderDepthPass()
 	{
-		_depthEffect ??= new DepthEffect();
-
 		BeginRenderTargetPass(_sceneDepthTarget!, Color.White, true, true);
 		try
 		{
 			foreach (DrawItem item in _opaqueItems)
 			{
-				RenderItem(item, _depthEffect, screenBuffer: null, depthBuffer: null);
+				DepthEffect depthEffect;
+				if (item.SkinTransforms is not null)
+				{
+					_skinnedDepthEffect ??= new DepthEffect(skinned: true);
+					depthEffect = _skinnedDepthEffect;
+				}
+				else
+				{
+					_depthEffect ??= new DepthEffect();
+					depthEffect = _depthEffect;
+				}
+
+				RenderItem(item, depthEffect, screenBuffer: null, depthBuffer: null);
 			}
 		}
 		finally
@@ -423,6 +507,11 @@ public sealed class Renderer : IDisposable
 		if (effect is IEffectDepthBuffer depthBufferEffect)
 		{
 			depthBufferEffect.DepthBuffer = depthBuffer;
+		}
+
+		if (effect is IEffectSkinning skinningEffect)
+		{
+			skinningEffect.SkinTransforms = item.SkinTransforms;
 		}
 
 		Camera camera = _camera!;

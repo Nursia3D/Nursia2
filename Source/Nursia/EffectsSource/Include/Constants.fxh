@@ -1,0 +1,2 @@
+#define MAX_BONES 72
+#define SKY_GRADIENT_EXPONENT 0.55

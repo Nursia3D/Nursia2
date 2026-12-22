@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Writes projected depth for the opaque scene into the red channel of a render target.
 /// </summary>
-internal sealed class DepthEffect : BaseEffect, IEffectTransforms
+internal sealed class DepthEffect : BaseEffect, IEffectTransforms, IEffectSkinning
 {
 	[Flags]
 	private enum DirtyFlags
@@ -14,22 +14,53 @@ internal sealed class DepthEffect : BaseEffect, IEffectTransforms
 		None = 0,
 		World = 1 << 0,
 		ViewProjection = 1 << 1,
-		All = World | ViewProjection
+		Skinning = 1 << 2,
+		All = World | ViewProjection | Skinning
 	}
 
 	private readonly EffectParameter _worldParam;
 	private readonly EffectParameter _viewProjectionParam;
+	private readonly EffectParameter? _bonesParam;
 
 	private Matrix _world = Matrix.Identity;
 	private Matrix _view = Matrix.Identity;
 	private Matrix _projection = Matrix.Identity;
+	private Matrix[]? _skinTransforms;
 	private DirtyFlags dirtyFlags = DirtyFlags.All;
 
-	public DepthEffect()
-		: base(LoadEffect())
+	public DepthEffect(bool skinned = false)
+		: base(LoadEffect(skinned))
 	{
+		IsSkinned = skinned;
 		_worldParam = GetParameter("World");
 		_viewProjectionParam = GetParameter("ViewProjection");
+		_bonesParam = skinned ? GetParameter("Bones") : null;
+	}
+
+	public bool IsSkinned { get; }
+
+	public Matrix[]? SkinTransforms
+	{
+		get => _skinTransforms;
+		set
+		{
+			if (value is not null && !IsSkinned)
+			{
+				throw new InvalidOperationException(
+					"Skin transforms can only be assigned to an effect created with skinned: true.");
+			}
+
+			if (value is not null && value.Length > Nrs.Constants.MaximumBones)
+			{
+				throw new ArgumentOutOfRangeException(
+					nameof(value),
+					value.Length,
+					$"At most {Nrs.Constants.MaximumBones} bone transforms are supported.");
+			}
+
+			_skinTransforms = value;
+			dirtyFlags |= DirtyFlags.Skinning;
+		}
 	}
 
 	/// <inheritdoc/>
@@ -81,6 +112,16 @@ internal sealed class DepthEffect : BaseEffect, IEffectTransforms
 			_viewProjectionParam.SetValue(_view * _projection);
 			dirtyFlags &= ~DirtyFlags.ViewProjection;
 		}
+
+		if ((dirtyFlags & DirtyFlags.Skinning) != 0)
+		{
+			if (_bonesParam is not null && _skinTransforms is { Length: > 0 })
+			{
+				_bonesParam.SetValue(_skinTransforms);
+			}
+
+			dirtyFlags &= ~DirtyFlags.Skinning;
+		}
 	}
 
 	private EffectParameter GetParameter(string name)
@@ -89,8 +130,8 @@ internal sealed class DepthEffect : BaseEffect, IEffectTransforms
 			?? throw new InvalidOperationException($"Effect parameter '{name}' was not found.");
 	}
 
-	private static Effect LoadEffect()
+	private static Effect LoadEffect(bool skinned)
 	{
-		return EffectsAssets.LoadEffect("Depth.efb");
+		return EffectsAssets.LoadEffect("Depth.efb", skinned);
 	}
 }

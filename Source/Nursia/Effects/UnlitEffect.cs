@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders meshes without lighting.
 /// </summary>
-public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog
+public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEffectSkinning
 {
 	[Flags]
 	private enum DirtyFlags
@@ -18,7 +18,8 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog
 		FogColor = 1 << 3,
 		FogEnable = 1 << 4,
 		DiffuseTexture = 1 << 5,
-		All = WorldViewProjection | MaterialColor | Fog | FogColor | FogEnable | DiffuseTexture
+		Skinning = 1 << 6,
+		All = WorldViewProjection | MaterialColor | Fog | FogColor | FogEnable | DiffuseTexture | Skinning
 	}
 
 	private readonly EffectParameter _worldViewProjectionParam;
@@ -26,11 +27,13 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog
 	private readonly EffectParameter _diffuseColorParam;
 	private readonly EffectParameter _fogVectorParam;
 	private readonly EffectParameter _fogColorParam;
+	private readonly EffectParameter? _bonesParam;
 
 	private Matrix _world = Matrix.Identity;
 	private Matrix _view = Matrix.Identity;
 	private Matrix _projection = Matrix.Identity;
 	private Texture2D? _diffuseTexture;
+	private Matrix[]? _skinTransforms;
 	private Vector4 _diffuseColor = Vector4.One;
 	private bool _fogEnabled;
 	private float _fogStart;
@@ -45,13 +48,61 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog
 	/// <see cref="Nrs.Game"/> has not been set.
 	/// </exception>
 	public UnlitEffect()
-		: base(LoadEffect())
+		: this(false)
 	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="UnlitEffect"/> class.
+	/// </summary>
+	/// <param name="skinned">Whether the effect renders skinned meshes.</param>
+	/// <exception cref="InvalidOperationException">
+	/// <see cref="Nrs.Game"/> has not been set.
+	/// </exception>
+	public UnlitEffect(bool skinned)
+		: base(LoadEffect(skinned))
+	{
+		IsSkinned = skinned;
 		_worldViewProjectionParam = GetParameter("WorldViewProjection");
 		_diffuseTextureParam = GetParameter("DiffuseTexture");
 		_diffuseColorParam = GetParameter("DiffuseColor");
 		_fogVectorParam = GetParameter("FogVector");
 		_fogColorParam = GetParameter("FogColor");
+		_bonesParam = skinned ? GetParameter("Bones") : null;
+	}
+
+	/// <inheritdoc/>
+	public bool IsSkinned { get; }
+
+	/// <inheritdoc/>
+	/// <exception cref="InvalidOperationException">
+	/// The effect was not created for skinned meshes.
+	/// </exception>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// The array has more than <see cref="Nrs.Constants.MaximumBones"/> elements.
+	/// </exception>
+	public Matrix[]? SkinTransforms
+	{
+		get => _skinTransforms;
+		set
+		{
+			if (value is not null && !IsSkinned)
+			{
+				throw new InvalidOperationException(
+					"Skin transforms can only be assigned to an effect created with skinned: true.");
+			}
+
+			if (value is not null && value.Length > Nrs.Constants.MaximumBones)
+			{
+				throw new ArgumentOutOfRangeException(
+					nameof(value),
+					value.Length,
+					$"At most {Nrs.Constants.MaximumBones} bone transforms are supported.");
+			}
+
+			_skinTransforms = value;
+			dirtyFlags |= DirtyFlags.Skinning;
+		}
 	}
 
 	/// <inheritdoc/>
@@ -185,6 +236,16 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog
 			dirtyFlags &= ~DirtyFlags.DiffuseTexture;
 		}
 
+		if ((dirtyFlags & DirtyFlags.Skinning) != 0)
+		{
+			if (_bonesParam is not null && _skinTransforms is { Length: > 0 })
+			{
+				_bonesParam.SetValue(_skinTransforms);
+			}
+
+			dirtyFlags &= ~DirtyFlags.Skinning;
+		}
+
 		if ((dirtyFlags & DirtyFlags.FogColor) != 0)
 		{
 			_fogColorParam.SetValue(_fogColor);
@@ -229,8 +290,8 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog
 			?? throw new InvalidOperationException($"Effect parameter '{name}' was not found.");
 	}
 
-	private static Effect LoadEffect()
+	private static Effect LoadEffect(bool skinned)
 	{
-		return EffectsAssets.LoadEffect("Unlit.efb");
+		return EffectsAssets.LoadEffect("Unlit.efb", skinned);
 	}
 }

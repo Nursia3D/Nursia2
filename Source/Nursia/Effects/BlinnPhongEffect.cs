@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders with Blinn-Phong lighting.
 /// </summary>
-public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDirectLight, IEffectFog
+public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDirectLight, IEffectFog, IEffectSkinning
 {
 	[Flags]
 	private enum DirtyFlags
@@ -21,7 +21,8 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 		FogColor = 1 << 6,
 		FogEnable = 1 << 7,
 		DiffuseTexture = 1 << 8,
-		All = World | WorldViewProjection | CameraPosition | MaterialColor | Lighting | Fog | FogColor | FogEnable | DiffuseTexture
+		Skinning = 1 << 9,
+		All = World | WorldViewProjection | CameraPosition | MaterialColor | Lighting | Fog | FogColor | FogEnable | DiffuseTexture | Skinning
 	}
 
 	private readonly EffectParameter _worldParam;
@@ -36,12 +37,14 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 	private readonly EffectParameter _ambientLightColorParam;
 	private readonly EffectParameter _fogVectorParam;
 	private readonly EffectParameter _fogColorParam;
+	private readonly EffectParameter? _bonesParam;
 
 	private Matrix _world = Matrix.Identity;
 	private Matrix _view = Matrix.Identity;
 	private Matrix _projection = Matrix.Identity;
 	private Vector3 _cameraPosition;
 	private Texture2D? _diffuseTexture;
+	private Matrix[]? _skinTransforms;
 	private Vector3 _lightDirection = Vector3.Normalize(new Vector3(-0.5f, -1f, -0.4f));
 	private Vector3 _lightColor = Vector3.One;
 	private Vector3 _ambientLightColor = new(0.35f);
@@ -61,8 +64,21 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 	/// <see cref="Nrs.Game"/> has not been set.
 	/// </exception>
 	public BlinnPhongEffect()
-		: base(LoadEffect())
+		: this(false)
 	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="BlinnPhongEffect"/> class.
+	/// </summary>
+	/// <param name="skinned">Whether the effect renders skinned meshes.</param>
+	/// <exception cref="InvalidOperationException">
+	/// <see cref="Nrs.Game"/> has not been set.
+	/// </exception>
+	public BlinnPhongEffect(bool skinned)
+		: base(LoadEffect(skinned))
+	{
+		IsSkinned = skinned;
 		_worldParam = GetParameter("World");
 		_worldViewProjectionParam = GetParameter("WorldViewProjection");
 		_cameraPositionParam = GetParameter("CameraPosition");
@@ -75,6 +91,41 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 		_ambientLightColorParam = GetParameter("AmbientLightColor");
 		_fogVectorParam = GetParameter("FogVector");
 		_fogColorParam = GetParameter("FogColor");
+		_bonesParam = skinned ? GetParameter("Bones") : null;
+	}
+
+	/// <inheritdoc/>
+	public bool IsSkinned { get; }
+
+	/// <inheritdoc/>
+	/// <exception cref="InvalidOperationException">
+	/// The effect was not created for skinned meshes.
+	/// </exception>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// The array has more than <see cref="Nrs.Constants.MaximumBones"/> elements.
+	/// </exception>
+	public Matrix[]? SkinTransforms
+	{
+		get => _skinTransforms;
+		set
+		{
+			if (value is not null && !IsSkinned)
+			{
+				throw new InvalidOperationException(
+					"Skin transforms can only be assigned to an effect created with skinned: true.");
+			}
+
+			if (value is not null && value.Length > Nrs.Constants.MaximumBones)
+			{
+				throw new ArgumentOutOfRangeException(
+					nameof(value),
+					value.Length,
+					$"At most {Nrs.Constants.MaximumBones} bone transforms are supported.");
+			}
+
+			_skinTransforms = value;
+			dirtyFlags |= DirtyFlags.Skinning;
+		}
 	}
 
 	/// <inheritdoc/>
@@ -300,6 +351,16 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 			dirtyFlags &= ~DirtyFlags.DiffuseTexture;
 		}
 
+		if ((dirtyFlags & DirtyFlags.Skinning) != 0)
+		{
+			if (_bonesParam is not null && _skinTransforms is { Length: > 0 })
+			{
+				_bonesParam.SetValue(_skinTransforms);
+			}
+
+			dirtyFlags &= ~DirtyFlags.Skinning;
+		}
+
 		if ((dirtyFlags & DirtyFlags.Lighting) != 0)
 		{
 			_lightDirectionParam.SetValue(_lightDirection);
@@ -352,8 +413,8 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 			?? throw new InvalidOperationException($"Effect parameter '{name}' was not found.");
 	}
 
-	private static Effect LoadEffect()
+	private static Effect LoadEffect(bool skinned)
 	{
-		return EffectsAssets.LoadEffect("BlinnPhong.efb");
+		return EffectsAssets.LoadEffect("BlinnPhong.efb", skinned);
 	}
 }

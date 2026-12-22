@@ -101,6 +101,31 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
+	public void IEffectSkinning_HasSkinningProperties()
+	{
+		Assert.Equal(typeof(bool), typeof(IEffectSkinning).GetProperty(nameof(IEffectSkinning.IsSkinned))!.PropertyType);
+		Assert.Equal(typeof(Matrix[]), typeof(IEffectSkinning).GetProperty(nameof(IEffectSkinning.SkinTransforms))!.PropertyType);
+	}
+
+	[Fact]
+	public void BlinnPhongAndUnlit_ImplementIEffectSkinning()
+	{
+		Assert.True(typeof(IEffectSkinning).IsAssignableFrom(typeof(BlinnPhongEffect)));
+		Assert.True(typeof(IEffectSkinning).IsAssignableFrom(typeof(UnlitEffect)));
+	}
+
+	[Fact]
+	public void SkinnedEffectResourcesAreEmbedded()
+	{
+		var assembly = typeof(BlinnPhongEffect).Assembly;
+		string[] resources = assembly.GetManifestResourceNames();
+
+		Assert.Contains("Resources.Effects.BlinnPhong_SKINNED.efb", resources);
+		Assert.Contains("Resources.Effects.Unlit_SKINNED.efb", resources);
+		Assert.Contains("Resources.Effects.Depth_SKINNED.efb", resources);
+	}
+
+	[Fact]
 	public void MeshNodeBase_ExposesEffectProperty()
 	{
 		Assert.Equal(typeof(Effect), typeof(MeshNodeBase).GetProperty(nameof(MeshNodeBase.Effect))!.PropertyType);

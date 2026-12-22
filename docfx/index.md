@@ -12,11 +12,15 @@ Nursia is a lightweight 3D rendering engine for MonoGame. Its scope is rendering
   (`Nursia.Graphics.RenderEnvironment`, with `RenderEnvironment.Default`)
 - Global graphics settings (`Nrs.GraphicsSettings.FxaaEnabled`)
 - Effects framework with `IEffectTransforms`, `IEffectTransforms2`, `IEffectDirectLight`,
-  `BlinnPhongEffect`, `FxaaEffect`, `SkyEffect`, `UnlitEffect`, and `WaterEffect`
-  (`Nursia.Effects`), plus `IEffectFog` support
+  `IEffectSkinning`, `BlinnPhongEffect`, `FxaaEffect`, `SkyEffect`, `UnlitEffect`, and
+  `WaterEffect` (`Nursia.Effects`), plus `IEffectFog` support
 - Render statistics (`Nursia.Graphics.RenderStatistics`)
-- Basic scene graph with `Scene`, `SceneNode`, and primitive mesh nodes (`Nursia.SceneGraph`)
+- Basic scene graph with `Scene`, `SceneNode`, mesh nodes, and model nodes
+  (`Nursia.SceneGraph`)
+- Model nodes rendering `DrModelInstance` with skinned meshes (`ModelNode`)
 - Mesh nodes and primitive nodes (`BoxNode`, `SphereNode`, `PlaneNode`, etc.)
+- Skinned Blinn-Phong and unlit rendering with up to `Nrs.Constants.MaximumBones` (72) bones
+  per skinned draw
 - Height-field terrain with LOD, skirts, and layered textures (`TerrainNode`, `TerrainEffect`,
   and related classes in `Nursia.SceneGraph.Landscape`)
 - Water surface node with shorelines, refraction, and sky reflection (`WaterNode`,

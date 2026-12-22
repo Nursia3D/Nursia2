@@ -1,4 +1,4 @@
-# Mesh and Primitive Nodes
+# Mesh, Model and Primitive Nodes
 
 `SceneNode` subclasses for visual geometry.
 
@@ -15,6 +15,29 @@
 
 `Render(Renderer)` draws `Mesh` with `GlobalTransform` using `Effect`, then renders its
 children. It throws `InvalidOperationException` if `Effect` is not set.
+
+## ModelNode
+
+`Nursia.SceneGraph.ModelNode` is a `SceneNode` that renders every mesh part of a
+`DigitalRiseModel.DrModelInstance`:
+
+| Member | Description |
+| --- | --- |
+| `ModelNode(DrModelInstance instance)` | Creates a node for the model instance |
+| `Instance` | The rendered `DrModelInstance` |
+| `Effect` | `Effect?` used to draw the model; must be set before rendering |
+| `Flags` | Initialized to `SceneNodeFlags.Renderable` |
+
+For each mesh part, `Render(Renderer)` computes:
+
+- Skinned parts (`part.Skin != null`): `Instance.GetSkinTransforms(skin.Index)` is supplied to
+  the renderer and `GlobalTransform` is the world transform.
+- Static parts: the part's parent bone absolute transform is multiplied by `GlobalTransform`.
+
+Skinned models require an effect created for skinned meshes, such as
+`new BlinnPhongEffect(skinned: true)` or `new UnlitEffect(skinned: true)`. `Render` throws
+`InvalidOperationException` if `Effect` is not set or if the effect does not match the part's
+skinning state.
 
 ## PrimitiveNodeBase
 
@@ -63,4 +86,15 @@ var box = new BoxNode(new Vector3(2f))
 root.AddChild(box);
 
 box.Size = new Vector3(3f, 1f, 2f); // marks the mesh dirty; recreated on next Mesh access
+```
+
+A skinned model can be added with `ModelNode`:
+
+```csharp
+var model = assetManager.LoadDrModel(Nrs.GraphicsDevice, "character.gltf");
+var node = new ModelNode(new DrModelInstance(model))
+{
+	Effect = new BlinnPhongEffect(skinned: true)
+};
+root.AddChild(node);
 ```

@@ -8,11 +8,12 @@ Lightweight 3D rendering engine for MonoGame. Rendering only.
 
 ## Features
 
-- Scene graph with `Scene`, `SceneNode`, `MeshNodeBase`, and built-in primitive nodes
-- Explicit-effect renderer with deferred draw queueing, frustum culling, and effect interfaces for transforms, direct light, fog, screen buffers, and depth buffers
+- Scene graph with `Scene`, `SceneNode`, `MeshNodeBase`, `ModelNode`, and built-in primitive nodes
+- Explicit-effect renderer with deferred draw queueing, frustum culling, and effect interfaces for transforms, direct light, fog, screen buffers, depth buffers, and skinning
 - Render environment with direct light, fog, and procedural sky settings
 - Global graphics settings (`Nrs.GraphicsSettings.FxaaEnabled`)
-- Effects: Blinn-Phong, unlit, sky, terrain, water, and FXAA
+- Effects: Blinn-Phong and unlit effects with skinned variants, sky, terrain, water, and FXAA
+- Skeletal mesh rendering with `ModelNode` and `DrModelInstance` (up to `Nrs.Constants.MaximumBones` = 72 bones per skinned draw)
 - Height-field terrain with LOD, skirts, and layered splat textures
 - Water surfaces with animated normals, sky reflection, refraction, depth-based shorelines, and murkiness
 - Free camera, render statistics, and debug views for wireframe, terrain LODs, bounding spheres, depth buffer, and screen buffer
@@ -25,10 +26,10 @@ See [docfx/](docfx/).
 
 | Project | Size | LoC |
 | --- | ---: | ---: |
-| Nursia.MonoGame | 134.5 KB | 5734 |
-| Nursia.Tests | 51.1 KB | 1658 |
-| Samples | 45.2 KB | 1786 |
-| **Total** | **230.8 KB** | **9178** |
+| Nursia.MonoGame | 144.8 KB | 6105 |
+| Nursia.Tests | 53.4 KB | 1744 |
+| Samples | 54.6 KB | 2213 |
+| **Total** | **252.8 KB** | **10062** |
 
 ## License
 

@@ -1,3 +1,5 @@
+#include "Include/Constants.fxh"
+
 float4x4 World;
 float4x4 ViewProjection;
 float3 CameraPosition;
@@ -114,7 +116,7 @@ float4 MainPS(VSOutput input) : SV_Target
 	float3 skyReflection = lerp(
 		SkyHorizonColor,
 		SkyZenithColor,
-		pow(saturate(reflectedDir.y), 0.55));
+		pow(saturate(reflectedDir.y), SKY_GRADIENT_EXPONENT));
 	float sunSpecular = pow(saturate(dot(reflectedDir, sunDir)), SpecularPower);
 	float3 reflected = skyReflection + SunColor * sunSpecular;
 

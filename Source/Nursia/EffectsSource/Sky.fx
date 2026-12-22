@@ -1,3 +1,5 @@
+#include "Include/Constants.fxh"
+
 float4x4 InverseViewProjection;
 float3 CameraPosition;
 float3 SunDirection;
@@ -37,7 +39,7 @@ float4 MainPS(VSOutput input) : SV_Target
 	float height = ray.y;
 
 	float up = saturate(height);
-	float3 sky = lerp(HorizonColor, ZenithColor, pow(up, 0.55));
+	float3 sky = lerp(HorizonColor, ZenithColor, pow(up, SKY_GRADIENT_EXPONENT));
 	sky = lerp(sky, GroundColor, saturate(-height * 4.0));
 
 	float horizonBand = pow(1.0 - saturate(abs(height)), 3.0);

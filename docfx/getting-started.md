@@ -54,6 +54,27 @@ dotnet run --project Samples/Terrain/Terrain.MonoGame.csproj
 
 See [Terrain Sample](samples/terrain.md) for details and screenshot mode.
 
+## Run the Character sample
+
+```sh
+dotnet run --project Samples/Character/Character.MonoGame.csproj
+```
+
+The Character sample loads `mixamo.gltf`, plays its `Idle` animation on a `DrModelInstance`,
+and renders it through `ModelNode` using a skinned `BlinnPhongEffect`.
+
+Controls:
+
+| Input | Action |
+| --- | --- |
+| `W`, `A`, `S`, `D` | Move along the camera's forward and right directions |
+| `Q`, `E` | Move down and up |
+| `Z`, `C` | Roll the camera |
+| Left mouse drag | Look around (yaw and pitch) |
+| `Esc` | Exit |
+
+See [Character Sample](samples/character.md) for details and screenshot mode.
+
 ## Global access with Nrs
 
 Assign `Nrs.Game` before using Nursia:

@@ -32,7 +32,9 @@ finally
 
 `SceneNode.Render(Renderer)` is virtual. The base implementation renders all children.
 `MeshNodeBase` overrides it to draw its mesh part with `GlobalTransform` as the world
-transform, then renders its children.
+transform, then renders its children. `ModelNode` queues every mesh part of a
+`DrModelInstance`, applying skin transforms to skinned parts and parent-bone transforms to
+static parts, then renders its children.
 
 ```csharp
 SceneNode root = new SceneNode();

@@ -44,7 +44,11 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
 3. `EnqueuePart(part, world, effect)` culls the mesh part against the camera frustum using
    `part.BoundingSphere` transformed by `world` and queues the visible draw. Draws whose effect
    implements `IEffectScreenBuffer` go to the secondary screen-buffer list; all other draws go
-   to the opaque list. Culled parts are skipped without affecting `Statistics`.
+   to the opaque list. Culled parts are skipped without affecting `Statistics`. The overload
+   `EnqueuePart(part, world, effect, skinTransforms)` supplies bone transforms for skinned parts;
+   skinned parts require a non-empty transform array of at most
+   `Nrs.Constants.MaximumBones` entries and an `IEffectSkinning` effect whose `IsSkinned` is
+   `true`. Static parts cannot use a skinned effect.
 4. `End()` renders the queued draws and finishes the frame. The procedural sky is rendered
    automatically when `RenderEnvironment.SkyEnabled` is true. If the screen-buffer list is
    empty and FXAA is disabled, the sky and opaque list render directly to the current target.
@@ -60,10 +64,11 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
 
 During rendering the renderer sets `World`, `View`, and `Projection` on effects implementing
 `IEffectTransforms`, `CameraPosition` on effects implementing `IEffectTransforms2`, direct light
-properties from the environment on effects implementing `IEffectDirectLight`, and fog properties
-from the environment on effects implementing `IEffectFog`. Optional `BlendState`,
-`DepthStencilState`, and `RasterizerState` values from a `BaseEffect` override the frame's
-default states for the draw and are restored afterward.
+properties from the environment on effects implementing `IEffectDirectLight`, fog properties
+from the environment on effects implementing `IEffectFog`, and skinning transforms on effects
+implementing `IEffectSkinning`. Optional `BlendState`, `DepthStencilState`, and
+`RasterizerState` values from a `BaseEffect` override the frame's default states for the draw and
+are restored afterward.
 
 The frame must be ended even if drawing throws:
 
@@ -83,7 +88,8 @@ finally
 Scenes without screen-buffer effects render directly to the current target only when FXAA is
 disabled; the offscreen pipeline is used when the screen-buffer list is non-empty or
 `Nrs.GraphicsSettings.FxaaEnabled` is true. A depth buffer is only created when a queued effect
-implements `IEffectDepthBuffer`.
+implements `IEffectDepthBuffer`. The depth pass uses `Depth_SKINNED.efb` for skinned parts and
+`Depth.efb` for static parts.
 
 ## Lighting and fog
 

@@ -1,3 +1,5 @@
+#include "Include/Constants.fxh"
+
 float4x4 WorldViewProjection;
 float4 DiffuseColor;
 float4 FogVector;
@@ -13,10 +15,18 @@ sampler2D DiffuseTextureSampler = sampler_state
 	AddressV = Wrap;
 };
 
+#ifdef SKINNED
+float4x3 Bones[MAX_BONES];
+#endif
+
 struct VSInput
 {
 	float4 Position : POSITION;
 	float2 TextureCoordinate : TEXCOORD0;
+#ifdef SKINNED
+	float4 BlendWeights : BLENDWEIGHT;
+	int4 BlendIndices : BLENDINDICES;
+#endif
 };
 
 struct VSOutput
@@ -29,10 +39,21 @@ struct VSOutput
 VSOutput MainVS(VSInput input)
 {
 	VSOutput output;
+	float4 position = input.Position;
 
-	output.Position = mul(input.Position, WorldViewProjection);
+#ifdef SKINNED
+	float4x3 skinning = 0;
+	skinning += Bones[input.BlendIndices.x] * input.BlendWeights.x;
+	skinning += Bones[input.BlendIndices.y] * input.BlendWeights.y;
+	skinning += Bones[input.BlendIndices.z] * input.BlendWeights.z;
+	skinning += Bones[input.BlendIndices.w] * input.BlendWeights.w;
+
+	position = float4(mul(input.Position, skinning), 1.0);
+#endif
+
+	output.Position = mul(position, WorldViewProjection);
 	output.TextureCoordinate = input.TextureCoordinate;
-	output.FogFactor = saturate(dot(input.Position, FogVector));
+	output.FogFactor = saturate(dot(position, FogVector));
 
 	return output;
 }

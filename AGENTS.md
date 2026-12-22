@@ -25,7 +25,8 @@ Source/
   Nursia/               engine source + Nursia.MonoGame.csproj
     Graphics/           low-level rendering (namespace Nursia.Graphics)
     Effects/            effect classes (namespace Nursia.Effects)
-    EffectsSource/      effect shader sources (.fx); build outputs are ignored
+      Interfaces/       effect interfaces (namespace Nursia.Effects)
+    EffectsSource/      effect shaders, variants, and Include/ shared constants; build outputs are ignored
     Resources/          embedded engine textures (water normal maps)
     SceneGraph/         scene graph hierarchy (namespace Nursia.SceneGraph)
       Primitives/       built-in primitive nodes (namespace Nursia.SceneGraph.Primitives)
@@ -75,6 +76,9 @@ AGENTS.md
 ### Effects
 
 - Effect source code lives in `Source/Nursia/EffectsSource/*.fx`.
+- Shared shader constants live in `Source/Nursia/EffectsSource/Include/Constants.fxh`.
+- Effect variants are declared with sibling `.xml` files (for example `BlinnPhong.xml`) and loaded
+  with matching preprocessor defines.
 - Compiled effect binaries and generated build scripts are not committed; they are ignored by
   git via `Source/Nursia/EffectsSource/*/`.
 - Build effects locally with `efscriptgen Source/Nursia/EffectsSource`, then `mgfxc` matching the

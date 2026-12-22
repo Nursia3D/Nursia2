@@ -24,6 +24,12 @@ public sealed class NrsTests
 	}
 
 	[Fact]
+	public void Constants_MaximumBones_Is72()
+	{
+		Assert.Equal(72, Nrs.Constants.MaximumBones);
+	}
+
+	[Fact]
 	public void Debug_ShowTerrainLods_CanBeSet()
 	{
 		bool previous = Nrs.Debug.ShowTerrainLods;

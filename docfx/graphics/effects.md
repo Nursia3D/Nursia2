@@ -87,14 +87,31 @@ for the effect:
 | --- | --- |
 | `Texture2D? DepthBuffer` | Projected-depth texture of the opaque scene |
 
+## IEffectSkinning
+
+`Nursia.Effects.IEffectSkinning` exposes skinning support for effects that can render skinned
+meshes:
+
+| Member | Description |
+| --- | --- |
+| `bool IsSkinned` | Whether the effect was loaded for skinned meshes |
+| `Matrix[]? SkinTransforms` | Bone transforms used to skin the mesh |
+
+Skinned effects accept up to `Nrs.Constants.MaximumBones` (72) bone transforms. The renderer sets
+`SkinTransforms` for skinned mesh parts and requires the effect's `IsSkinned` to match whether
+the part has skinning data.
+
 ## BlinnPhongEffect
 
-`Nursia.Effects.BlinnPhongEffect` implements `IEffectTransforms2`, `IEffectDirectLight`, and
-`IEffectFog`. It is a Blinn-Phong effect for meshes and tracks dirty flags so parameter values
-are pushed to the shader only when changed:
+`Nursia.Effects.BlinnPhongEffect` implements `IEffectTransforms2`, `IEffectDirectLight`,
+`IEffectFog`, and `IEffectSkinning`. It is a Blinn-Phong effect for meshes and tracks dirty flags
+so parameter values are pushed to the shader only when changed. Use `new BlinnPhongEffect()` for
+static meshes and `new BlinnPhongEffect(skinned: true)` for skinned meshes.
 
 | Property | Description |
 | --- | --- |
+| `IsSkinned` | Whether the effect was loaded for skinned meshes |
+| `SkinTransforms` | Bone transforms uploaded to the skinned shader |
 | `DiffuseTexture` | Diffuse texture; multiplied with `DiffuseColor`, white when `null` |
 | `DiffuseColor` | Diffuse color of the rendered geometry |
 | `SpecularColor` | Specular color of the rendered geometry |
@@ -107,15 +124,20 @@ are pushed to the shader only when changed:
 | `FogEnd` | Distance from the camera at which fogging is fully applied |
 | `FogColor` | Color of the fog |
 
-The effect always computes directional Blinn-Phong lighting.
+The effect always computes directional Blinn-Phong lighting. The skinned variant adds
+`BLENDWEIGHT`/`BLENDINDICES` vertex inputs and applies the weighted bone matrices before the
+world transform.
 
 ## UnlitEffect
 
-`Nursia.Effects.UnlitEffect` implements `IEffectTransforms` and `IEffectFog` and renders meshes
-without lighting.
+`Nursia.Effects.UnlitEffect` implements `IEffectTransforms`, `IEffectFog`, and `IEffectSkinning`
+and renders meshes without lighting. Use `new UnlitEffect()` for static meshes and
+`new UnlitEffect(skinned: true)` for skinned meshes.
 
 | Property | Description |
 | --- | --- |
+| `IsSkinned` | Whether the effect was loaded for skinned meshes |
+| `SkinTransforms` | Bone transforms uploaded to the skinned shader |
 | `DiffuseTexture` | Diffuse texture; multiplied with `DiffuseColor`, white when `null` |
 | `DiffuseColor` | Diffuse color of the rendered geometry |
 | `FogEnabled` | Whether fog is enabled |
@@ -217,6 +239,24 @@ Effect sources live in `Source/Nursia/EffectsSource/`:
 - `Unlit.fx`
 - `Water.fx`
 
+Shared shader constants live in `Source/Nursia/EffectsSource/Include/Constants.fxh`; shaders
+include it for values such as `MAX_BONES` (matching `Nrs.Constants.MaximumBones`) and
+`SKY_GRADIENT_EXPONENT`. It uses the `.fxh` extension so `efscriptgen` does not compile it as a
+standalone effect.
+
+Shader variants are declared by sibling `.xml` files, for example `BlinnPhong.xml`,
+`Depth.xml`, and `Unlit.xml`:
+
+```xml
+<Root>
+	<MultiCompile>SKINNED;_</MultiCompile>
+</Root>
+```
+
+Each `MultiCompile` level produces alternatives separated by `;`; `_` is the no-define variant.
+The `SKINNED` define compiles a variant with bone skinning, and XNAssets selects it at runtime
+from the matching define dictionary.
+
 Compiled effect binaries and generated build scripts are **not** stored in the repository.
 They are generated locally into `Source/Nursia/EffectsSource/MonoGameOGL/` and ignored by git.
 
@@ -251,13 +291,16 @@ Or invoke `mgfxc` directly:
 
 ```sh
 mgfxc Source/Nursia/EffectsSource/BlinnPhong.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/BlinnPhong.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/BlinnPhong.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/BlinnPhong_SKINNED.efb /Profile:OpenGL /Defines:SKINNED
 mgfxc Source/Nursia/EffectsSource/Blit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Blit.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Depth.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Depth.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Depth.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Depth_SKINNED.efb /Profile:OpenGL /Defines:SKINNED
 mgfxc Source/Nursia/EffectsSource/DepthView.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/DepthView.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Fxaa.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Fxaa.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Sky.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Sky.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Terrain.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Terrain.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Unlit.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Unlit_SKINNED.efb /Profile:OpenGL /Defines:SKINNED
 mgfxc Source/Nursia/EffectsSource/Water.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Water.efb /Profile:OpenGL
 ```
 
@@ -270,6 +313,11 @@ mgfxc Source/Nursia/EffectsSource/Water.fx Source/Nursia/EffectsSource/MonoGameO
   `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`, `"Fxaa.efb"`, `"Sky.efb"`,
   `"Terrain.efb"`, `"Unlit.efb"`, or `"Water.efb"`. Internal `Depth.efb`, `DepthView.efb`, and
   `Blit.efb` support effects are also embedded for the water and debug rendering pipelines.
+- Passing preprocessor defines to `LoadEffect` selects a variant. For example,
+  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb", new Dictionary<string, string> { ["SKINNED"] = "1" })`
+  loads `BlinnPhong_SKINNED.efb`. `BlinnPhongEffect(skinned: true)` and
+  `UnlitEffect(skinned: true)` use this mechanism, and the depth pass uses the skinned
+  `Depth_SKINNED.efb` variant for skinned parts.
 - Water normal map textures are embedded under `Resources.Textures.water_lake_normal.png`
   and `Resources.Textures.water_ocean_normal.png`.
 

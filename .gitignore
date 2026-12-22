@@ -7,4 +7,6 @@ obj/
 docfx/_site/
 docfx/api/
 docfx/obj/
-Source/Nursia/EffectsSource/*/
+Source/Nursia/EffectsSource/MonoGameDX11/
+Source/Nursia/EffectsSource/MonoGameOGL/
+Source/Nursia/EffectsSource/FNA/
