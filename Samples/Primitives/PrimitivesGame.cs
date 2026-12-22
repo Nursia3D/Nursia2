@@ -35,9 +35,19 @@ internal sealed class PrimitivesGame : Game
 	private float _rotation;
 	private int _drawFrame;
 
-	public PrimitivesGame(string? screenshotPath, int screenshotFrame)
+	public PrimitivesGame(
+		string? screenshotPath,
+		int screenshotFrame,
+		DebugRenderType renderType = DebugRenderType.Normal,
+		bool fxaaEnabled = true,
+		bool wireframe = false,
+		bool showBoundingSpheres = false)
 	{
 		Nrs.Game = this;
+		Nrs.Debug.RenderType = renderType;
+		Nrs.GraphicsSettings.FxaaEnabled = fxaaEnabled;
+		Nrs.Debug.Wireframe = wireframe;
+		Nrs.Debug.ShowBoundingSpheres = showBoundingSpheres;
 
 		_screenshotPath = screenshotPath;
 		_screenshotFrame = screenshotFrame;

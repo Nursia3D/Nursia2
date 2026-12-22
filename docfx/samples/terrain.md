@@ -43,6 +43,12 @@ dotnet run --project Samples/Terrain/Terrain.MonoGame.csproj
 - `--terrain-lods` — enable terrain LOD coloring (`Nrs.Debug.ShowTerrainLods`)
 - `--wireframe` — enable wireframe rendering (`Nrs.Debug.Wireframe`)
 - `--show-bounding-spheres` — draw bounding spheres (`Nrs.Debug.ShowBoundingSpheres`)
+- `--fxaa` / `--no-fxaa` — enable/disable FXAA (`Nrs.GraphicsSettings.FxaaEnabled`,
+  enabled by default)
+- `--render-type normal|depth-buffer|screen-buffer` — select the debug render view
+  (`Nrs.Debug.RenderType`)
+- `--depth-buffer` — shorthand for `--render-type depth-buffer`
+- `--screen-buffer` — shorthand for `--render-type screen-buffer`
 
 ## Controls
 

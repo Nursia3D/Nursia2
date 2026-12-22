@@ -60,9 +60,13 @@ internal sealed class TerrainGame : Game
 		CameraOptions? cameraOptions = null,
 		bool showTerrainLods = false,
 		bool wireframe = false,
-		bool showBoundingSpheres = false)
+		bool showBoundingSpheres = false,
+		DebugRenderType renderType = DebugRenderType.Normal,
+		bool fxaaEnabled = true)
 	{
 		Nrs.Game = this;
+		Nrs.Debug.RenderType = renderType;
+		Nrs.GraphicsSettings.FxaaEnabled = fxaaEnabled;
 
 		if (cameraOptions is CameraOptions options)
 		{
