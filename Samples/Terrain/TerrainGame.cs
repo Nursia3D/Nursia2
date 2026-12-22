@@ -8,6 +8,7 @@ using Nursia;
 using Nursia.Graphics;
 using Nursia.SceneGraph;
 using Nursia.SceneGraph.Landscape;
+using Nursia.SceneGraph.Water;
 
 namespace Terrain;
 
@@ -22,6 +23,7 @@ internal sealed class TerrainGame : Game
 	private const float SkirtScale = 0.04f;
 	private const int PaintTextureSize = 128;
 	private const int SplatMapSize = 512;
+	private const float WaterLevel = 120f;
 
 	private static readonly Vector3 TerrainScale = new(16f, 300f, 16f);
 	private static readonly Color ClearColor = new(18, 24, 34);
@@ -45,6 +47,7 @@ internal sealed class TerrainGame : Game
 	private Renderer? _renderer;
 	private Scene? _scene;
 	private TerrainNode? _terrain;
+	private WaterNode? _water;
 	private Desktop? _desktop;
 	private DebugOverlay? _debugOverlay;
 	private MouseState _previousMouse;
@@ -181,7 +184,23 @@ internal sealed class TerrainGame : Game
 		});
 		_terrain.GenerateLods();
 
+		_water = new WaterNode(4096f, 4096f, new WaterSettings
+		{
+			NormalMap = WaterNormalMap.Lake,
+			WaterTint = new Vector3(0.86f, 0.95f, 0.92f),
+			WaterColor = new Vector3(0.05f, 0.22f, 0.24f),
+			MurkinessStart = 1f,
+			MurkinessFactor = 8f,
+			WaveStrength = 0.55f,
+			SpecularPower = 128f,
+			NormalTiling = 0.16f
+		})
+		{
+			LocalTransform = Matrix.CreateTranslation(0f, WaterLevel, 0f)
+		};
+
 		_scene.Root.AddChild(_terrain);
+		_scene.Root.AddChild(_water);
 
 		MyraEnvironment.Game = this;
 		Stylesheet.Current = DefaultAssets.DefaultStylesheet;
@@ -217,6 +236,11 @@ internal sealed class TerrainGame : Game
 
 		UpdateCameraMovement(keyboard, elapsed);
 		UpdateMouseCamera();
+
+		if (_water is not null)
+		{
+			_water.Time = (float)gameTime.TotalGameTime.TotalSeconds;
+		}
 
 		base.Update(gameTime);
 	}
@@ -259,6 +283,9 @@ internal sealed class TerrainGame : Game
 	{
 		_terrain?.Dispose();
 		_terrain = null;
+
+		_water?.Dispose();
+		_water = null;
 
 		foreach (Texture2D texture in _textures)
 		{

@@ -20,6 +20,8 @@
       href: scene-graph/mesh-nodes.md
     - name: Terrain
       href: scene-graph/terrain.md
+    - name: Water
+      href: scene-graph/water.md
 - name: Samples
   items:
     - name: Primitives

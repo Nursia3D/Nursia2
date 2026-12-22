@@ -37,7 +37,7 @@ public abstract class MeshNodeBase : SceneNode
 			throw new InvalidOperationException("The node effect must be set before rendering.");
 		}
 
-		renderer.Draw(Mesh, GlobalTransform, Effect);
+		renderer.EnqueuePart(Mesh, GlobalTransform, Effect);
 		base.Render(renderer);
 	}
 }

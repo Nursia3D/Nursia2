@@ -75,7 +75,6 @@ public class Scene
 	{
 		ArgumentNullException.ThrowIfNull(renderer);
 
-		renderer.DrawSky();
-		Root.Render(renderer);
+		_root.Render(renderer);
 	}
 }

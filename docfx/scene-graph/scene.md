@@ -11,9 +11,9 @@
 
 ## Rendering
 
-`Scene.Render(Renderer)` draws the procedural sky using the renderer's environment, then calls
-`Root.Render(renderer)`. The renderer frame must already be open; pass `scene.Environment` to
-`Renderer.Begin`:
+`Scene.Render(Renderer)` queues the scene graph draw calls; `Renderer.End` renders the procedural
+sky (from `RenderEnvironment`), the queued opaque draws, and the screen-buffer pass. The
+renderer frame must already be open; pass `scene.Environment` to `Renderer.Begin`:
 
 ```csharp
 renderer.Begin(camera, scene.Environment);

@@ -26,9 +26,11 @@ Source/
     Graphics/           low-level rendering (namespace Nursia.Graphics)
     Effects/            effect classes (namespace Nursia.Effects)
     EffectsSource/      effect shader sources (.fx); build outputs are ignored
+    Resources/          embedded engine textures (water normal maps)
     SceneGraph/         scene graph hierarchy (namespace Nursia.SceneGraph)
       Primitives/       built-in primitive nodes (namespace Nursia.SceneGraph.Primitives)
       Landscape/        terrain classes (namespace Nursia.SceneGraph.Landscape)
+      Water/            water surface classes (namespace Nursia.SceneGraph.Water)
   Nursia.Tests/         xUnit tests
   Nursia.MonoGame.sln   solution
 README.md

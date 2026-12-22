@@ -41,6 +41,7 @@ public sealed class TerrainNode : SceneNode, IDisposable
 	private readonly float _skirtScale;
 	private readonly List<TerrainPatch> _patches = [];
 	private TerrainEffect? _effect;
+	private TerrainEffect?[]? _lodEffects;
 	private bool _ownsEffect;
 	private bool _disposed;
 
@@ -293,13 +294,11 @@ public sealed class TerrainNode : SceneNode, IDisposable
 		foreach (TerrainPatch patch in _patches)
 		{
 			int level = camera is null ? 0 : patch.SelectLod(camera, world);
+			TerrainEffect patchEffect = showLods
+				? GetLodEffect(level % LodTintColors.Length)
+				: effect;
 
-			if (showLods)
-			{
-				effect.DebugTint = LodTintColors[level % LodTintColors.Length];
-			}
-
-			renderer.Draw(patch.GetMeshPart(level), world, effect);
+			renderer.EnqueuePart(patch.GetMeshPart(level), world, patchEffect);
 		}
 
 		base.Render(renderer);
@@ -327,7 +326,34 @@ public sealed class TerrainNode : SceneNode, IDisposable
 			_effect?.Dispose();
 		}
 
+		if (_lodEffects is not null)
+		{
+			foreach (TerrainEffect? lodEffect in _lodEffects)
+			{
+				lodEffect?.Dispose();
+			}
+		}
+
+		_lodEffects = null;
 		_effect = null;
+	}
+
+	private TerrainEffect GetLodEffect(int tintIndex)
+	{
+		_lodEffects ??= new TerrainEffect?[LodTintColors.Length];
+
+		TerrainEffect? effect = _lodEffects[tintIndex];
+		if (effect is null)
+		{
+			effect = new TerrainEffect
+			{
+				DebugTint = LodTintColors[tintIndex]
+			};
+			_lodEffects[tintIndex] = effect;
+		}
+
+		ApplyLayers(effect);
+		return effect;
 	}
 
 	private void ApplyLayers(TerrainEffect effect)

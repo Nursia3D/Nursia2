@@ -68,6 +68,25 @@ sets these properties from `RenderEnvironment`:
 Fog is linear based on camera distance and blends toward `FogColor` between `FogStart` and
 `FogEnd`. If `FogStart` equals `FogEnd`, everything is fully fogged.
 
+## IEffectScreenBuffer
+
+`Nursia.Effects.IEffectScreenBuffer` marks an effect that needs the opaque scene color copy.
+The renderer queues these effects in the screen-buffer list and renders them after the opaque
+scene has been rendered and copied:
+
+| Member | Description |
+| --- | --- |
+| `Texture2D? ScreenBuffer` | Screen-space copy of the opaque scene |
+
+## IEffectDepthBuffer
+
+`Nursia.Effects.IEffectDepthBuffer` signals that the renderer must produce the scene depth buffer
+for the effect:
+
+| Member | Description |
+| --- | --- |
+| `Texture2D? DepthBuffer` | Projected-depth texture of the opaque scene |
+
 ## BlinnPhongEffect
 
 `Nursia.Effects.BlinnPhongEffect` implements `IEffectTransforms2`, `IEffectDirectLight`, and
@@ -146,16 +165,45 @@ gradient, horizon haze, sun halo, and sun disc:
 | `SunSize` | Angular radius of the sun disc in radians |
 | `AtmosphereStrength` | Strength of atmospheric haze and sun glow |
 
-`Renderer.DrawSky` configures the effect from `RenderEnvironment`.
+`Renderer` configures the effect from `RenderEnvironment`.
+
+## WaterEffect
+
+`Nursia.Effects.WaterEffect` implements `IEffectTransforms2`, `IEffectDirectLight`,
+`IEffectScreenBuffer`, and `IEffectDepthBuffer`. It renders water with animated normal-map
+ripple normals, Schlick Fresnel sky reflection, sun specular highlighting, depth-based shoreline
+alpha, murkiness, and screen-map refraction.
+
+`WaterEffect` uses two embedded normal maps (`Lake` and `Ocean`) selected through
+`WaterSettings`. The effect is configured by `WaterNode` using the node's `WaterSettings`, the
+camera near/far planes, and the frame's sky colors and light:
+
+| Property | Description |
+| --- | --- |
+| `World`, `View`, `Projection` | Surface transforms; `ViewProjection` is derived from view and projection |
+| `CameraPosition` | World-space camera position |
+| `LightDirection` | Direction the direct light travels; sun direction is its opposite |
+| `LightColor` | Color of the sun |
+| `SkyHorizonColor` | Sky color at the horizon used for reflection |
+| `SkyZenithColor` | Sky color at the zenith used for reflection |
+| `Time` | Elapsed animation time in seconds |
+| `EdgeFactor` | Water depth over which the shoreline fades from transparent to opaque |
+| `NearPlane`, `FarPlane` | Camera clip planes used to linearize scene depth |
+| `ScreenBuffer` | Opaque scene color copy for refraction |
+| `DepthBuffer` | Projected-depth texture from the scene depth pass |
 
 ## Effect build pipeline
 
 Effect sources live in `Source/Nursia/EffectsSource/`:
 
 - `BlinnPhong.fx`
+- `Blit.fx`
+- `Depth.fx`
+- `DepthView.fx`
 - `Sky.fx`
 - `Terrain.fx`
 - `Unlit.fx`
+- `Water.fx`
 
 Compiled effect binaries and generated build scripts are **not** stored in the repository.
 They are generated locally into `Source/Nursia/EffectsSource/MonoGameOGL/` and ignored by git.
@@ -191,9 +239,13 @@ Or invoke `mgfxc` directly:
 
 ```sh
 mgfxc Source/Nursia/EffectsSource/BlinnPhong.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/BlinnPhong.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Blit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Blit.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Depth.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Depth.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/DepthView.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/DepthView.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Sky.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Sky.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Terrain.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Terrain.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Unlit.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Water.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Water.efb /Profile:OpenGL
 ```
 
 ### Runtime loading
@@ -202,7 +254,10 @@ mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameO
   name `Resources.Effects.<file name>`.
 - Effects are loaded at runtime through XNAssets:
   `AssetManager.CreateResourceAssetManager(assembly, "Resources.Effects", false)`, then
-  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`, `"Sky.efb"`, `"Terrain.efb"`, or
-  `"Unlit.efb"`.
+  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`, `"Sky.efb"`, `"Terrain.efb"`,
+  `"Unlit.efb"`, or `"Water.efb"`. Internal `Depth.efb`, `DepthView.efb`, and `Blit.efb`
+  support effects are also embedded for the water and debug rendering pipelines.
+- Water normal map textures are embedded under `Resources.Textures.water_lake_normal.png`
+  and `Resources.Textures.water_ocean_normal.png`.
 
 Build the effects before running the sample or tests.

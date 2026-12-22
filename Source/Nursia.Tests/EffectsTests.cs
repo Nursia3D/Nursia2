@@ -16,6 +16,7 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(BaseEffect), typeof(UnlitEffect).BaseType);
 		Assert.Equal(typeof(BaseEffect), typeof(TerrainEffect).BaseType);
 		Assert.Equal(typeof(BaseEffect), typeof(SkyEffect).BaseType);
+		Assert.Equal(typeof(BaseEffect), typeof(WaterEffect).BaseType);
 	}
 
 	[Fact]
@@ -33,6 +34,7 @@ public sealed class EffectsTests
 		Assert.True(typeof(UnlitEffect).IsSubclassOf(typeof(Effect)));
 		Assert.True(typeof(TerrainEffect).IsSubclassOf(typeof(Effect)));
 		Assert.True(typeof(SkyEffect).IsSubclassOf(typeof(Effect)));
+		Assert.True(typeof(WaterEffect).IsSubclassOf(typeof(Effect)));
 	}
 
 	[Fact]
@@ -82,6 +84,18 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(bool), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogEnabled))!.PropertyType);
 		Assert.Equal(typeof(float), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogEnd))!.PropertyType);
 		Assert.Equal(typeof(float), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogStart))!.PropertyType);
+	}
+
+	[Fact]
+	public void IEffectScreenBuffer_HasScreenBufferProperty()
+	{
+		Assert.Equal(typeof(Texture2D), typeof(IEffectScreenBuffer).GetProperty(nameof(IEffectScreenBuffer.ScreenBuffer))!.PropertyType);
+	}
+
+	[Fact]
+	public void IEffectDepthBuffer_HasDepthBufferProperty()
+	{
+		Assert.Equal(typeof(Texture2D), typeof(IEffectDepthBuffer).GetProperty(nameof(IEffectDepthBuffer.DepthBuffer))!.PropertyType);
 	}
 
 	[Fact]
@@ -196,5 +210,46 @@ public sealed class EffectsTests
 		var assembly = typeof(SkyEffect).Assembly;
 
 		Assert.Contains("Resources.Effects.Sky.efb", assembly.GetManifestResourceNames());
+	}
+
+	[Fact]
+	public void WaterEffect_ExposesPropertiesAndInterfaces()
+	{
+		Assert.True(typeof(IEffectTransforms2).IsAssignableFrom(typeof(WaterEffect)));
+		Assert.True(typeof(IEffectDirectLight).IsAssignableFrom(typeof(WaterEffect)));
+		Assert.True(typeof(IEffectScreenBuffer).IsAssignableFrom(typeof(WaterEffect)));
+		Assert.True(typeof(IEffectDepthBuffer).IsAssignableFrom(typeof(WaterEffect)));
+		Assert.Equal(typeof(Matrix), typeof(WaterEffect).GetProperty(nameof(WaterEffect.World))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(WaterEffect).GetProperty(nameof(WaterEffect.CameraPosition))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(WaterEffect).GetProperty(nameof(WaterEffect.LightDirection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(WaterEffect).GetProperty(nameof(WaterEffect.LightColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(WaterEffect).GetProperty(nameof(WaterEffect.SkyHorizonColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(WaterEffect).GetProperty(nameof(WaterEffect.SkyZenithColor))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(WaterEffect).GetProperty(nameof(WaterEffect.Time))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(WaterEffect).GetProperty(nameof(WaterEffect.EdgeFactor))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(WaterEffect).GetProperty(nameof(WaterEffect.NearPlane))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(WaterEffect).GetProperty(nameof(WaterEffect.FarPlane))!.PropertyType);
+		Assert.Equal(typeof(Texture2D), typeof(WaterEffect).GetProperty(nameof(WaterEffect.ScreenBuffer))!.PropertyType);
+		Assert.Equal(typeof(Texture2D), typeof(WaterEffect).GetProperty(nameof(WaterEffect.DepthBuffer))!.PropertyType);
+	}
+
+	[Fact]
+	public void WaterEffect_WithoutGame_Throws()
+	{
+		Assert.Throws<InvalidOperationException>(() => new WaterEffect());
+	}
+
+	[Fact]
+	public void WaterEffect_ResourcesAreEmbedded()
+	{
+		var assembly = typeof(WaterEffect).Assembly;
+		string[] resources = assembly.GetManifestResourceNames();
+
+		Assert.Contains("Resources.Effects.Water.efb", resources);
+		Assert.Contains("Resources.Effects.Depth.efb", resources);
+		Assert.Contains("Resources.Effects.DepthView.efb", resources);
+		Assert.Contains("Resources.Effects.Blit.efb", resources);
+		Assert.Contains("Resources.Textures.water_lake_normal.png", resources);
+		Assert.Contains("Resources.Textures.water_ocean_normal.png", resources);
 	}
 }

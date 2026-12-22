@@ -11,6 +11,8 @@ namespace Nursia.Graphics;
 /// </summary>
 public sealed class Renderer : IDisposable
 {
+	private readonly record struct DrawItem(DrModelMeshPart Part, Matrix World, Effect Effect, BoundingSphere Sphere);
+
 	private static readonly RasterizerState WireframeRasterizerState = new()
 	{
 		CullMode = CullMode.CullCounterClockwiseFace,
@@ -18,16 +20,27 @@ public sealed class Renderer : IDisposable
 	};
 
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
+	private readonly List<DrawItem> _opaqueItems = [];
+	private readonly List<DrawItem> _screenItems = [];
 
 	private bool _frameOpen;
 	private bool _disposed;
+	private bool _auxiliaryPass;
+	private Viewport _savedViewport;
+	private Color _clearColor = Color.Black;
 
 	private Camera? _camera;
 	private RenderEnvironment? _environment;
 	private BasicEffect? _boundingSphereEffect;
 	private DrModelMeshPart? _boundingSphereMesh;
 	private SkyEffect? _skyEffect;
-	private VertexBuffer? _skyVertexBuffer;
+	private VertexBuffer? _fullScreenVertexBuffer;
+	private DepthEffect? _depthEffect;
+	private DepthViewEffect? _depthViewEffect;
+	private BlitEffect? _blitEffect;
+	private RenderTarget2D? _screenTarget;
+	private RenderTarget2D? _screenMap;
+	private RenderTarget2D? _sceneDepthTarget;
 
 	/// <summary>
 	/// Gets the statistics for the current or last frame.
@@ -35,6 +48,8 @@ public sealed class Renderer : IDisposable
 	public RenderStatistics Statistics { get; } = new();
 
 	internal Camera? Camera => _camera;
+
+	internal RenderEnvironment Environment => _environment!;
 
 	/// <summary>
 	/// Gets whether a frame has been started with <see cref="Begin(Camera, RenderEnvironment)"/>
@@ -72,6 +87,10 @@ public sealed class Renderer : IDisposable
 			: RasterizerState.CullCounterClockwise;
 
 		_frameOpen = true;
+		_auxiliaryPass = false;
+		_clearColor = Color.Black;
+		_opaqueItems.Clear();
+		_screenItems.Clear();
 		Statistics.Reset();
 		_camera = camera;
 		_environment = environment;
@@ -87,21 +106,245 @@ public sealed class Renderer : IDisposable
 		ThrowIfDisposed();
 		EnsureFrameOpen();
 
+		_clearColor = color;
 		GraphicsDevice device = Nrs.GraphicsDevice;
 		device.Clear(color);
 	}
 
 	/// <summary>
-	/// Draws the procedural sky defined by the current frame's render environment.
+	/// Culls and enqueues the specified mesh part using the specified effect.
 	/// </summary>
+	/// <param name="part">The mesh part to enqueue.</param>
+	/// <param name="world">The world transform applied to the mesh part.</param>
+	/// <param name="effect">The effect used to render the mesh part.</param>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="part"/> or <paramref name="effect"/> is <see langword="null"/>.
+	/// </exception>
 	/// <exception cref="InvalidOperationException">
 	/// A renderer frame is not open.
 	/// </exception>
-	public void DrawSky()
+	public void EnqueuePart(DrModelMeshPart part, Matrix world, Effect effect)
+	{
+		ThrowIfDisposed();
+		ArgumentNullException.ThrowIfNull(part);
+		ArgumentNullException.ThrowIfNull(effect);
+		EnsureFrameOpen();
+
+		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
+		{
+			return;
+		}
+
+		BoundingSphere sphere = part.BoundingSphere.TransformSphere(world);
+		if (!sphere.IntersectsFrustum(_frustum))
+		{
+			return;
+		}
+
+		var item = new DrawItem(part, world, effect, sphere);
+		if (effect is IEffectScreenBuffer)
+		{
+			_screenItems.Add(item);
+		}
+		else
+		{
+			_opaqueItems.Add(item);
+		}
+	}
+
+	/// <summary>
+	/// Finishes the current frame and renders the queued draws.
+	/// </summary>
+	public void End()
 	{
 		ThrowIfDisposed();
 		EnsureFrameOpen();
 
+		try
+		{
+			RenderQueuedItems();
+		}
+		finally
+		{
+			_opaqueItems.Clear();
+			_screenItems.Clear();
+			_auxiliaryPass = false;
+			_frameOpen = false;
+		}
+	}
+
+	/// <summary>
+	/// Marks the renderer as disposed.
+	/// </summary>
+	public void Dispose()
+	{
+		_boundingSphereMesh?.Dispose();
+		_boundingSphereEffect?.Dispose();
+		_fullScreenVertexBuffer?.Dispose();
+		_skyEffect?.Dispose();
+		_depthEffect?.Dispose();
+		_depthViewEffect?.Dispose();
+		_blitEffect?.Dispose();
+		_screenTarget?.Dispose();
+		_screenMap?.Dispose();
+		_sceneDepthTarget?.Dispose();
+		_boundingSphereMesh = null;
+		_boundingSphereEffect = null;
+		_fullScreenVertexBuffer = null;
+		_skyEffect = null;
+		_depthEffect = null;
+		_depthViewEffect = null;
+		_blitEffect = null;
+		_screenTarget = null;
+		_screenMap = null;
+		_sceneDepthTarget = null;
+		_disposed = true;
+	}
+
+	private void RenderQueuedItems()
+	{
+		DebugRenderType renderType = Nrs.Debug.RenderType;
+
+		if (renderType == DebugRenderType.DepthBuffer)
+		{
+			Viewport viewport = Nrs.GraphicsDevice.Viewport;
+			EnsureRenderTargets(viewport.Width, viewport.Height);
+			RenderDepthPass();
+			RenderDepthView();
+			return;
+		}
+
+		bool requiresDepthBuffer = renderType == DebugRenderType.Normal && RequiresDepthBuffer();
+
+		Texture2D? depthBuffer = null;
+		if (requiresDepthBuffer)
+		{
+			Viewport viewport = Nrs.GraphicsDevice.Viewport;
+			EnsureRenderTargets(viewport.Width, viewport.Height);
+			RenderDepthPass();
+			depthBuffer = _sceneDepthTarget;
+		}
+
+		if (renderType == DebugRenderType.ScreenBuffer)
+		{
+			Viewport viewport = Nrs.GraphicsDevice.Viewport;
+			EnsureRenderTargets(viewport.Width, viewport.Height);
+			RenderOpaquePass(depthBuffer);
+			Blit(_screenTarget!);
+			return;
+		}
+
+		if (_screenItems.Count == 0)
+		{
+			RenderSky();
+			foreach (DrawItem item in _opaqueItems)
+			{
+				RenderItem(item, effectOverride: null, screenBuffer: null, depthBuffer);
+			}
+
+			return;
+		}
+
+		Viewport targetViewport = Nrs.GraphicsDevice.Viewport;
+		EnsureRenderTargets(targetViewport.Width, targetViewport.Height);
+		RenderOpaquePass(depthBuffer);
+
+		BeginRenderTargetPass(_screenMap!, Color.Black, true, true);
+		try
+		{
+			Blit(_screenTarget!);
+		}
+		finally
+		{
+			EndRenderTargetPass();
+		}
+
+		BeginRenderTargetPass(_screenTarget!, Color.Black, false, false);
+		try
+		{
+			foreach (DrawItem item in _screenItems)
+			{
+				RenderItem(item, effectOverride: null, _screenMap, depthBuffer);
+			}
+		}
+		finally
+		{
+			EndRenderTargetPass();
+		}
+
+		Blit(_screenTarget!);
+	}
+
+	private bool RequiresDepthBuffer()
+	{
+		foreach (DrawItem item in _opaqueItems)
+		{
+			if (item.Effect is IEffectDepthBuffer)
+			{
+				return true;
+			}
+		}
+
+		foreach (DrawItem item in _screenItems)
+		{
+			if (item.Effect is IEffectDepthBuffer)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private void RenderOpaquePass(Texture2D? depthBuffer)
+	{
+		BeginRenderTargetPass(_screenTarget!, _clearColor, true, false);
+		try
+		{
+			RenderSky();
+			foreach (DrawItem item in _opaqueItems)
+			{
+				RenderItem(item, effectOverride: null, screenBuffer: null, depthBuffer);
+			}
+		}
+		finally
+		{
+			EndRenderTargetPass();
+		}
+	}
+
+	private void RenderDepthView()
+	{
+		_depthViewEffect ??= new DepthViewEffect();
+
+		Camera camera = _camera!;
+		_depthViewEffect.DepthBuffer = _sceneDepthTarget;
+		_depthViewEffect.NearPlane = camera.NearPlane;
+		_depthViewEffect.FarPlane = camera.FarPlane;
+		_depthViewEffect.MaxDepth = camera.FarPlane;
+		DrawFullScreen(_depthViewEffect);
+	}
+
+	private void RenderDepthPass()
+	{
+		_depthEffect ??= new DepthEffect();
+
+		BeginRenderTargetPass(_sceneDepthTarget!, Color.White, true, true);
+		try
+		{
+			foreach (DrawItem item in _opaqueItems)
+			{
+				RenderItem(item, _depthEffect, screenBuffer: null, depthBuffer: null);
+			}
+		}
+		finally
+		{
+			EndRenderTargetPass();
+		}
+	}
+
+	private void RenderSky()
+	{
 		RenderEnvironment environment = _environment!;
 		if (!environment.SkyEnabled)
 		{
@@ -123,92 +366,17 @@ public sealed class Renderer : IDisposable
 		effect.SunSize = environment.SkySunSize;
 		effect.AtmosphereStrength = environment.SkyAtmosphereStrength;
 
-		BlendState oldBlendState = device.BlendState;
-		DepthStencilState oldDepthStencilState = device.DepthStencilState;
-		RasterizerState oldRasterizerState = device.RasterizerState;
-		IndexBuffer? oldIndices = device.Indices;
-
-		device.BlendState = BlendState.Opaque;
-		device.DepthStencilState = DepthStencilState.None;
-		device.RasterizerState = RasterizerState.CullNone;
-		device.SetVertexBuffer(_skyVertexBuffer);
-		device.Indices = null;
-
-		foreach (EffectPass pass in effect.CurrentTechnique.Passes)
-		{
-			pass.Apply();
-
-			device.DrawPrimitives(PrimitiveType.TriangleList, 0, 1);
-
-			++Statistics.DrawCalls;
-			++Statistics.Triangles;
-		}
-
-		device.BlendState = oldBlendState;
-		device.DepthStencilState = oldDepthStencilState;
-		device.RasterizerState = oldRasterizerState;
-		device.Indices = oldIndices;
+		DrawFullScreen(effect);
 	}
 
-	/// <summary>
-	/// Draws the specified mesh part using the specified effect.
-	/// </summary>
-	/// <param name="part">The mesh part to draw.</param>
-	/// <param name="world">The world transform applied to the mesh part.</param>
-	/// <param name="effect">The effect used to draw the mesh part.</param>
-	/// <exception cref="ArgumentNullException">
-	/// <paramref name="part"/> or <paramref name="effect"/> is <see langword="null"/>.
-	/// </exception>
-	public void Draw(DrModelMeshPart part, Matrix world, Effect effect)
+	private void RenderItem(
+		DrawItem item,
+		Effect? effectOverride,
+		Texture2D? screenBuffer,
+		Texture2D? depthBuffer)
 	{
-		ThrowIfDisposed();
-		ArgumentNullException.ThrowIfNull(part);
-		ArgumentNullException.ThrowIfNull(effect);
-		EnsureFrameOpen();
-
-		DrawPart(part, world, effect);
-	}
-
-	/// <summary>
-	/// Finishes the current frame.
-	/// </summary>
-	public void End()
-	{
-		ThrowIfDisposed();
-		EnsureFrameOpen();
-
-		_frameOpen = false;
-	}
-
-	/// <summary>
-	/// Marks the renderer as disposed.
-	/// </summary>
-	public void Dispose()
-	{
-		_boundingSphereMesh?.Dispose();
-		_boundingSphereEffect?.Dispose();
-		_skyVertexBuffer?.Dispose();
-		_skyEffect?.Dispose();
-		_boundingSphereMesh = null;
-		_boundingSphereEffect = null;
-		_skyVertexBuffer = null;
-		_skyEffect = null;
-		_disposed = true;
-	}
-
-	private void DrawPart(DrModelMeshPart part, Matrix world, Effect effect)
-	{
-		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
-		{
-			return;
-		}
-
-		BoundingSphere sphere = part.BoundingSphere.TransformSphere(world);
-		if (!sphere.IntersectsFrustum(_frustum))
-		{
-			return;
-		}
-
+		DrModelMeshPart part = item.Part;
+		Effect effect = effectOverride ?? item.Effect;
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
 
@@ -235,12 +403,22 @@ public sealed class Renderer : IDisposable
 			device.RasterizerState = baseEffect.RasterizerState;
 		}
 
+		if (effect is IEffectScreenBuffer screenBufferEffect)
+		{
+			screenBufferEffect.ScreenBuffer = screenBuffer;
+		}
+
+		if (effect is IEffectDepthBuffer depthBufferEffect)
+		{
+			depthBufferEffect.DepthBuffer = depthBuffer;
+		}
+
 		Camera camera = _camera!;
 		RenderEnvironment environment = _environment!;
 
 		if (effect is IEffectTransforms transforms)
 		{
-			transforms.World = world;
+			transforms.World = item.World;
 			transforms.View = camera.View;
 			transforms.Projection = camera.Projection;
 		}
@@ -278,15 +456,18 @@ public sealed class Renderer : IDisposable
 				part.StartIndex,
 				part.PrimitiveCount);
 
-			++Statistics.DrawCalls;
+			if (!_auxiliaryPass)
+			{
+				++Statistics.DrawCalls;
 
-			if (isLine)
-			{
-				Statistics.Lines += part.PrimitiveCount;
-			}
-			else
-			{
-				Statistics.Triangles += part.PrimitiveCount;
+				if (isLine)
+				{
+					Statistics.Lines += part.PrimitiveCount;
+				}
+				else
+				{
+					Statistics.Triangles += part.PrimitiveCount;
+				}
 			}
 		}
 
@@ -305,10 +486,142 @@ public sealed class Renderer : IDisposable
 			device.RasterizerState = oldRasterizerState!;
 		}
 
-		if (Nrs.Debug.ShowBoundingSpheres)
+		if (!_auxiliaryPass && Nrs.Debug.ShowBoundingSpheres)
 		{
-			DrawBoundingSphere(sphere, Color.Yellow);
+			DrawBoundingSphere(item.Sphere, Color.Yellow);
 		}
+	}
+
+	private void EnsureRenderTargets(int width, int height)
+	{
+		if (width <= 0)
+		{
+			throw new ArgumentOutOfRangeException(nameof(width));
+		}
+
+		if (height <= 0)
+		{
+			throw new ArgumentOutOfRangeException(nameof(height));
+		}
+
+		if (_screenTarget is not null
+			&& _screenTarget.Width == width
+			&& _screenTarget.Height == height)
+		{
+			return;
+		}
+
+		_screenTarget?.Dispose();
+		_screenMap?.Dispose();
+		_sceneDepthTarget?.Dispose();
+
+		GraphicsDevice device = Nrs.GraphicsDevice;
+		_screenTarget = new RenderTarget2D(
+			device,
+			width,
+			height,
+			false,
+			SurfaceFormat.Color,
+			DepthFormat.Depth24,
+			0,
+			RenderTargetUsage.PreserveContents);
+		_screenMap = new RenderTarget2D(
+			device,
+			width,
+			height,
+			false,
+			SurfaceFormat.Color,
+			DepthFormat.None);
+		_sceneDepthTarget = new RenderTarget2D(
+			device,
+			width,
+			height,
+			false,
+			SurfaceFormat.Single,
+			DepthFormat.Depth24);
+	}
+
+	private void BeginRenderTargetPass(RenderTarget2D target, Color clearColor, bool clear, bool auxiliary)
+	{
+		GraphicsDevice device = Nrs.GraphicsDevice;
+		_savedViewport = device.Viewport;
+		_auxiliaryPass = auxiliary;
+
+		device.SetRenderTarget(target);
+		device.Viewport = new Viewport(0, 0, target.Width, target.Height);
+		device.ScissorRectangle = new Rectangle(0, 0, target.Width, target.Height);
+		device.BlendState = BlendState.Opaque;
+		device.DepthStencilState = DepthStencilState.Default;
+		device.RasterizerState = !auxiliary && Nrs.Debug.Wireframe
+			? WireframeRasterizerState
+			: RasterizerState.CullCounterClockwise;
+
+		if (clear)
+		{
+			ClearOptions options = ClearOptions.Target;
+			if (target.DepthStencilFormat != DepthFormat.None)
+			{
+				options |= ClearOptions.DepthBuffer;
+			}
+
+			device.Clear(options, clearColor, 1f, 0);
+		}
+	}
+
+	private void EndRenderTargetPass()
+	{
+		GraphicsDevice device = Nrs.GraphicsDevice;
+		device.SetRenderTarget(null);
+		device.Viewport = _savedViewport;
+		device.ScissorRectangle = _savedViewport.Bounds;
+		device.BlendState = BlendState.Opaque;
+		device.DepthStencilState = DepthStencilState.Default;
+		device.RasterizerState = Nrs.Debug.Wireframe
+			? WireframeRasterizerState
+			: RasterizerState.CullCounterClockwise;
+		_auxiliaryPass = false;
+	}
+
+	private void Blit(Texture2D source)
+	{
+		_blitEffect ??= new BlitEffect();
+		_blitEffect.SetSource(source);
+		DrawFullScreen(_blitEffect);
+	}
+
+	private void DrawFullScreen(Effect effect)
+	{
+		GraphicsDevice device = Nrs.GraphicsDevice;
+		EnsureFullScreenVertexBuffer(device);
+
+		BlendState oldBlendState = device.BlendState;
+		DepthStencilState oldDepthStencilState = device.DepthStencilState;
+		RasterizerState oldRasterizerState = device.RasterizerState;
+		IndexBuffer? oldIndices = device.Indices;
+
+		device.BlendState = BlendState.Opaque;
+		device.DepthStencilState = DepthStencilState.None;
+		device.RasterizerState = RasterizerState.CullNone;
+		device.SetVertexBuffer(_fullScreenVertexBuffer);
+		device.Indices = null;
+
+		foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+		{
+			pass.Apply();
+
+			device.DrawPrimitives(PrimitiveType.TriangleList, 0, 1);
+
+			if (!_auxiliaryPass)
+			{
+				++Statistics.DrawCalls;
+				++Statistics.Triangles;
+			}
+		}
+
+		device.BlendState = oldBlendState;
+		device.DepthStencilState = oldDepthStencilState;
+		device.RasterizerState = oldRasterizerState;
+		device.Indices = oldIndices;
 	}
 
 	private void DrawBoundingSphere(BoundingSphere sphere, Color color)
@@ -365,23 +678,28 @@ public sealed class Renderer : IDisposable
 
 	private void EnsureSkyResources(GraphicsDevice device)
 	{
-		if (_skyVertexBuffer is not null)
+		EnsureFullScreenVertexBuffer(device);
+		_skyEffect ??= new SkyEffect();
+	}
+
+	private void EnsureFullScreenVertexBuffer(GraphicsDevice device)
+	{
+		if (_fullScreenVertexBuffer is not null)
 		{
 			return;
 		}
 
-		_skyVertexBuffer = new VertexBuffer(
+		_fullScreenVertexBuffer = new VertexBuffer(
 			device,
 			VertexPositionTexture.VertexDeclaration,
 			3,
 			BufferUsage.WriteOnly);
-		_skyVertexBuffer.SetData(new[]
+		_fullScreenVertexBuffer.SetData(new[]
 		{
 			new VertexPositionTexture(new Vector3(-1f, -1f, 0f), new Vector2(-1f, -1f)),
 			new VertexPositionTexture(new Vector3(3f, -1f, 0f), new Vector2(3f, -1f)),
 			new VertexPositionTexture(new Vector3(-1f, 3f, 0f), new Vector2(-1f, 3f))
 		});
-		_skyEffect = new SkyEffect();
 	}
 
 	private void EnsureFrameOpen()

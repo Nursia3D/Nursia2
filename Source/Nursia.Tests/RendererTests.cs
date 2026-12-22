@@ -25,11 +25,18 @@ public sealed class RendererTests
 	}
 
 	[Fact]
-	public void DrawSky_WithoutOpenFrame_Throws()
+	public void DebugRenderType_DefaultsToNormal()
+	{
+		Assert.Equal(DebugRenderType.Normal, Nrs.Debug.RenderType);
+	}
+
+	[Fact]
+	public void EnqueuePart_WithNullPart_Throws()
 	{
 		using var renderer = new Renderer();
 
-		Assert.Throws<InvalidOperationException>(() => renderer.DrawSky());
+		Assert.Throws<ArgumentNullException>(() =>
+			renderer.EnqueuePart(null!, Matrix.Identity, null!));
 	}
 
 	[Fact]

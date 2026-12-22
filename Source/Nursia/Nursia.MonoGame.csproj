@@ -20,6 +20,9 @@
     <EmbeddedResource Include="EffectsSource\MonoGameOGL\bin\*.efb">
       <LogicalName>Resources.Effects.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Resources\*.png">
+      <LogicalName>Resources.Textures.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>

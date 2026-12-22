@@ -41,18 +41,28 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
    `Statistics`, restores the default opaque blend state, default depth-stencil state, and
    `RasterizerState.CullCounterClockwise`, and starts a frame.
 2. `Clear(color)` clears the color and depth buffers.
-3. `DrawSky()` draws the procedural sky defined by the frame environment when `SkyEnabled` is
-   true. `Scene.Render` calls this automatically before rendering the scene graph.
-4. `Draw(part, world, effect)` culls the mesh part against the camera frustum using
-   `part.BoundingSphere` transformed by `world`, then draws it with the given effect. Culled
-   parts are skipped without affecting `Statistics`. The renderer sets
-   `World`, `View`, and `Projection` on effects implementing `IEffectTransforms`,
-   `CameraPosition` on effects implementing `IEffectTransforms2`, direct light properties from
-   the environment on effects implementing `IEffectDirectLight`, and fog properties from the
-   environment on effects implementing `IEffectFog`. Optional `BlendState`, `DepthStencilState`,
-   and `RasterizerState` values from a `BaseEffect` override the frame's default states for the
-   draw and are restored afterward.
-5. `End()` finishes the frame.
+3. `EnqueuePart(part, world, effect)` culls the mesh part against the camera frustum using
+   `part.BoundingSphere` transformed by `world` and queues the visible draw. Draws whose effect
+   implements `IEffectScreenBuffer` go to the secondary screen-buffer list; all other draws go
+   to the opaque list. Culled parts are skipped without affecting `Statistics`.
+4. `End()` renders the queued draws and finishes the frame. The procedural sky is rendered
+   automatically when `RenderEnvironment.SkyEnabled` is true. If the screen-buffer list is
+   empty, the sky and opaque list render directly to the current target. Otherwise `End()`:
+   - renders a depth pass for the opaque list when any queued effect implements
+     `IEffectDepthBuffer`;
+   - renders the sky and opaque list into an offscreen color target;
+   - copies the opaque color into the screen map;
+   - renders the screen-buffer list into the preserved target with depth testing, passing
+     `ScreenBuffer` to `IEffectScreenBuffer` effects and `DepthBuffer` to `IEffectDepthBuffer`
+     effects;
+   - presents the composed result to the current target.
+
+During rendering the renderer sets `World`, `View`, and `Projection` on effects implementing
+`IEffectTransforms`, `CameraPosition` on effects implementing `IEffectTransforms2`, direct light
+properties from the environment on effects implementing `IEffectDirectLight`, and fog properties
+from the environment on effects implementing `IEffectFog`. Optional `BlendState`,
+`DepthStencilState`, and `RasterizerState` values from a `BaseEffect` override the frame's
+default states for the draw and are restored afterward.
 
 The frame must be ended even if drawing throws:
 
@@ -69,6 +79,10 @@ finally
 }
 ```
 
+Scenes without screen-buffer effects render directly to the current target; the offscreen
+pipeline is only used when the screen-buffer list is non-empty. A depth buffer is only created
+when a queued effect implements `IEffectDepthBuffer`.
+
 ## Lighting and fog
 
 Lighting, fog, and material parameters belong to the effect attached to the mesh node. `Renderer`
@@ -80,6 +94,9 @@ applies the direct light and fog values from `RenderEnvironment` to effects that
 - `Nrs.Debug.Wireframe` switches the frame's default rasterizer state to wireframe fill mode.
 - `Nrs.Debug.ShowBoundingSpheres` draws the transformed bounding sphere of each rendered mesh
   part using a yellow line sphere.
+- `Nrs.Debug.RenderType` selects what the frame visualizes: `Normal` renders the scene,
+  `DepthBuffer` shows the scene depth buffer, and `ScreenBuffer` shows the opaque scene buffer
+  before the screen-buffer pass.
 
 ## Statistics
 

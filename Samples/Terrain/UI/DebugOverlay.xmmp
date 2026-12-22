@@ -21,6 +21,12 @@
       <CheckButton Id="_showBoundingSpheresCheck" CheckContentSpacing="4" Margin="0,2,0,0">
         <Label Text="Show Bounding Spheres" />
       </CheckButton>
+      <Label Text="Render Type" Margin="0,6,0,0" />
+      <ComboView Id="_renderTypeCombo">
+        <Label Text="Normal" />
+        <Label Text="Depth Buffer" />
+        <Label Text="Screen Buffer" />
+      </ComboView>
     </VerticalStackPanel>
   </Panel>
 </Project>

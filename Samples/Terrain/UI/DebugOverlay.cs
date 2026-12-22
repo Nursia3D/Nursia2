@@ -21,6 +21,20 @@ namespace Terrain
 			_showBoundingSpheresCheck.IsCheckedChanged += (_, _) =>
 				Nrs.Debug.ShowBoundingSpheres = _showBoundingSpheresCheck.IsChecked;
 			Nrs.Debug.ShowBoundingSpheres = _showBoundingSpheresCheck.IsChecked;
+
+			_renderTypeCombo.SelectedIndex = Nrs.Debug.RenderType switch
+			{
+				DebugRenderType.DepthBuffer => 1,
+				DebugRenderType.ScreenBuffer => 2,
+				_ => 0
+			};
+			_renderTypeCombo.SelectedIndexChanged += (_, _) =>
+				Nrs.Debug.RenderType = _renderTypeCombo.SelectedIndex switch
+				{
+					1 => DebugRenderType.DepthBuffer,
+					2 => DebugRenderType.ScreenBuffer,
+					_ => DebugRenderType.Normal
+				};
 		}
 
 		public bool ShowTerrainLods
@@ -50,6 +64,21 @@ namespace Terrain
 			{
 				_showBoundingSpheresCheck.IsChecked = value;
 				Nrs.Debug.ShowBoundingSpheres = value;
+			}
+		}
+
+		public DebugRenderType RenderType
+		{
+			get => Nrs.Debug.RenderType;
+			set
+			{
+				_renderTypeCombo.SelectedIndex = value switch
+				{
+					DebugRenderType.DepthBuffer => 1,
+					DebugRenderType.ScreenBuffer => 2,
+					_ => 0
+				};
+				Nrs.Debug.RenderType = value;
 			}
 		}
 
