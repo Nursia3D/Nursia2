@@ -1,0 +1,46 @@
+<Project>
+  <Project.ExportOptions Namespace="RacingGame" Class="GameUi" OutputPath="Samples/RacingGame/UI" FieldsVisibility="Private" />
+  <Panel>
+    <VerticalStackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="10" Spacing="2" Background="#1C2838E0" Width="250">
+      <Label TextColor="#E8A23AFF" Text="NURSIA RACING" />
+      <Label Id="_speedLabel" Text="0 km/h" />
+      <Label Id="_lapLabel" Text="LAP 1" />
+      <Label Id="_timeLabel" Text="TIME 0:00.00" />
+      <Label Id="_bestLabel" Text="BEST --:--.--" />
+    </VerticalStackPanel>
+    <VerticalStackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Padding="10" Spacing="2" Background="#1C2838E0" Width="270">
+      <Label TextColor="#E8A23AFF" Text="DEBUG" />
+      <Label Id="_fpsLabel" Text="FPS: 0" />
+      <Label Id="_drawCallsLabel" Text="Draw calls: 0" />
+      <Label Id="_trianglesLabel" Text="Triangles: 0" />
+      <Label Id="_positionLabel" Text="Position: 0.0, 0.0, 0.0" />
+      <CheckButton Id="_terrainLodsCheck" CheckContentSpacing="4" Margin="0,6,0,0">
+        <Label Text="Terrain LODs" />
+      </CheckButton>
+      <CheckButton Id="_wireframeCheck" CheckContentSpacing="4" Margin="0,2,0,0">
+        <Label Text="Wireframe" />
+      </CheckButton>
+      <CheckButton Id="_showBoundingSpheresCheck" CheckContentSpacing="4" Margin="0,2,0,0">
+        <Label Text="Show Bounding Spheres" />
+      </CheckButton>
+      <CheckButton Id="_fxaaCheck" CheckContentSpacing="4" Margin="0,2,0,0">
+        <Label Text="FXAA" />
+      </CheckButton>
+      <Label Text="Render Type" Margin="0,6,0,0" />
+      <ComboView Id="_renderTypeCombo">
+        <Label Text="Normal" />
+        <Label Text="Depth Buffer" />
+        <Label Text="Screen Buffer" />
+      </ComboView>
+    </VerticalStackPanel>
+    <VerticalStackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" Padding="10" Spacing="2" Background="#1C2838E0" Width="270">
+      <Label TextColor="#E8A23AFF" Text="CONTROLS" />
+      <Label Text="W / Up: accelerate" />
+      <Label Text="S / Down: brake / reverse" />
+      <Label Text="A D / Left Right: steer" />
+      <Label Text="Space: handbrake" />
+      <Label Text="R: reset car" />
+      <Label Text="Esc: exit" />
+    </VerticalStackPanel>
+  </Panel>
+</Project>

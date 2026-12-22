@@ -77,6 +77,17 @@ Controls:
 
 See [Character Sample](samples/character.md) for details and screenshot mode.
 
+## Run the Racing sample
+
+```sh
+dotnet run --project Samples/RacingGame/RacingGame.MonoGame.csproj
+```
+
+The Racing sample builds a procedural race track around a lake, renders a dense instanced forest
+of tall pine and broadleaf trees, and drives a BepuPhysics2 vehicle with a chase camera, lap
+timing, and Myra debug controls. See [Racing Sample](samples/racing.md) for controls, command
+line arguments, and screenshot mode.
+
 ## Global access with Nrs
 
 Assign `Nrs.Game` before using Nursia:
