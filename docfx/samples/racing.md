@@ -25,6 +25,8 @@ and BepuPhysics2 raycast-suspension vehicle physics.
   car-to-car collision against the player's raycast-suspension chassis.
 - Three-second start countdown that locks player controls and holds the opponents on the grid
   until `GO!`.
+- Keyboard and gamepad (Player One) controls: WASD/arrows and left stick/D-pad, triggers for
+  throttle/brake, handbrake, reset, and exit.
 - BepuPhysics2 raycast-suspension car on a static terrain triangle mesh, with a chase camera,
   lap timing, speed/position HUD, and Myra debug controls.
 - Debug controls for terrain LODs, wireframe, bounding spheres, FXAA, and render type
@@ -34,12 +36,12 @@ and BepuPhysics2 raycast-suspension vehicle physics.
 
 | Input | Action |
 | --- | --- |
-| `W` / `Up` | Accelerate |
-| `S` / `Down` | Brake, then reverse |
-| `A` `D` / `Left` `Right` | Steer |
-| `Space` | Handbrake |
-| `R` | Reset the car to the nearest point on the track |
-| `Esc` | Exit |
+| `W` / `Up`, `RT` | Accelerate |
+| `S` / `Down`, `LT` | Brake, then reverse |
+| `A` `D` / `Left` `Right`, left stick / D-pad | Steer |
+| `Space`, `A` | Handbrake |
+| `R`, `Y` | Reset the car to the nearest point on the track |
+| `Esc`, `Back` | Exit |
 
 ## Run
 

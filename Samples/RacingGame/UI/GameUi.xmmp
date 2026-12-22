@@ -45,6 +45,10 @@
       <Label Text="Space: handbrake" />
       <Label Text="R: reset car" />
       <Label Text="Esc: exit" />
+      <Label Text="RT / LT: accelerate / brake" />
+      <Label Text="Left stick / D-pad: steer" />
+      <Label Text="A: handbrake, Y: reset" />
+      <Label Text="Back: exit" />
     </VerticalStackPanel>
   </Panel>
 </Project>

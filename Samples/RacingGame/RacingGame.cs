@@ -22,6 +22,8 @@ internal sealed class RacingGame : Game
 	private const float TreeChunkSize = Track.TerrainWorldSize / TreeChunkCount;
 	private const float CountdownDuration = 3f;
 	private const float GoDisplayDuration = 0.8f;
+	private const float GamepadStickDeadZone = 0.18f;
+	private const float GamepadTriggerDeadZone = 0.12f;
 
 	private static readonly Color ClearColor = new(136, 176, 218);
 
@@ -95,7 +97,7 @@ internal sealed class RacingGame : Game
 
 		IsMouseVisible = true;
 		Window.AllowUserResizing = true;
-		Window.Title = "Nursia Racing - WASD / Arrows: drive, Space: handbrake, R: reset, Esc: exit";
+		Window.Title = "Nursia Racing - WASD/Gamepad: drive, Space/A: handbrake, R/Y: reset, Esc/Back: exit";
 	}
 
 	protected override void LoadContent()
@@ -174,7 +176,8 @@ internal sealed class RacingGame : Game
 		}
 
 		KeyboardState keyboard = Keyboard.GetState();
-		if (keyboard.IsKeyDown(Keys.Escape))
+		GamePadState gamepad = GamePad.GetState(PlayerIndex.One, GamePadDeadZone.None);
+		if (keyboard.IsKeyDown(Keys.Escape) || gamepad.Buttons.Back == ButtonState.Pressed)
 		{
 			Exit();
 			return;
@@ -184,7 +187,7 @@ internal sealed class RacingGame : Game
 		_elapsedTime += deltaSeconds;
 		UpdateCountdown(deltaSeconds);
 
-		bool resetDown = keyboard.IsKeyDown(Keys.R);
+		bool resetDown = keyboard.IsKeyDown(Keys.R) || gamepad.Buttons.Y == ButtonState.Pressed;
 		if (resetDown && !_resetWasDown)
 		{
 			ResetCar();
@@ -194,7 +197,7 @@ internal sealed class RacingGame : Game
 		CarInput rawInput = CarInput.Idle;
 		if (_raceStarted)
 		{
-			rawInput = _options.Autopilot ? ComputeAutopilotInput() : ReadInput(keyboard);
+			rawInput = _options.Autopilot ? ComputeAutopilotInput() : ReadInput(keyboard, gamepad);
 		}
 
 		float steerBlend = deltaSeconds > 0f
@@ -513,7 +516,7 @@ internal sealed class RacingGame : Game
 		}
 	}
 
-	private CarInput ReadInput(KeyboardState keyboard)
+	private CarInput ReadInput(KeyboardState keyboard, GamePadState gamepad)
 	{
 		float throttle = 0f;
 		if (keyboard.IsKeyDown(Keys.W) || keyboard.IsKeyDown(Keys.Up))
@@ -526,6 +529,10 @@ internal sealed class RacingGame : Game
 			throttle -= 1f;
 		}
 
+		throttle += ApplyDeadZone(gamepad.Triggers.Right, GamepadTriggerDeadZone);
+		throttle -= ApplyDeadZone(gamepad.Triggers.Left, GamepadTriggerDeadZone);
+		throttle = Math.Clamp(throttle, -1f, 1f);
+
 		float steer = 0f;
 		if (keyboard.IsKeyDown(Keys.A) || keyboard.IsKeyDown(Keys.Left))
 		{
@@ -537,7 +544,35 @@ internal sealed class RacingGame : Game
 			steer -= 1f;
 		}
 
-		return new CarInput(throttle, steer, keyboard.IsKeyDown(Keys.Space));
+		steer -= ApplyDeadZone(gamepad.ThumbSticks.Left.X, GamepadStickDeadZone);
+
+		if (gamepad.DPad.Left == ButtonState.Pressed)
+		{
+			steer += 1f;
+		}
+
+		if (gamepad.DPad.Right == ButtonState.Pressed)
+		{
+			steer -= 1f;
+		}
+
+		steer = Math.Clamp(steer, -1f, 1f);
+
+		bool handbrake = keyboard.IsKeyDown(Keys.Space)
+			|| gamepad.Buttons.A == ButtonState.Pressed;
+
+		return new CarInput(throttle, steer, handbrake);
+	}
+
+	private static float ApplyDeadZone(float value, float deadZone)
+	{
+		float magnitude = MathF.Abs(value);
+		if (magnitude <= deadZone)
+		{
+			return 0f;
+		}
+
+		return MathF.Sign(value) * (magnitude - deadZone) / (1f - deadZone);
 	}
 
 	private CarInput ComputeAutopilotInput()
