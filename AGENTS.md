@@ -43,6 +43,8 @@ AGENTS.md
 
 - Keep `README.md` minimalistic. All detailed documentation belongs in `docfx/`.
 - Update the documentation in `docfx/` after each change.
+- `README.md` must contain a concise list of engine features; keep it updated when features are
+  added or removed.
 - `README.md` must contain a code metrics table: code size and LoC, per project and total.
 - `README.md` must contain 1–2 screenshots of the samples. Refresh them periodically. Screenshots live in `docfx/images/`.
 - Update the metrics table whenever code is added or removed.
