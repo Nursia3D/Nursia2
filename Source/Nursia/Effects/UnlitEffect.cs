@@ -17,10 +17,12 @@ public sealed class UnlitEffect : Effect, IEffectTransforms, IEffectFog
 		Fog = 1 << 2,
 		FogColor = 1 << 3,
 		FogEnable = 1 << 4,
-		All = WorldViewProjection | MaterialColor | Fog | FogColor | FogEnable
+		DiffuseTexture = 1 << 5,
+		All = WorldViewProjection | MaterialColor | Fog | FogColor | FogEnable | DiffuseTexture
 	}
 
 	private readonly EffectParameter _worldViewProjectionParam;
+	private readonly EffectParameter _diffuseTextureParam;
 	private readonly EffectParameter _diffuseColorParam;
 	private readonly EffectParameter _fogVectorParam;
 	private readonly EffectParameter _fogColorParam;
@@ -28,6 +30,7 @@ public sealed class UnlitEffect : Effect, IEffectTransforms, IEffectFog
 	private Matrix _world = Matrix.Identity;
 	private Matrix _view = Matrix.Identity;
 	private Matrix _projection = Matrix.Identity;
+	private Texture2D? _diffuseTexture;
 	private Vector4 _diffuseColor = Vector4.One;
 	private bool _fogEnabled;
 	private float _fogStart;
@@ -45,6 +48,7 @@ public sealed class UnlitEffect : Effect, IEffectTransforms, IEffectFog
 		: base(LoadEffect())
 	{
 		_worldViewProjectionParam = GetParameter("WorldViewProjection");
+		_diffuseTextureParam = GetParameter("DiffuseTexture");
 		_diffuseColorParam = GetParameter("DiffuseColor");
 		_fogVectorParam = GetParameter("FogVector");
 		_fogColorParam = GetParameter("FogColor");
@@ -84,7 +88,22 @@ public sealed class UnlitEffect : Effect, IEffectTransforms, IEffectFog
 	}
 
 	/// <summary>
-	/// Gets or sets the diffuse color of the rendered geometry.
+	/// Gets or sets the diffuse texture of the rendered geometry. When <see langword="null"/>,
+	/// a white texture is used.
+	/// </summary>
+	public Texture2D? DiffuseTexture
+	{
+		get => _diffuseTexture;
+		set
+		{
+			_diffuseTexture = value;
+			dirtyFlags |= DirtyFlags.DiffuseTexture;
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets the diffuse color of the rendered geometry. It is multiplied with
+	/// <see cref="DiffuseTexture"/>.
 	/// </summary>
 	public Vector4 DiffuseColor
 	{
@@ -158,6 +177,12 @@ public sealed class UnlitEffect : Effect, IEffectTransforms, IEffectFog
 		{
 			_diffuseColorParam.SetValue(_diffuseColor);
 			dirtyFlags &= ~DirtyFlags.MaterialColor;
+		}
+
+		if ((dirtyFlags & DirtyFlags.DiffuseTexture) != 0)
+		{
+			_diffuseTextureParam.SetValue(_diffuseTexture ?? Resources.WhiteTexture);
+			dirtyFlags &= ~DirtyFlags.DiffuseTexture;
 		}
 
 		if ((dirtyFlags & DirtyFlags.FogColor) != 0)

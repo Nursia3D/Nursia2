@@ -62,6 +62,7 @@ are pushed to the shader only when changed:
 
 | Property | Description |
 | --- | --- |
+| `DiffuseTexture` | Diffuse texture; multiplied with `DiffuseColor`, white when `null` |
 | `DiffuseColor` | Diffuse color of the rendered geometry |
 | `SpecularColor` | Specular color of the rendered geometry |
 | `SpecularPower` | Blinn-Phong specular power |
@@ -82,6 +83,7 @@ without lighting.
 
 | Property | Description |
 | --- | --- |
+| `DiffuseTexture` | Diffuse texture; multiplied with `DiffuseColor`, white when `null` |
 | `DiffuseColor` | Diffuse color of the rendered geometry |
 | `FogEnabled` | Whether fog is enabled |
 | `FogStart` | Distance from the camera at which fogging begins |

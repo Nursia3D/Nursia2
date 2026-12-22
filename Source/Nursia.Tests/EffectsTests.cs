@@ -69,6 +69,7 @@ public sealed class EffectsTests
 	[Fact]
 	public void BlinnPhongEffect_ExposesLightingProperties()
 	{
+		Assert.Equal(typeof(Texture2D), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.DiffuseTexture))!.PropertyType);
 		Assert.Equal(typeof(Vector4), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.DiffuseColor))!.PropertyType);
 		Assert.Equal(typeof(Vector4), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.SpecularColor))!.PropertyType);
 		Assert.Equal(typeof(float), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.SpecularPower))!.PropertyType);
@@ -98,6 +99,7 @@ public sealed class EffectsTests
 	[Fact]
 	public void UnlitEffect_ExposesDiffuseColor()
 	{
+		Assert.Equal(typeof(Texture2D), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.DiffuseTexture))!.PropertyType);
 		Assert.Equal(typeof(Vector4), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.DiffuseColor))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.FogColor))!.PropertyType);
 		Assert.Equal(typeof(bool), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.FogEnabled))!.PropertyType);

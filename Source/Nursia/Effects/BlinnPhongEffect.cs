@@ -20,12 +20,14 @@ public sealed class BlinnPhongEffect : Effect, IEffectTransforms2, IEffectDirect
 		Fog = 1 << 5,
 		FogColor = 1 << 6,
 		FogEnable = 1 << 7,
-		All = World | WorldViewProjection | CameraPosition | MaterialColor | Lighting | Fog | FogColor | FogEnable
+		DiffuseTexture = 1 << 8,
+		All = World | WorldViewProjection | CameraPosition | MaterialColor | Lighting | Fog | FogColor | FogEnable | DiffuseTexture
 	}
 
 	private readonly EffectParameter _worldParam;
 	private readonly EffectParameter _worldViewProjectionParam;
 	private readonly EffectParameter _cameraPositionParam;
+	private readonly EffectParameter _diffuseTextureParam;
 	private readonly EffectParameter _diffuseColorParam;
 	private readonly EffectParameter _specularColorParam;
 	private readonly EffectParameter _specularPowerParam;
@@ -39,6 +41,7 @@ public sealed class BlinnPhongEffect : Effect, IEffectTransforms2, IEffectDirect
 	private Matrix _view = Matrix.Identity;
 	private Matrix _projection = Matrix.Identity;
 	private Vector3 _cameraPosition;
+	private Texture2D? _diffuseTexture;
 	private Vector3 _lightDirection = Vector3.Normalize(new Vector3(-0.5f, -1f, -0.4f));
 	private Vector3 _lightColor = Vector3.One;
 	private Vector3 _ambientLightColor = new(0.35f);
@@ -63,6 +66,7 @@ public sealed class BlinnPhongEffect : Effect, IEffectTransforms2, IEffectDirect
 		_worldParam = GetParameter("World");
 		_worldViewProjectionParam = GetParameter("WorldViewProjection");
 		_cameraPositionParam = GetParameter("CameraPosition");
+		_diffuseTextureParam = GetParameter("DiffuseTexture");
 		_diffuseColorParam = GetParameter("DiffuseColor");
 		_specularColorParam = GetParameter("SpecularColor");
 		_specularPowerParam = GetParameter("SpecularPower");
@@ -118,7 +122,22 @@ public sealed class BlinnPhongEffect : Effect, IEffectTransforms2, IEffectDirect
 	}
 
 	/// <summary>
-	/// Gets or sets the diffuse color of the rendered geometry.
+	/// Gets or sets the diffuse texture of the rendered geometry. When <see langword="null"/>,
+	/// a white texture is used.
+	/// </summary>
+	public Texture2D? DiffuseTexture
+	{
+		get => _diffuseTexture;
+		set
+		{
+			_diffuseTexture = value;
+			dirtyFlags |= DirtyFlags.DiffuseTexture;
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets the diffuse color of the rendered geometry. It is multiplied with
+	/// <see cref="DiffuseTexture"/>.
 	/// </summary>
 	public Vector4 DiffuseColor
 	{
@@ -273,6 +292,12 @@ public sealed class BlinnPhongEffect : Effect, IEffectTransforms2, IEffectDirect
 			_specularColorParam.SetValue(_specularColor);
 			_specularPowerParam.SetValue(_specularPower);
 			dirtyFlags &= ~DirtyFlags.MaterialColor;
+		}
+
+		if ((dirtyFlags & DirtyFlags.DiffuseTexture) != 0)
+		{
+			_diffuseTextureParam.SetValue(_diffuseTexture ?? Resources.WhiteTexture);
+			dirtyFlags &= ~DirtyFlags.DiffuseTexture;
 		}
 
 		if ((dirtyFlags & DirtyFlags.Lighting) != 0)
