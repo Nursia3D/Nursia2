@@ -18,7 +18,7 @@ Lightweight 3D rendering engine for MonoGame. Rendering only.
 - Instanced rendering with `InstancedMeshNode` sharing one mesh part across a per-instance transform list, with automatic instanced part effects
 - `ModelNode` bone attachments for mounting child nodes to animated bones
 - Character sample with layered animation, bone-attached sword, and Myra controls/stats/animation-tree panels
-- Racing sample with a dense instanced forest, procedural terrain/water, Myra debug UI, and a BepuPhysics2 vehicle
+- Racing sample with a dense instanced forest, procedural terrain/water, AI opponents and car collisions, a start countdown, Myra debug UI, and a BepuPhysics2 vehicle
 - Height-field terrain with LOD, skirts, and layered splat textures
 - Water surfaces with animated normals, sky reflection, refraction, depth-based shorelines, and murkiness
 - Free camera, render statistics, and debug views for wireframe, terrain LODs, bounding spheres, depth buffer, and screen buffer
@@ -33,8 +33,8 @@ See [docfx/](docfx/).
 | --- | ---: | ---: |
 | Nursia.MonoGame | 163.9 KB | 6790 |
 | Nursia.Tests | 60.9 KB | 2009 |
-| Samples | 160.3 KB | 6091 |
-| **Total** | **385.1 KB** | **14890** |
+| Samples | 171.0 KB | 6456 |
+| **Total** | **395.8 KB** | **15255** |
 
 ## License
 

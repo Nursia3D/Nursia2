@@ -1,5 +1,6 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
+using Nursia.Effects;
 using Nursia.SceneGraph;
 
 namespace RacingGame;
@@ -14,17 +15,16 @@ internal sealed class CarVisual : IDisposable
 		"WheelRR"
 	];
 
-	private readonly DrModel _model;
 	private readonly DrModelInstance _instance;
 	private readonly ModelNode _node;
 	private readonly int[] _wheelBoneIndices = new int[WheelBoneNames.Length];
 	private readonly float[] _spinAngles = new float[WheelBoneNames.Length];
+	private readonly Vector3[] _wheelRestPositions = new Vector3[WheelBoneNames.Length];
 
 	public CarVisual(DrModel carModel)
 	{
 		ArgumentNullException.ThrowIfNull(carModel);
 
-		_model = carModel;
 		_instance = new DrModelInstance(carModel);
 		_node = new ModelNode(_instance);
 
@@ -34,6 +34,7 @@ internal sealed class CarVisual : IDisposable
 				?? throw new InvalidOperationException(
 					$"The car model has no '{WheelBoneNames[i]}' bone.");
 			_wheelBoneIndices[i] = bone.Index;
+			_wheelRestPositions[i] = _instance.GetLocalTransform(bone.Index).Translation;
 		}
 	}
 
@@ -42,6 +43,49 @@ internal sealed class CarVisual : IDisposable
 	public void Reset()
 	{
 		Array.Clear(_spinAngles);
+	}
+
+	public void SetMaterialColor(string materialName, Vector4 diffuseColor)
+	{
+		ArgumentNullException.ThrowIfNull(materialName);
+
+		DrModelMesh[] meshes = _instance.Model.Meshes;
+		bool found = false;
+
+		for (int meshIndex = 0; meshIndex < meshes.Length; ++meshIndex)
+		{
+			DrModelMeshPart[] parts = meshes[meshIndex].MeshParts;
+			for (int partIndex = 0; partIndex < parts.Length; ++partIndex)
+			{
+				if (!string.Equals(parts[partIndex].Material?.Name, materialName, StringComparison.Ordinal))
+				{
+					continue;
+				}
+
+				BaseEffect effect = _node.Effects[meshIndex][partIndex];
+				if (effect is BlinnPhongEffect blinnPhong)
+				{
+					blinnPhong.DiffuseColor = diffuseColor;
+				}
+				else if (effect is UnlitEffect unlit)
+				{
+					unlit.DiffuseColor = diffuseColor;
+				}
+				else
+				{
+					throw new InvalidOperationException(
+						$"Material '{materialName}' uses an unsupported effect for recoloring.");
+				}
+
+				found = true;
+			}
+		}
+
+		if (!found)
+		{
+			throw new InvalidOperationException(
+				$"The car model has no '{materialName}' material.");
+		}
 	}
 
 	public void Update(PhysicsCar car, float deltaSeconds)
@@ -70,13 +114,31 @@ internal sealed class CarVisual : IDisposable
 		}
 	}
 
+	public void UpdateKinematic(
+		Matrix transform,
+		float forwardSpeed,
+		float steerAngle,
+		float deltaSeconds)
+	{
+		_node.LocalTransform = transform;
+
+		float spinDelta = forwardSpeed / PhysicsCar.WheelRadius * deltaSeconds;
+		for (int i = 0; i < _wheelBoneIndices.Length; ++i)
+		{
+			_spinAngles[i] = MathHelper.WrapAngle(_spinAngles[i] - spinDelta);
+
+			float wheelSteer = i < 2 ? steerAngle : 0f;
+			Matrix localTransform =
+				Matrix.CreateRotationX(_spinAngles[i])
+				* Matrix.CreateRotationY(wheelSteer)
+				* Matrix.CreateTranslation(_wheelRestPositions[i]);
+
+			_instance.SetLocalTransform(_wheelBoneIndices[i], localTransform);
+		}
+	}
+
 	public void Dispose()
 	{
 		_node.Dispose();
-
-		foreach (DrModelMesh mesh in _model.Meshes)
-		{
-			mesh.Dispose();
-		}
 	}
 }

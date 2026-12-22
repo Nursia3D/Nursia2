@@ -18,8 +18,15 @@ and BepuPhysics2 raycast-suspension vehicle physics.
   drawn with one instanced draw call; the renderer frustum-culls each chunk.
 - Procedural car and tree GLB models, including a car model rendered with `ModelNode` and wheel
   nodes rotated directly through `DrModelInstance.SetLocalTransform`.
+- Five AI opponents that follow the track in distinct lanes with corner-aware speed control and
+  race-position HUD tracking. Each opponent has its own `ModelNode` effects array, recoloring
+  the `CarPaint` and `CarPaintDark` materials with a different `DiffuseColor` per car.
+- Kinematic opponent colliders registered in the player's BepuPhysics2 simulation, providing
+  car-to-car collision against the player's raycast-suspension chassis.
+- Three-second start countdown that locks player controls and holds the opponents on the grid
+  until `GO!`.
 - BepuPhysics2 raycast-suspension car on a static terrain triangle mesh, with a chase camera,
-  lap timing, speed HUD, and Myra debug controls.
+  lap timing, speed/position HUD, and Myra debug controls.
 - Debug controls for terrain LODs, wireframe, bounding spheres, FXAA, and render type
   (`Normal`, `Depth Buffer`, `Screen Buffer`).
 
@@ -75,5 +82,5 @@ The sample uses BepuPhysics2 for vehicle and terrain physics; see `Licenses/libr
 ## Screenshot mode
 
 ```sh
-dotnet run --project Samples/RacingGame/RacingGame.MonoGame.csproj -- --autopilot --screenshot docfx/images/samples-racing.png --frame 1400
+dotnet run --project Samples/RacingGame/RacingGame.MonoGame.csproj -- --autopilot --screenshot docfx/images/samples-racing.png --frame 900
 ```

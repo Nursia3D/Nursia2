@@ -13,6 +13,8 @@ public partial class GameUi
 	public GameUi()
 	{
 		BuildUI();
+		_countdownLabel.Font = DefaultAssets.DebugFontSystem.GetFont(96f);
+		_countdownPanel.Visible = false;
 
 		_terrainLodsCheck.IsChecked = Nrs.Debug.ShowTerrainLods;
 		_terrainLodsCheck.IsCheckedChanged += (_, _) =>
@@ -56,9 +58,15 @@ public partial class GameUi
 		float speedMetersPerSecond,
 		int lap,
 		float lapTime,
-		float bestLap)
+		float bestLap,
+		int racePosition,
+		int totalCars,
+		string? countdownText)
 	{
 		_speedLabel.Text = FormattableString.Invariant($"{MathF.Abs(speedMetersPerSecond) * 3.6f:0} km/h");
+		_racePositionLabel.Text = FormattableString.Invariant($"POS {racePosition} / {totalCars}");
+		_countdownLabel.Text = countdownText ?? string.Empty;
+		_countdownPanel.Visible = countdownText is not null;
 		_lapLabel.Text = FormattableString.Invariant($"LAP {lap}");
 		_timeLabel.Text = $"TIME {FormatTime(lapTime)}";
 		_bestLabel.Text = float.IsPositiveInfinity(bestLap)

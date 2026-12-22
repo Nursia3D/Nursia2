@@ -1,9 +1,13 @@
 <Project>
   <Project.ExportOptions Namespace="RacingGame" Class="GameUi" OutputPath="Samples/RacingGame/UI" FieldsVisibility="Private" />
   <Panel>
+    <Panel Id="_countdownPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="30,8" Background="#1C2838E0">
+      <Label Id="_countdownLabel" HorizontalAlignment="Center" VerticalAlignment="Center" TextColor="#FFE066FF" Text="3" />
+    </Panel>
     <VerticalStackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="10" Spacing="2" Background="#1C2838E0" Width="250">
       <Label TextColor="#E8A23AFF" Text="NURSIA RACING" />
       <Label Id="_speedLabel" Text="0 km/h" />
+      <Label Id="_racePositionLabel" Text="POS 6 / 6" />
       <Label Id="_lapLabel" Text="LAP 1" />
       <Label Id="_timeLabel" Text="TIME 0:00.00" />
       <Label Id="_bestLabel" Text="BEST --:--.--" />

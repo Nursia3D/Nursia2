@@ -20,6 +20,8 @@ internal sealed class RacingGame : Game
 	private const int TreeCount = 3200;
 	private const int TreeChunkCount = 4;
 	private const float TreeChunkSize = Track.TerrainWorldSize / TreeChunkCount;
+	private const float CountdownDuration = 3f;
+	private const float GoDisplayDuration = 0.8f;
 
 	private static readonly Color ClearColor = new(136, 176, 218);
 
@@ -29,8 +31,19 @@ internal sealed class RacingGame : Game
 	private readonly ChaseCamera _chaseCamera = new();
 	private readonly List<Texture2D> _textures = [];
 	private readonly List<InstancedMeshNode> _treeInstances = [];
+	private readonly List<OpponentCar> _opponents = [];
+
+	private static readonly OpponentDefinition[] OpponentDefinitions =
+	[
+		new(new Vector4(0.06f, 0.24f, 0.82f, 1f), 7f, -3.8f, 23.6f),
+		new(new Vector4(0.92f, 0.68f, 0.06f, 1f), 7f, 3.8f, 22.9f),
+		new(new Vector4(0.08f, 0.62f, 0.22f, 1f), 14f, -3.8f, 22.1f),
+		new(new Vector4(0.48f, 0.16f, 0.78f, 1f), 14f, 3.8f, 21.3f),
+		new(new Vector4(0.05f, 0.65f, 0.72f, 1f), 21f, 0f, 20.6f)
+	];
 
 	private AssetManager? _assetManager;
+	private DrModel? _carModel;
 	private DrModel? _pineTreeModel;
 	private DrModel? _broadleafTreeModel;
 	private Scene? _scene;
@@ -47,6 +60,11 @@ internal sealed class RacingGame : Game
 	private float _lapTime;
 	private float _bestLap = float.PositiveInfinity;
 	private float _lastProgress;
+	private float _playerRaceDistance;
+	private float _elapsedTime;
+	private float _countdownRemaining = CountdownDuration;
+	private float _goDisplayRemaining;
+	private bool _raceStarted;
 	private bool _hasLastProgress;
 	private bool _resetWasDown;
 	private long _lastFrameTimestamp;
@@ -84,7 +102,7 @@ internal sealed class RacingGame : Game
 	{
 		_assetManager = AssetManager.CreateFileAssetManager(
 			Path.Combine(AppContext.BaseDirectory, "Assets"));
-		DrModel carModel = _assetManager.LoadDrModel(Nrs.GraphicsDevice, "Models/car.glb");
+		_carModel = _assetManager.LoadDrModel(Nrs.GraphicsDevice, "Models/car.glb");
 		_pineTreeModel = _assetManager.LoadDrModel(Nrs.GraphicsDevice, "Models/tree_pine.glb");
 		_broadleafTreeModel = _assetManager.LoadDrModel(Nrs.GraphicsDevice, "Models/tree_broadleaf.glb");
 
@@ -126,9 +144,15 @@ internal sealed class RacingGame : Game
 		CreateTrees();
 
 		_car = new PhysicsCar(_track, _terrain.HeightField);
-		_carVisual = new CarVisual(carModel);
+		_carVisual = new CarVisual(_carModel);
 		_scene.Root.AddChild(_carVisual.Root);
 		_carVisual.Update(_car, 0f);
+		CreateOpponents();
+
+		foreach (OpponentCar opponent in _opponents)
+		{
+			_car.AddObstacle(opponent.Position, opponent.Orientation);
+		}
 
 		_renderer = new Renderer();
 		_ui = new GameUi();
@@ -157,6 +181,8 @@ internal sealed class RacingGame : Game
 		}
 
 		float deltaSeconds = MathF.Min((float)gameTime.ElapsedGameTime.TotalSeconds, 0.1f);
+		_elapsedTime += deltaSeconds;
+		UpdateCountdown(deltaSeconds);
 
 		bool resetDown = keyboard.IsKeyDown(Keys.R);
 		if (resetDown && !_resetWasDown)
@@ -165,12 +191,25 @@ internal sealed class RacingGame : Game
 		}
 		_resetWasDown = resetDown;
 
-		CarInput rawInput = _options.Autopilot ? ComputeAutopilotInput() : ReadInput(keyboard);
+		CarInput rawInput = CarInput.Idle;
+		if (_raceStarted)
+		{
+			rawInput = _options.Autopilot ? ComputeAutopilotInput() : ReadInput(keyboard);
+		}
+
 		float steerBlend = deltaSeconds > 0f
 			? 1f - MathF.Exp(-12f * deltaSeconds)
 			: 1f;
 		_steering += (rawInput.Steer - _steering) * steerBlend;
 		CarInput input = rawInput with { Steer = _steering };
+
+		float opponentDelta = _raceStarted ? deltaSeconds : 0f;
+		for (int i = 0; i < _opponents.Count; ++i)
+		{
+			OpponentCar opponent = _opponents[i];
+			opponent.Update(opponentDelta, _track, _elapsedTime);
+			_car.SetObstaclePose(i, opponent.Position, opponent.Orientation, opponent.LinearVelocity);
+		}
 
 		_physicsAccumulator += deltaSeconds;
 		int steps = 0;
@@ -186,7 +225,11 @@ internal sealed class RacingGame : Game
 			_physicsAccumulator = 0f;
 		}
 
-		UpdateRaceProgress(deltaSeconds);
+		if (_raceStarted)
+		{
+			UpdateRaceProgress(deltaSeconds);
+		}
+
 		UpdateAutoReset(deltaSeconds);
 		_carVisual.Update(_car, deltaSeconds);
 
@@ -248,6 +291,13 @@ internal sealed class RacingGame : Game
 		_renderer?.Dispose();
 		_renderer = null;
 
+		foreach (OpponentCar opponent in _opponents)
+		{
+			opponent.Dispose();
+		}
+
+		_opponents.Clear();
+
 		_carVisual?.Dispose();
 		_carVisual = null;
 
@@ -261,6 +311,8 @@ internal sealed class RacingGame : Game
 
 		_treeInstances.Clear();
 
+		DisposeModel(_carModel);
+		_carModel = null;
 		DisposeModel(_pineTreeModel);
 		_pineTreeModel = null;
 		DisposeModel(_broadleafTreeModel);
@@ -283,6 +335,47 @@ internal sealed class RacingGame : Game
 		_scene = null;
 
 		base.UnloadContent();
+	}
+
+	private void UpdateCountdown(float deltaSeconds)
+	{
+		if (!_raceStarted)
+		{
+			_countdownRemaining -= deltaSeconds;
+			if (_countdownRemaining <= 0f)
+			{
+				_countdownRemaining = 0f;
+				_raceStarted = true;
+				_goDisplayRemaining = GoDisplayDuration;
+			}
+		}
+		else if (_goDisplayRemaining > 0f)
+		{
+			_goDisplayRemaining = MathF.Max(0f, _goDisplayRemaining - deltaSeconds);
+		}
+	}
+
+	private void CreateOpponents()
+	{
+		if (_carModel is null || _scene is null)
+		{
+			return;
+		}
+
+		for (int i = 0; i < OpponentDefinitions.Length; ++i)
+		{
+			OpponentDefinition definition = OpponentDefinitions[i];
+			var opponent = new OpponentCar(
+				_carModel,
+				_track,
+				definition.Color,
+				definition.StartOffset,
+				definition.LaneOffset,
+				definition.BaseSpeed,
+				i);
+			_scene.Root.AddChild(opponent.Root);
+			_opponents.Add(opponent);
+		}
 	}
 
 	private void CreateTrees()
@@ -535,6 +628,7 @@ internal sealed class RacingGame : Game
 		}
 
 		_lastProgress = progress;
+		_playerRaceDistance = (_lap - 1) * _track.TotalLength + progress;
 		_hasLastProgress = true;
 	}
 
@@ -595,6 +689,26 @@ internal sealed class RacingGame : Game
 
 		double fps = _smoothedFrameTimeMs > 0.0 ? 1000.0 / _smoothedFrameTimeMs : 0.0;
 		RenderStatistics? statistics = _renderer?.Statistics;
+		int position = 1;
+		foreach (OpponentCar opponent in _opponents)
+		{
+			if (opponent.RaceDistance > _playerRaceDistance)
+			{
+				++position;
+			}
+		}
+
+		string? countdownText = null;
+		if (!_raceStarted)
+		{
+			int seconds = Math.Max(1, (int)MathF.Ceiling(_countdownRemaining));
+			countdownText = seconds.ToString();
+		}
+		else if (_goDisplayRemaining > 0f)
+		{
+			countdownText = "GO!";
+		}
+
 		_ui.Update(
 			fps,
 			_smoothedFrameTimeMs,
@@ -604,6 +718,15 @@ internal sealed class RacingGame : Game
 			_car?.ForwardSpeed ?? 0f,
 			_lap,
 			_lapTime,
-			_bestLap);
+			_bestLap,
+			position,
+			_opponents.Count + 1,
+			countdownText);
 	}
+
+	private readonly record struct OpponentDefinition(
+		Vector4 Color,
+		float StartOffset,
+		float LaneOffset,
+		float BaseSpeed);
 }

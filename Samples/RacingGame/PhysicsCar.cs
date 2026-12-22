@@ -68,6 +68,8 @@ internal sealed class PhysicsCar : IDisposable
 	private readonly BufferPool _pool = new();
 	private readonly Simulation _simulation;
 	private readonly BodyHandle _bodyHandle;
+	private readonly TypedIndex _obstacleShapeIndex;
+	private readonly List<BodyHandle> _obstacleBodies = [];
 	private readonly WheelState[] _wheels = new WheelState[WheelDefinitions.Length];
 	private bool _disposed;
 
@@ -89,6 +91,8 @@ internal sealed class PhysicsCar : IDisposable
 		// when the body rolls over, while preserving the full-size box inertia.
 		var chassisShape = new Box(1.0f, 0.5f, 3.0f);
 		TypedIndex chassisShapeIndex = _simulation.Shapes.Add(chassisShape);
+		// Compensate for the narrow player chassis collider so visual cars touch at contact.
+		_obstacleShapeIndex = _simulation.Shapes.Add(new Box(2.72f, 0.8f, 5.3f));
 		BodyInertia inertia = new Box(1.86f, 0.55f, 4.15f).ComputeInertia(Mass);
 		var description = BodyDescription.CreateDynamic(
 			new RigidPose(NVector3.Zero, NQuaternion.Identity),
@@ -142,6 +146,36 @@ internal sealed class PhysicsCar : IDisposable
 	public bool IsFlipped => Up.Y < 0.15f;
 
 	public IReadOnlyList<WheelState> Wheels => _wheels;
+
+	public int AddObstacle(Vector3 position, Quaternion orientation)
+	{
+		var description = BodyDescription.CreateKinematic(
+			new RigidPose(ToNVector3(position), ToNQuaternion(orientation)),
+			new CollidableDescription(_obstacleShapeIndex, 0.1f, 2f),
+			new BodyActivityDescription(0.01f));
+		BodyHandle handle = _simulation.Bodies.Add(description);
+		BodyReference body = _simulation.Bodies[handle];
+		body.Awake = true;
+		_obstacleBodies.Add(handle);
+		return _obstacleBodies.Count - 1;
+	}
+
+	public void SetObstaclePose(
+		int index,
+		Vector3 position,
+		Quaternion orientation,
+		Vector3 linearVelocity)
+	{
+		if ((uint)index >= (uint)_obstacleBodies.Count)
+		{
+			throw new ArgumentOutOfRangeException(nameof(index));
+		}
+
+		BodyReference body = _simulation.Bodies[_obstacleBodies[index]];
+		body.Pose = new RigidPose(ToNVector3(position), ToNQuaternion(orientation));
+		body.Velocity = new BodyVelocity(ToNVector3(linearVelocity), NVector3.Zero);
+		body.Awake = true;
+	}
 
 	public void ResetToStart()
 	{
@@ -392,6 +426,11 @@ internal sealed class PhysicsCar : IDisposable
 		lengthSquared = vector.LengthSquared();
 		return lengthSquared > 1e-8f ? vector / MathF.Sqrt(lengthSquared) : fallback;
 	}
+
+	private static NVector3 ToNVector3(Vector3 value) => new(value.X, value.Y, value.Z);
+
+	private static NQuaternion ToNQuaternion(Quaternion value) =>
+		new(value.X, value.Y, value.Z, value.W);
 
 	private static Vector3 ToXna(NVector3 value) => new(value.X, value.Y, value.Z);
 

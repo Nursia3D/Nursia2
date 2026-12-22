@@ -19,8 +19,8 @@ Nursia is a lightweight 3D rendering engine for MonoGame. Its scope is rendering
   (`Nursia.SceneGraph`)
 - Model nodes rendering `DrModelInstance` with skinned meshes (`ModelNode`)
 - Instanced rendering with `InstancedMeshNode` and `EffectVariant.Instanced` shader variants
-- Racing sample with instanced forest rendering, terrain, water, Myra UI, and BepuPhysics2 vehicle
-  physics (`Samples/RacingGame`)
+- Racing sample with a dense instanced forest, procedural terrain/water, AI opponents with car
+  collisions, a start countdown, Myra UI, and BepuPhysics2 vehicle physics (`Samples/RacingGame`)
 - Mesh nodes and primitive nodes (`BoxNode`, `SphereNode`, `PlaneNode`, etc.)
 - Skinned Blinn-Phong and unlit rendering with up to `Nrs.Constants.MaximumBones` (72) bones
   per skinned draw
