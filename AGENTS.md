@@ -24,6 +24,8 @@ Licenses/               third-party software and asset licenses (*.md)
 Source/
   Nursia/               engine source + Nursia.MonoGame.csproj
     Graphics/           low-level rendering (namespace Nursia.Graphics)
+    SceneGraph/         scene graph hierarchy (namespace Nursia.SceneGraph)
+      Primitives/       built-in primitive nodes (namespace Nursia.SceneGraph.Primitives)
   Nursia.Tests/         xUnit tests
   Nursia.MonoGame.sln   solution
 README.md
@@ -35,6 +37,7 @@ AGENTS.md
 ### Documentation
 
 - Keep `README.md` minimalistic. All detailed documentation belongs in `docfx/`.
+- Update the documentation in `docfx/` after each change.
 - `README.md` must contain a code metrics table: code size and LoC, per project and total.
 - `README.md` must contain 1–2 screenshots of the samples. Refresh them periodically. Screenshots live in `docfx/images/`.
 - Update the metrics table whenever code is added or removed.
@@ -49,6 +52,7 @@ AGENTS.md
 - Follow C# 12 and .NET 8 idioms; match existing patterns and naming conventions.
 - Keep the engine rendering-only.
 - Low-level rendering code belongs in `Source/Nursia/Graphics/` (namespace `Nursia.Graphics`).
+- Use `Nrs.GraphicsDevice` instead of accepting or storing a `GraphicsDevice` parameter.
 - Add xUnit tests in `Source/Nursia.Tests/` for testable engine logic.
 - Do not leave the build or tests broken.
 

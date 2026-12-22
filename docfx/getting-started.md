@@ -1,0 +1,90 @@
+# Getting Started
+
+## Build and test
+
+```sh
+dotnet build Source/Nursia.MonoGame.sln
+dotnet test Source/Nursia.MonoGame.sln
+```
+
+## Run the Cube sample
+
+```sh
+dotnet run --project Samples/Cube/Cube.MonoGame.csproj
+```
+
+Controls:
+
+| Input | Action |
+| --- | --- |
+| `W`, `A`, `S`, `D` | Move along the camera's forward and right directions |
+| `Q`, `E` | Move down and up |
+| `Z`, `C` | Roll the camera |
+| Left mouse drag | Look around (yaw and pitch) |
+| `Esc` | Exit |
+
+### Capture a screenshot
+
+The Cube sample can render, save a PNG and exit:
+
+```sh
+dotnet run --project Samples/Cube/Cube.MonoGame.csproj -- --screenshot docfx/images/samples-cube.png
+```
+
+Use `--frame <n>` to choose which zero-based frame is captured (default `10`).
+
+## Global access with Nrs
+
+Assign `Nrs.Game` before using Nursia:
+
+```csharp
+using Nursia;
+
+public sealed class MyGame : Game
+{
+	public MyGame()
+	{
+		Nrs.Game = this;
+	}
+}
+```
+
+`Nrs.Game` then returns the running game and `Nrs.GraphicsDevice` returns `Game.GraphicsDevice`.
+Accessing either property before assigning `Nrs.Game` throws `InvalidOperationException`.
+
+All Nursia code obtains the graphics device through `Nrs.GraphicsDevice`, so set `Nrs.Game`
+before creating a `Renderer` or using primitive nodes.
+
+## Using Nursia in a MonoGame project
+
+Reference `Source/Nursia/Nursia.MonoGame.csproj` and add a MonoGame backend package to your
+application, such as `MonoGame.Framework.DesktopGL`. Nursia marks its own MonoGame reference
+with `PrivateAssets="all"`, so it does not force a backend on consumers.
+
+```csharp
+using Nursia.Graphics;
+
+var renderer = new Renderer();
+var camera = new Camera
+{
+	Position = new Vector3(0f, 2f, 6f),
+	AspectRatio = GraphicsDevice.Viewport.AspectRatio
+};
+```
+
+In your draw loop:
+
+```csharp
+camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
+
+renderer.Begin(camera);
+try
+{
+	renderer.Clear(Color.Black);
+	renderer.Draw(instance, world);
+}
+finally
+{
+	renderer.End();
+}
+```

@@ -26,16 +26,13 @@ public sealed class Renderer : IDisposable
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Renderer"/> class.
 	/// </summary>
-	/// <param name="device">The graphics device used for rendering.</param>
-	/// <exception cref="ArgumentNullException">
-	/// <paramref name="device"/> is <see langword="null"/>.
+	/// <exception cref="InvalidOperationException">
+	/// <see cref="Nrs.Game"/> has not been set.
 	/// </exception>
-	public Renderer(GraphicsDevice device)
+	public Renderer()
 	{
-		ArgumentNullException.ThrowIfNull(device);
-
-		_device = device;
-		_effect = new BasicEffect(device)
+		_device = Nrs.GraphicsDevice;
+		_effect = new BasicEffect(_device)
 		{
 			PreferPerPixelLighting = true
 		};

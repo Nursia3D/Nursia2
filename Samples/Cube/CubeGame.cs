@@ -2,6 +2,7 @@ using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Nursia;
 using Nursia.Graphics;
 
 namespace Cube;
@@ -31,6 +32,8 @@ internal sealed class CubeGame : Game
 
 	public CubeGame(string? screenshotPath, int screenshotFrame)
 	{
+		Nrs.Game = this;
+
 		_screenshotPath = screenshotPath;
 		_screenshotFrame = screenshotFrame;
 
@@ -49,7 +52,7 @@ internal sealed class CubeGame : Game
 
 	protected override void LoadContent()
 	{
-		_renderer = new Renderer(GraphicsDevice);
+		_renderer = new Renderer();
 
 		var part = MeshPrimitives.CreateBox(GraphicsDevice, new Vector3(2f));
 		part.Material = new DrMaterial

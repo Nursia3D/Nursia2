@@ -3,3 +3,6 @@ obj/
 .vs/
 *.user
 *.suo
+docfx/_site/
+docfx/api/
+docfx/obj/
