@@ -1,3 +1,5 @@
+using Microsoft.Xna.Framework;
+
 namespace Nursia.SceneGraph.Landscape;
 
 /// <summary>
@@ -155,5 +157,26 @@ public sealed class HeightField
 			+ _heights[x1 + y2 * Columns] * xFactorInverse * yFactor
 			+ _heights[x2 + y2 * Columns] * xFactor * yFactor
 			+ _heights[x2 + y1 * Columns] * xFactor * yFactorInverse;
+	}
+
+	/// <summary>
+	/// Computes the surface normal at the specified grid cell from the height field gradient.
+	/// </summary>
+	/// <param name="sampleX">The sample column.</param>
+	/// <param name="sampleZ">The sample row.</param>
+	/// <param name="scale">The terrain scale applied to height field cells.</param>
+	/// <returns>The normalized surface normal at the sample.</returns>
+	public Vector3 ComputeNormal(int sampleX, int sampleZ, Vector3 scale)
+	{
+		int leftX = Math.Max(0, sampleX - 1);
+		int rightX = Math.Min(Columns - 1, sampleX + 1);
+		int upZ = Math.Max(0, sampleZ - 1);
+		int downZ = Math.Min(Rows - 1, sampleZ + 1);
+
+		float dx = (_heights[rightX + sampleZ * Columns] - _heights[leftX + sampleZ * Columns]) * scale.Y /
+			MathF.Max((rightX - leftX) * scale.X, scale.X);
+		float dz = (_heights[sampleX + downZ * Columns] - _heights[sampleX + upZ * Columns]) * scale.Y /
+			MathF.Max((downZ - upZ) * scale.Z, scale.Z);
+		return Vector3.Normalize(new Vector3(-dx, 1f, -dz));
 	}
 }

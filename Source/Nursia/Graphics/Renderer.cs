@@ -2,6 +2,7 @@ using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
+using Nursia.Utility;
 
 namespace Nursia.Graphics;
 
@@ -10,6 +11,8 @@ namespace Nursia.Graphics;
 /// </summary>
 public sealed class Renderer : IDisposable
 {
+	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
+
 	private bool _frameOpen;
 	private bool _disposed;
 
@@ -60,6 +63,7 @@ public sealed class Renderer : IDisposable
 		Statistics.Reset();
 		_camera = camera;
 		_environment = environment;
+		_frustum.Matrix = camera.View * camera.Projection;
 	}
 
 	/// <summary>
@@ -116,6 +120,11 @@ public sealed class Renderer : IDisposable
 	private void DrawPart(DrModelMeshPart part, Matrix world, Effect effect)
 	{
 		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
+		{
+			return;
+		}
+
+		if (!part.BoundingSphere.IntersectsFrustum(_frustum, world))
 		{
 			return;
 		}

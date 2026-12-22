@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Graphics;
 using Nursia.SceneGraph.Landscape;
+using Nursia.Utility;
 using Xunit;
 
 namespace Nursia.Tests;
@@ -251,9 +252,9 @@ public sealed class TerrainPatchTests
 		var bounds = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 		const float fov = MathHelper.PiOver2;
 
-		Assert.Equal(0, TerrainPatch.SelectLod(bounds, new Vector3(0f, 0f, 5f), fov, 3));
-		Assert.Equal(1, TerrainPatch.SelectLod(bounds, new Vector3(0f, 0f, 10f), fov, 3));
-		Assert.Equal(2, TerrainPatch.SelectLod(bounds, new Vector3(0f, 0f, 20f), fov, 3));
+		Assert.Equal(0, bounds.SelectLod(new Vector3(0f, 0f, 5f), fov, 3));
+		Assert.Equal(1, bounds.SelectLod(new Vector3(0f, 0f, 10f), fov, 3));
+		Assert.Equal(2, bounds.SelectLod(new Vector3(0f, 0f, 20f), fov, 3));
 	}
 
 	[Fact]
@@ -262,8 +263,8 @@ public sealed class TerrainPatchTests
 		var bounds = new BoundingBox(new Vector3(-0.01f), new Vector3(0.01f));
 		const float fov = MathHelper.PiOver2;
 
-		Assert.Equal(0, TerrainPatch.SelectLod(bounds, Vector3.Zero, fov, 1));
-		Assert.Throws<ArgumentOutOfRangeException>(() => TerrainPatch.SelectLod(bounds, Vector3.Zero, fov, 0));
+		Assert.Equal(0, bounds.SelectLod(Vector3.Zero, fov, 1));
+		Assert.Throws<ArgumentOutOfRangeException>(() => bounds.SelectLod(Vector3.Zero, fov, 0));
 	}
 
 	[Fact]

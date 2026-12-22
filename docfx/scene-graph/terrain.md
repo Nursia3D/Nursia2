@@ -13,6 +13,7 @@
 | `Columns`, `Rows` | Grid dimensions; both must be at least 2 |
 | `this[int column, int row]` | Height at a grid cell |
 | `GetHeight(float column, float row)` | Bilinearly interpolated height, clamped to bounds |
+| `ComputeNormal(int sampleX, int sampleZ, Vector3 scale)` | Normalized surface normal from the height field gradient |
 
 A `HeightField` can be initialized with dimensions or from a row-major `float[]`.
 

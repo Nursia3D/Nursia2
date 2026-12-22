@@ -33,7 +33,9 @@ it contains direct light and fog properties, with defaults matching
    `Statistics`, restores the default opaque blend state, default depth-stencil state, and
    `RasterizerState.CullCounterClockwise`, and starts a frame.
 2. `Clear(color)` clears the color and depth buffers.
-3. `Draw(part, world, effect)` draws a mesh part with the given effect. The renderer sets
+3. `Draw(part, world, effect)` culls the mesh part against the camera frustum using
+   `part.BoundingSphere` transformed by `world`, then draws it with the given effect. Culled
+   parts are skipped without affecting `Statistics`. The renderer sets
    `World`, `View`, and `Projection` on effects implementing `IEffectTransforms`,
    `CameraPosition` on effects implementing `IEffectTransforms2`, direct light properties from
    the environment on effects implementing `IEffectDirectLight`, and fog properties from the

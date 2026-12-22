@@ -2,6 +2,7 @@ using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Graphics;
+using Nursia.Utility;
 
 namespace Nursia.SceneGraph.Landscape;
 
@@ -12,8 +13,6 @@ namespace Nursia.SceneGraph.Landscape;
 /// </summary>
 public sealed class TerrainPatch : IDisposable
 {
-	private const float LodLevelSize = 0.5f;
-
 	private readonly TerrainNode _terrain;
 	private DrModelMeshPart[]? _lods;
 
@@ -39,7 +38,7 @@ public sealed class TerrainPatch : IDisposable
 		SampleZ2 = z2;
 
 		Bounds = ComputeBounds();
-		BoundingSphere = ComputeBoundingSphere(Bounds);
+		BoundingSphere = BoundingSphere.CreateFromBoundingBox(Bounds);
 	}
 
 	/// <summary>
@@ -174,7 +173,7 @@ public sealed class TerrainPatch : IDisposable
 				float v = 1f - (float)z / (heightField.Rows - 1);
 				vertices[vertexIndex++] = new VertexPositionNormalTexture(
 					new Vector3(positionX, positionY, positionZ),
-					ComputeNormal(heightField, x, z, scale),
+					heightField.ComputeNormal(x, z, scale),
 					new Vector2(u, v));
 
 				if (x == x2)
@@ -229,7 +228,7 @@ public sealed class TerrainPatch : IDisposable
 	public int SelectLod(Camera camera)
 	{
 		ArgumentNullException.ThrowIfNull(camera);
-		return SelectLod(Bounds, camera.Position, camera.FieldOfView, _terrain.DetailLevels);
+		return Bounds.SelectLod(camera.Position, camera.FieldOfView, _terrain.DetailLevels);
 	}
 
 	internal int SelectLod(Camera camera, Matrix world)
@@ -243,14 +242,14 @@ public sealed class TerrainPatch : IDisposable
 
 		Vector3 min = new(float.PositiveInfinity);
 		Vector3 max = new(float.NegativeInfinity);
-		foreach (Vector3 corner in GetBoundsCorners(Bounds))
+		foreach (Vector3 corner in Bounds.GetCorners())
 		{
 			Vector3 transformed = Vector3.Transform(corner, world);
 			min = Vector3.Min(min, transformed);
 			max = Vector3.Max(max, transformed);
 		}
 
-		return SelectLod(new BoundingBox(min, max), camera.Position, camera.FieldOfView, _terrain.DetailLevels);
+		return new BoundingBox(min, max).SelectLod(camera.Position, camera.FieldOfView, _terrain.DetailLevels);
 	}
 
 	/// <summary>
@@ -283,57 +282,6 @@ public sealed class TerrainPatch : IDisposable
 	/// </summary>
 	/// <param name="camera">The camera used for the selection.</param>
 	public DrModelMeshPart SelectMeshPart(Camera camera) => GetMeshPart(SelectLod(camera));
-
-	/// <summary>
-	/// Selects a LOD level from a bounding box and camera parameters using a screen-space
-	/// size metric.
-	/// </summary>
-	/// <param name="bounds">The bounds of the patch.</param>
-	/// <param name="cameraPosition">The world-space camera position.</param>
-	/// <param name="fieldOfView">The vertical field of view in radians.</param>
-	/// <param name="detailLevels">The number of detail levels.</param>
-	public static int SelectLod(
-		BoundingBox bounds,
-		Vector3 cameraPosition,
-		float fieldOfView,
-		int detailLevels)
-	{
-		if (detailLevels < 1)
-		{
-			throw new ArgumentOutOfRangeException(nameof(detailLevels), detailLevels, "Detail levels must be at least 1.");
-		}
-
-		if (!float.IsFinite(fieldOfView) || fieldOfView <= 0f || fieldOfView >= MathHelper.Pi)
-		{
-			throw new ArgumentOutOfRangeException(nameof(fieldOfView), fieldOfView, "Field of view must be in the range (0, Pi).");
-		}
-
-		if (detailLevels == 1)
-		{
-			return 0;
-		}
-
-		Vector3 size = bounds.Max - bounds.Min;
-		float radius = size.Length() * 0.5f;
-		Vector3 center = (bounds.Min + bounds.Max) * 0.5f;
-		float distance = Vector3.Distance(center, cameraPosition);
-		if (distance <= 0f)
-		{
-			return 0;
-		}
-
-		float screenSpaceSize = radius / distance / MathF.Tan(fieldOfView * 0.5f);
-		for (int level = detailLevels - 1; level >= 0; --level)
-		{
-			float maxScreenSpaceSize = MathF.Pow(LodLevelSize, level + 1);
-			if (screenSpaceSize <= maxScreenSpaceSize)
-			{
-				return level;
-			}
-		}
-
-		return 0;
-	}
 
 	/// <summary>
 	/// Releases the GPU resources used by the terrain patch.
@@ -374,20 +322,6 @@ public sealed class TerrainPatch : IDisposable
 		return new BoundingBox(
 			new Vector3((SampleX1 - halfWidth) * scale.X, minY, (SampleZ1 - halfHeight) * scale.Z),
 			new Vector3((SampleX2 - halfWidth) * scale.X, maxY, (SampleZ2 - halfHeight) * scale.Z));
-	}
-
-	private static Vector3 ComputeNormal(HeightField heightField, int sampleX, int sampleZ, Vector3 scale)
-	{
-		int leftX = Math.Max(0, sampleX - 1);
-		int rightX = Math.Min(heightField.Columns - 1, sampleX + 1);
-		int upZ = Math.Max(0, sampleZ - 1);
-		int downZ = Math.Min(heightField.Rows - 1, sampleZ + 1);
-
-		float dx = (heightField[rightX, sampleZ] - heightField[leftX, sampleZ]) * scale.Y /
-			MathF.Max((rightX - leftX) * scale.X, scale.X);
-		float dz = (heightField[sampleX, downZ] - heightField[sampleX, upZ]) * scale.Y /
-			MathF.Max((downZ - upZ) * scale.Z, scale.Z);
-		return Vector3.Normalize(new Vector3(-dx, 1f, -dz));
 	}
 
 	private static int[] BuildTriangleListIndices(int columns, int rows)
@@ -445,25 +379,6 @@ public sealed class TerrainPatch : IDisposable
 			VertexOffset = 0,
 			BoundingSphere = BoundingSphere
 		};
-	}
-
-	private static BoundingSphere ComputeBoundingSphere(BoundingBox bounds)
-	{
-		Vector3 center = (bounds.Min + bounds.Max) * 0.5f;
-		float radius = Vector3.Distance(bounds.Min, bounds.Max) * 0.5f;
-		return new BoundingSphere(center, radius);
-	}
-
-	private static IEnumerable<Vector3> GetBoundsCorners(BoundingBox bounds)
-	{
-		yield return new Vector3(bounds.Min.X, bounds.Min.Y, bounds.Min.Z);
-		yield return new Vector3(bounds.Max.X, bounds.Min.Y, bounds.Min.Z);
-		yield return new Vector3(bounds.Min.X, bounds.Max.Y, bounds.Min.Z);
-		yield return new Vector3(bounds.Max.X, bounds.Max.Y, bounds.Min.Z);
-		yield return new Vector3(bounds.Min.X, bounds.Min.Y, bounds.Max.Z);
-		yield return new Vector3(bounds.Max.X, bounds.Min.Y, bounds.Max.Z);
-		yield return new Vector3(bounds.Min.X, bounds.Max.Y, bounds.Max.Z);
-		yield return new Vector3(bounds.Max.X, bounds.Max.Y, bounds.Max.Z);
 	}
 
 	private static int CeilDivide(int value, int divisor) =>
