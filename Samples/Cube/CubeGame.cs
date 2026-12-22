@@ -19,14 +19,21 @@ internal sealed class CubeGame : Game
 		Pitch = -0.3f
 	};
 
+	private readonly string? _screenshotPath;
+	private readonly int _screenshotFrame;
+
 	private Renderer? _renderer;
 	private DrModel? _model;
 	private DrModelInstance? _instance;
 	private MouseState _previousMouse;
 	private float _rotation;
+	private int _drawFrame;
 
-	public CubeGame()
+	public CubeGame(string? screenshotPath, int screenshotFrame)
 	{
+		_screenshotPath = screenshotPath;
+		_screenshotFrame = screenshotFrame;
+
 		_graphics = new GraphicsDeviceManager(this)
 		{
 			PreferredBackBufferWidth = 1280,
@@ -85,26 +92,30 @@ internal sealed class CubeGame : Game
 
 	protected override void Draw(GameTime gameTime)
 	{
-		if (_renderer is null || _instance is null)
+		if (_renderer is not null && _instance is not null)
 		{
-			return;
-		}
+			_camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
 
-		_camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
-
-		_renderer.Begin(_camera);
-		try
-		{
-			_renderer.Clear(new Color(24, 28, 36));
-			Matrix world = Matrix.CreateRotationY(_rotation) * Matrix.CreateRotationX(_rotation * 0.5f);
-			_renderer.Draw(_instance, world);
-		}
-		finally
-		{
-			_renderer.End();
+			_renderer.Begin(_camera);
+			try
+			{
+				_renderer.Clear(new Color(24, 28, 36));
+				Matrix world = Matrix.CreateRotationY(_rotation) * Matrix.CreateRotationX(_rotation * 0.5f);
+				_renderer.Draw(_instance, world);
+			}
+			finally
+			{
+				_renderer.End();
+			}
 		}
 
 		base.Draw(gameTime);
+
+		if (_screenshotPath is not null && ++_drawFrame >= _screenshotFrame)
+		{
+			ScreenshotWriter.Save(GraphicsDevice, _screenshotPath);
+			Exit();
+		}
 	}
 
 	protected override void UnloadContent()
