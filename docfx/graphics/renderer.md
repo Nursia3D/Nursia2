@@ -100,6 +100,8 @@ applies the direct light and fog values from `RenderEnvironment` to effects that
 ## Debug rendering
 
 - `Nrs.Debug.Wireframe` switches the frame's default rasterizer state to wireframe fill mode.
+  When enabled, effect-provided `RasterizerState` values are ignored so wireframe mode cannot be
+  overridden.
 - `Nrs.Debug.ShowBoundingSpheres` draws the transformed bounding sphere of each rendered mesh
   part using a yellow line sphere.
 - `Nrs.Debug.RenderType` selects what the frame visualizes: `Normal` renders the scene,

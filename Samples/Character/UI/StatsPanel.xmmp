@@ -1,8 +1,23 @@
 <Project>
   <Project.ExportOptions Namespace="Character.UI" Class="StatsPanel" OutputPath="Samples/Character/UI" FieldsVisibility="Private" />
-  <VerticalStackPanel Spacing="4" Padding="8" Background="Black" Width="170">
+  <VerticalStackPanel Spacing="4" Padding="8" Background="Black" Width="280">
     <Label Id="_fpsLabel" Text="0.0 FPS  0.0 ms" TextColor="White" />
     <Label Id="_drawCallsLabel" Text="Draw calls: 0" TextColor="White" />
     <Label Id="_trianglesLabel" Text="Triangles: 0" TextColor="White" />
+    <CheckButton Id="_wireframeCheck" CheckContentSpacing="4" Margin="0,6,0,0">
+      <Label Text="Wireframe" TextColor="White" />
+    </CheckButton>
+    <CheckButton Id="_showBoundingSpheresCheck" CheckContentSpacing="4" Margin="0,2,0,0">
+      <Label Text="Show Bounding Spheres" TextColor="White" />
+    </CheckButton>
+    <CheckButton Id="_fxaaCheck" CheckContentSpacing="4" Margin="0,2,0,0">
+      <Label Text="FXAA" TextColor="White" />
+    </CheckButton>
+    <Label Text="Render Type" TextColor="White" Margin="0,6,0,0" />
+    <ComboView Id="_renderTypeCombo">
+      <Label Text="Normal" />
+      <Label Text="Depth Buffer" />
+      <Label Text="Screen Buffer" />
+    </ComboView>
   </VerticalStackPanel>
 </Project>

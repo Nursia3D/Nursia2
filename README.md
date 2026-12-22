@@ -14,6 +14,7 @@ Lightweight 3D rendering engine for MonoGame. Rendering only.
 - Global graphics settings (`Nrs.GraphicsSettings.FxaaEnabled`)
 - Effects: Blinn-Phong and unlit effects with skinned variants, sky, terrain, water, and FXAA
 - Skeletal mesh rendering with `ModelNode` and `DrModelInstance` (up to `Nrs.Constants.MaximumBones` = 72 bones per skinned draw)
+- `ModelNode` per-part effects initialized automatically from `DrMaterial` (`BlinnPhongEffect` / `UnlitEffect`, skinned variants, color, texture, double-sided, and alpha blend)
 - `ModelNode` bone attachments for mounting child nodes to animated bones
 - Character sample with layered animation, bone-attached sword, and Myra controls/stats/animation-tree panels
 - Height-field terrain with LOD, skirts, and layered splat textures
@@ -28,10 +29,10 @@ See [docfx/](docfx/).
 
 | Project | Size | LoC |
 | --- | ---: | ---: |
-| Nursia.MonoGame | 152.3 KB | 6347 |
-| Nursia.Tests | 57.9 KB | 1893 |
-| Samples | 101.2 KB | 3774 |
-| **Total** | **311.3 KB** | **12014** |
+| Nursia.MonoGame | 154.2 KB | 6426 |
+| Nursia.Tests | 58.2 KB | 1914 |
+| Samples | 102.1 KB | 3786 |
+| **Total** | **314.5 KB** | **12126** |
 
 ## License
 

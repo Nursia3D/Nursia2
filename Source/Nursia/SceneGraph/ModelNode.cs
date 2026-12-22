@@ -1,6 +1,7 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Nursia.Effects;
 using Nursia.Graphics;
 
 namespace Nursia.SceneGraph;
@@ -8,9 +9,10 @@ namespace Nursia.SceneGraph;
 /// <summary>
 /// A scene node that renders a <see cref="DrModelInstance"/>.
 /// </summary>
-public sealed class ModelNode : SceneNode
+public sealed class ModelNode : SceneNode, IDisposable
 {
 	private readonly List<BoneAttachment> _boneAttachments = [];
+	private bool _disposed;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ModelNode"/> class.
@@ -24,6 +26,7 @@ public sealed class ModelNode : SceneNode
 		ArgumentNullException.ThrowIfNull(instance);
 
 		Instance = instance;
+		Effects = CreateEffects(instance);
 		Flags = SceneNodeFlags.Renderable;
 	}
 
@@ -33,10 +36,10 @@ public sealed class ModelNode : SceneNode
 	public DrModelInstance Instance { get; }
 
 	/// <summary>
-	/// Gets or sets the effect used to render this node. It must be set before rendering.
-	/// Skinned models require an effect created for skinned meshes.
+	/// Gets the effects used to render each mesh part, indexed by mesh then mesh part. Effects
+	/// are initialized automatically from each part's <see cref="DrMaterial"/>.
 	/// </summary>
-	public Effect? Effect { get; set; }
+	public BaseEffect[][] Effects { get; }
 
 	/// <summary>
 	/// Gets the scene nodes attached to bones of this model.
@@ -194,26 +197,49 @@ public sealed class ModelNode : SceneNode
 		}
 	}
 
+	/// <summary>
+	/// Disposes all effects created for this node.
+	/// </summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+
+		foreach (BaseEffect[] meshEffects in Effects)
+		{
+			foreach (BaseEffect effect in meshEffects)
+			{
+				effect.Dispose();
+			}
+		}
+	}
+
 	/// <inheritdoc/>
 	public override void Render(Renderer renderer)
 	{
 		ArgumentNullException.ThrowIfNull(renderer);
 
-		if (Effect is null)
-		{
-			throw new InvalidOperationException("The node effect must be set before rendering.");
-		}
-
 		UpdateBoneAttachments();
 
-		Effect effect = Effect;
 		Matrix globalTransform = GlobalTransform;
 		Matrix[] absoluteBoneTransforms = Instance.AbsoluteBoneTransforms;
+		DrModelMesh[] meshes = Instance.Model.Meshes;
 
-		foreach (DrModelMesh mesh in Instance.Model.Meshes)
+		for (int meshIndex = 0; meshIndex < meshes.Length; ++meshIndex)
 		{
-			foreach (DrModelMeshPart part in mesh.MeshParts)
+			DrModelMesh mesh = meshes[meshIndex];
+			DrModelMeshPart[] parts = mesh.MeshParts;
+
+			for (int partIndex = 0; partIndex < parts.Length; ++partIndex)
 			{
+				DrModelMeshPart part = parts[partIndex];
+				BaseEffect effect = Effects[meshIndex][partIndex]
+					?? throw new InvalidOperationException("The mesh part effect must be set before rendering.");
+
 				if (part.Skin is { } skin)
 				{
 					Matrix[] skinTransforms = Instance.GetSkinTransforms(skin.Index);
@@ -234,5 +260,58 @@ public sealed class ModelNode : SceneNode
 		}
 
 		base.Render(renderer);
+	}
+
+	private static BaseEffect[][] CreateEffects(DrModelInstance instance)
+	{
+		DrModelMesh[] meshes = instance.Model.Meshes;
+		var effects = new BaseEffect[meshes.Length][];
+
+		for (int meshIndex = 0; meshIndex < meshes.Length; ++meshIndex)
+		{
+			DrModelMeshPart[] parts = meshes[meshIndex].MeshParts;
+			var meshEffects = new BaseEffect[parts.Length];
+
+			for (int partIndex = 0; partIndex < parts.Length; ++partIndex)
+			{
+				meshEffects[partIndex] = CreateEffect(parts[partIndex]);
+			}
+
+			effects[meshIndex] = meshEffects;
+		}
+
+		return effects;
+	}
+
+	private static BaseEffect CreateEffect(DrModelMeshPart part)
+	{
+		DrMaterial? material = part.Material;
+		bool skinned = part.Skin is not null;
+		Vector4 diffuseColor = material?.BaseColorFactor ?? Vector4.One;
+		Texture2D? diffuseTexture = material?.BaseColorTexture?.Texture;
+
+		BaseEffect effect = material?.Unlit == true
+			? new UnlitEffect(skinned)
+			{
+				DiffuseColor = diffuseColor,
+				DiffuseTexture = diffuseTexture
+			}
+			: new BlinnPhongEffect(skinned)
+			{
+				DiffuseColor = diffuseColor,
+				DiffuseTexture = diffuseTexture
+			};
+
+		if (material?.DoubleSided == true)
+		{
+			effect.RasterizerState = RasterizerState.CullNone;
+		}
+
+		if (material?.AlphaMode == DrAlphaMode.Blend)
+		{
+			effect.BlendState = BlendState.AlphaBlend;
+		}
+
+		return effect;
 	}
 }

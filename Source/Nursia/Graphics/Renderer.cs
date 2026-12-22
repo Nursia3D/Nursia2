@@ -493,7 +493,7 @@ public sealed class Renderer : IDisposable
 			device.DepthStencilState = baseEffect.DepthStencilState;
 		}
 
-		if (baseEffect?.RasterizerState != null)
+		if (baseEffect?.RasterizerState != null && !Nrs.Debug.Wireframe)
 		{
 			oldRasterizerState = device.RasterizerState;
 			device.RasterizerState = baseEffect.RasterizerState;
@@ -582,9 +582,9 @@ public sealed class Renderer : IDisposable
 			device.DepthStencilState = oldDepthStencilState!;
 		}
 
-		if (baseEffect?.RasterizerState != null)
+		if (oldRasterizerState is not null)
 		{
-			device.RasterizerState = oldRasterizerState!;
+			device.RasterizerState = oldRasterizerState;
 		}
 
 		if (!_auxiliaryPass && Nrs.Debug.ShowBoundingSpheres)

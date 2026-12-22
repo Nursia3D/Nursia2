@@ -12,10 +12,11 @@ drawn sword.
 
 - Loading a skinned glTF character and a static sword model with
   `AssetManager.LoadDrModel`
-- Rendering the skinned character with `ModelNode` and a skinned `BlinnPhongEffect`
-- Rendering the wireframe field with `ModelNode` and `UnlitEffect`
+- Rendering the skinned character with `ModelNode`, automatically creating skinned effects from
+  its glTF materials
+- Rendering the wireframe field with `ModelNode` and an automatically created unlit effect
 - Mounting the sword on `mixamorig:Spine` while sheathed and `mixamorig:RightHand` while drawn
-  using `ModelNode` bone attachments
+  using `ModelNode` bone attachments, with its material texture applied automatically
 - Driving `Idle`, `Run`, `JumpStart`, `JumpEnd`, `IdleGreatSword`, `RunGreatSword`,
   `DrawGreatSword`, and `SlashGreatSword` clips with `AnimationController`, crossfading between
   locomotion and playing the jump, weapon, and slash clips
@@ -27,8 +28,10 @@ drawn sword.
   `Nursia.SceneGraph.Scene` and `Nursia.Graphics.Renderer`
 - Applying the character's position and facing to the root bone after the controller samples
   the clip, so movement and animation compose
-- Myra controls, stats, and animation-tree panels; the tree panel is built in code with a
-  `TreeView` (MyraPad cannot create one), showing each clip or blend row with a progress bar
+- Myra controls, stats, and animation-tree panels; the stats panel includes `Wireframe`,
+  `Show Bounding Spheres`, `FXAA`, and `Render Type` debug controls, and the tree panel is built
+  in code with a `TreeView` (MyraPad cannot create one), showing each clip or blend row with a
+  progress bar
 
 ## Run
 

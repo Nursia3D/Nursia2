@@ -1,6 +1,7 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Nursia.Effects;
 using Nursia.Graphics;
 using Nursia.SceneGraph;
 using Xunit;
@@ -45,9 +46,20 @@ public sealed class ModelNodeTests
 	}
 
 	[Fact]
-	public void Effect_PropertyHasEffectType()
+	public void Effects_PropertyHasExpectedType()
 	{
-		Assert.Equal(typeof(Effect), typeof(ModelNode).GetProperty(nameof(ModelNode.Effect))!.PropertyType);
+		Assert.Equal(
+			typeof(BaseEffect[][]),
+			typeof(ModelNode).GetProperty(nameof(ModelNode.Effects))!.PropertyType);
+	}
+
+	[Fact]
+	public void Constructor_InitializesEffectsForMeshes()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateModel()));
+
+		Assert.NotNull(node.Effects);
+		Assert.Empty(node.Effects);
 	}
 
 	[Fact]
@@ -59,12 +71,21 @@ public sealed class ModelNodeTests
 	}
 
 	[Fact]
-	public void Render_WithoutEffect_Throws()
+	public void Render_WithNoMeshes_DoesNotThrow()
 	{
 		var node = new ModelNode(new DrModelInstance(CreateModel()));
 		using var renderer = new Renderer();
 
-		Assert.Throws<InvalidOperationException>(() => node.Render(renderer));
+		node.Render(renderer);
+	}
+
+	[Fact]
+	public void Dispose_CanBeCalledRepeatedly()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateModel()));
+
+		node.Dispose();
+		node.Dispose();
 	}
 
 	[Fact]

@@ -11,7 +11,6 @@ using Myra.Graphics2D;
 using Myra.Graphics2D.UI;
 using Myra.Graphics2D.UI.Styles;
 using Nursia;
-using Nursia.Effects;
 using Nursia.Graphics;
 using Nursia.SceneGraph;
 
@@ -193,9 +192,9 @@ internal sealed class CharacterGame : Game
 	private DrModelInstance? _characterInstance;
 	private DrModelMesh? _fieldMesh;
 	private BoneAttachment? _swordAttachment;
-	private UnlitEffect? _fieldEffect;
-	private BlinnPhongEffect? _characterEffect;
-	private BlinnPhongEffect? _swordEffect;
+	private ModelNode? _fieldNode;
+	private ModelNode? _characterNode;
+	private ModelNode? _swordNode;
 	private int _spineIndex;
 	private int _handIndex;
 	private Vector3 _position;
@@ -325,45 +324,20 @@ internal sealed class CharacterGame : Game
 		field.Material = new DrMaterial
 		{
 			Name = "Field",
-			BaseColorFactor = new Vector4(0.35f, 0.55f, 0.35f, 1f)
+			BaseColorFactor = new Vector4(0.35f, 0.55f, 0.35f, 1f),
+			Unlit = true
 		};
 		_fieldMesh = new DrModelMesh([field]);
 		var fieldModel = new DrModel(new DrModelBone("Field", _fieldMesh));
 		var fieldInstance = new DrModelInstance(fieldModel);
-		_fieldEffect = new UnlitEffect
-		{
-			DiffuseColor = field.Material.BaseColorFactor
-		};
-		_scene.Root.AddChild(new ModelNode(fieldInstance)
-		{
-			Effect = _fieldEffect
-		});
+		_fieldNode = new ModelNode(fieldInstance);
+		_scene.Root.AddChild(_fieldNode);
 
-		_characterEffect = new BlinnPhongEffect(skinned: true)
-		{
-			DiffuseColor = FindCharacterColor(_characterModel),
-			SpecularColor = Vector4.Zero,
-			RasterizerState = RasterizerState.CullNone
-		};
-		var characterNode = new ModelNode(_characterInstance)
-		{
-			Effect = _characterEffect
-		};
-		_scene.Root.AddChild(characterNode);
+		_characterNode = new ModelNode(_characterInstance);
+		_scene.Root.AddChild(_characterNode);
 
-		DrMaterial? swordMaterial = FindMaterial(_swordModel);
-		_swordEffect = new BlinnPhongEffect
-		{
-			DiffuseColor = swordMaterial?.BaseColorFactor ?? Vector4.One,
-			DiffuseTexture = swordMaterial?.BaseColorTexture?.Texture,
-			SpecularColor = Vector4.Zero,
-			RasterizerState = swordMaterial?.DoubleSided == true ? RasterizerState.CullNone : null
-		};
-		var swordNode = new ModelNode(new DrModelInstance(_swordModel))
-		{
-			Effect = _swordEffect
-		};
-		_swordAttachment = characterNode.AttachToBone(swordNode, _spineIndex, SwordSheathedMount);
+		_swordNode = new ModelNode(new DrModelInstance(_swordModel));
+		_swordAttachment = _characterNode.AttachToBone(_swordNode, _spineIndex, SwordSheathedMount);
 
 		_animation = new AnimationController(_characterInstance);
 		_renderer = new Renderer();
@@ -937,12 +911,12 @@ internal sealed class CharacterGame : Game
 		_renderer?.Dispose();
 		_renderer = null;
 
-		_fieldEffect?.Dispose();
-		_characterEffect?.Dispose();
-		_swordEffect?.Dispose();
-		_fieldEffect = null;
-		_characterEffect = null;
-		_swordEffect = null;
+		_fieldNode?.Dispose();
+		_characterNode?.Dispose();
+		_swordNode?.Dispose();
+		_fieldNode = null;
+		_characterNode = null;
+		_swordNode = null;
 
 		_fieldMesh?.Dispose();
 		_fieldMesh = null;
@@ -1180,49 +1154,6 @@ internal sealed class CharacterGame : Game
 	{
 		return model.FindBoneByName(name)?.Index
 			?? throw new InvalidOperationException($"The model has no bone named '{name}'.");
-	}
-
-	private static Vector4 FindCharacterColor(DrModel model)
-	{
-		Vector4 result = new(0.35f, 0.62f, 0.74f, 1f);
-		float bestLuminance = -1f;
-
-		foreach (DrModelMesh mesh in model.Meshes)
-		{
-			foreach (DrModelMeshPart part in mesh.MeshParts)
-			{
-				if (part.Material is not { } material)
-				{
-					continue;
-				}
-
-				Vector4 color = material.BaseColorFactor;
-				float luminance = color.X + color.Y + color.Z;
-				if (luminance > bestLuminance)
-				{
-					bestLuminance = luminance;
-					result = color;
-				}
-			}
-		}
-
-		return result;
-	}
-
-	private static DrMaterial? FindMaterial(DrModel model)
-	{
-		foreach (DrModelMesh mesh in model.Meshes)
-		{
-			foreach (DrModelMeshPart part in mesh.MeshParts)
-			{
-				if (part.Material is { } material)
-				{
-					return material;
-				}
-			}
-		}
-
-		return null;
 	}
 
 	private static Matrix ToMatrix(

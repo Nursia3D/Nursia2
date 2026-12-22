@@ -23,13 +23,14 @@ children. It throws `InvalidOperationException` if `Effect` is not set.
 
 | Member | Description |
 | --- | --- |
-| `ModelNode(DrModelInstance instance)` | Creates a node for the model instance |
+| `ModelNode(DrModelInstance instance)` | Creates a node for the model instance and initializes part effects |
 | `Instance` | The rendered `DrModelInstance` |
-| `Effect` | `Effect?` used to draw the model; must be set before rendering |
+| `Effects` | `BaseEffect[][]` indexed by mesh, then mesh part; initialized from each part's `DrMaterial` |
 | `BoneAttachments` | Bone attachments registered on this model node |
 | `AttachToBone(node, boneName/index, localTransform)` | Attaches a child node to a bone and returns a `BoneAttachment` |
 | `RemoveBoneAttachment(attachment)` | Removes an attachment and detaches its node |
 | `UpdateBoneAttachments()` | Updates attached node transforms from the current bone poses |
+| `Dispose()` | Disposes all effects in `Effects` |
 | `Flags` | Initialized to `SceneNodeFlags.Renderable` |
 
 For each mesh part, `Render(Renderer)` computes:
@@ -38,10 +39,20 @@ For each mesh part, `Render(Renderer)` computes:
   the renderer and `GlobalTransform` is the world transform.
 - Static parts: the part's parent bone absolute transform is multiplied by `GlobalTransform`.
 
-Skinned models require an effect created for skinned meshes, such as
-`new BlinnPhongEffect(skinned: true)` or `new UnlitEffect(skinned: true)`. `Render` throws
-`InvalidOperationException` if `Effect` is not set or if the effect does not match the part's
-skinning state.
+### Effects
+
+`ModelNode` automatically creates one effect per mesh part in `Effects[meshIndex][partIndex]`:
+
+- `material.Unlit == true` creates `UnlitEffect`; otherwise `BlinnPhongEffect`.
+- Skinned parts create the skinned effect variant; static parts create the non-skinned variant.
+- `DiffuseColor` and `DiffuseTexture` are initialized from `BaseColorFactor` and
+  `BaseColorTexture`.
+- `DoubleSided` sets `RasterizerState = RasterizerState.CullNone`.
+- `AlphaMode == DrAlphaMode.Blend` sets `BlendState = BlendState.AlphaBlend`.
+
+Effects are created in the constructor, so `Nrs.Game` must be set when constructing a
+`ModelNode` for a model with mesh parts. Individual entries can be replaced by assigning to the
+`Effects` arrays. `Dispose()` disposes the effects created for the node.
 
 ### Bone attachments
 
@@ -52,16 +63,10 @@ current bone pose before rendering the model and its children; `UpdateBoneAttach
 called manually after changing bone poses when the transform is needed before rendering.
 
 ```csharp
-var characterNode = new ModelNode(new DrModelInstance(characterModel))
-{
-	Effect = new BlinnPhongEffect(skinned: true)
-};
+var characterNode = new ModelNode(new DrModelInstance(characterModel));
 root.AddChild(characterNode);
 
-var swordNode = new ModelNode(new DrModelInstance(swordModel))
-{
-	Effect = swordEffect
-};
+var swordNode = new ModelNode(new DrModelInstance(swordModel));
 BoneAttachment attachment = characterNode.AttachToBone(
 	swordNode,
 	"mixamorig:Spine",
@@ -128,9 +133,6 @@ A skinned model can be added with `ModelNode`:
 
 ```csharp
 var model = assetManager.LoadDrModel(Nrs.GraphicsDevice, "character.gltf");
-var node = new ModelNode(new DrModelInstance(model))
-{
-	Effect = new BlinnPhongEffect(skinned: true)
-};
+var node = new ModelNode(new DrModelInstance(model));
 root.AddChild(node);
 ```
