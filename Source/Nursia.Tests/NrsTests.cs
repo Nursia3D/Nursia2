@@ -43,6 +43,25 @@ public sealed class NrsTests
 	}
 
 	[Fact]
+	public void GraphicsSettings_FxaaEnabled_CanBeSet()
+	{
+		bool previous = Nrs.GraphicsSettings.FxaaEnabled;
+
+		try
+		{
+			Nrs.GraphicsSettings.FxaaEnabled = false;
+			Assert.False(Nrs.GraphicsSettings.FxaaEnabled);
+
+			Nrs.GraphicsSettings.FxaaEnabled = true;
+			Assert.True(Nrs.GraphicsSettings.FxaaEnabled);
+		}
+		finally
+		{
+			Nrs.GraphicsSettings.FxaaEnabled = previous;
+		}
+	}
+
+	[Fact]
 	public void Debug_RenderOptions_CanBeSet()
 	{
 		bool previousWireframe = Nrs.Debug.Wireframe;

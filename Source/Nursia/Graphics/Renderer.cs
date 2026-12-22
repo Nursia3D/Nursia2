@@ -239,7 +239,7 @@ public sealed class Renderer : IDisposable
 
 		if (_screenItems.Count == 0)
 		{
-			if (!_environment!.FxaaEnabled)
+			if (!Nrs.GraphicsSettings.FxaaEnabled)
 			{
 				RenderSky();
 				foreach (DrawItem item in _opaqueItems)
@@ -596,8 +596,7 @@ public sealed class Renderer : IDisposable
 
 	private void Present(Texture2D source)
 	{
-		RenderEnvironment environment = _environment!;
-		if (!environment.FxaaEnabled)
+		if (!Nrs.GraphicsSettings.FxaaEnabled)
 		{
 			Blit(source);
 			return;

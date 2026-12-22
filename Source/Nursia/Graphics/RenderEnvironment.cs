@@ -20,7 +20,6 @@ public class RenderEnvironment
 	private Vector3 _skyGroundColor = new(0.22f, 0.26f, 0.30f);
 	private float _skySunSize = 0.012f;
 	private float _skyAtmosphereStrength = 1f;
-	private bool _fxaaEnabled = true;
 
 	/// <summary>
 	/// Gets the default render environment.
@@ -153,14 +152,5 @@ public class RenderEnvironment
 	{
 		get => _skyAtmosphereStrength;
 		set => _skyAtmosphereStrength = value;
-	}
-
-	/// <summary>
-	/// Gets or sets whether FXAA post-processing is applied when presenting the frame.
-	/// </summary>
-	public bool FxaaEnabled
-	{
-		get => _fxaaEnabled;
-		set => _fxaaEnabled = value;
 	}
 }

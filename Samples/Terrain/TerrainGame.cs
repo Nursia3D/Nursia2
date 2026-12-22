@@ -206,7 +206,6 @@ internal sealed class TerrainGame : Game
 		Stylesheet.Current = DefaultAssets.DefaultStylesheet;
 		_debugOverlay = new DebugOverlay
 		{
-			Environment = _scene.Environment,
 			ShowTerrainLods = _showTerrainLods,
 			Wireframe = _wireframe,
 			ShowBoundingSpheres = _showBoundingSpheres

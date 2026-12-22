@@ -76,6 +76,9 @@ Accessing either property before assigning `Nrs.Game` throws `InvalidOperationEx
 All Nursia code obtains the graphics device through `Nrs.GraphicsDevice`, so set `Nrs.Game`
 before creating a `Renderer` or using primitive nodes.
 
+Global graphics options live on `Nrs.GraphicsSettings`; for example,
+`Nrs.GraphicsSettings.FxaaEnabled` enables FXAA post-processing (enabled by default).
+
 ## Using Nursia in a MonoGame project
 
 Reference `Source/Nursia/Nursia.MonoGame.csproj` and add a MonoGame backend package to your
