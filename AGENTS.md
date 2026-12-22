@@ -28,6 +28,7 @@ Source/
     EffectsSource/      effect shader sources (.fx); build outputs are ignored
     SceneGraph/         scene graph hierarchy (namespace Nursia.SceneGraph)
       Primitives/       built-in primitive nodes (namespace Nursia.SceneGraph.Primitives)
+      Landscape/        terrain classes (namespace Nursia.SceneGraph.Landscape)
   Nursia.Tests/         xUnit tests
   Nursia.MonoGame.sln   solution
 README.md
@@ -46,8 +47,10 @@ AGENTS.md
 
 ### Licenses
 
-- All third-party software and asset licenses go in `Licenses/`, one `.md` file per license/asset.
-- When adding a dependency, asset, or sample, add or update the corresponding license file.
+- All third-party software and asset licenses go in `Licenses/`.
+- `Licenses/libraries.md` lists libraries with links and license abbreviations.
+- `Licenses/assets.md` lists assets with links and license abbreviations.
+- When adding a dependency, asset, or sample, update the corresponding table.
 
 ### Code
 

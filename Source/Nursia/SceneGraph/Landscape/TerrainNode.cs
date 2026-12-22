@@ -1,0 +1,295 @@
+using Microsoft.Xna.Framework;
+using Nursia.Effects;
+using Nursia.Graphics;
+
+namespace Nursia.SceneGraph.Landscape;
+
+/// <summary>
+/// A scene node that renders a height field as a grid of terrain patches.
+/// </summary>
+public sealed class TerrainNode : SceneNode, IDisposable
+{
+	private readonly HeightField _heightField;
+	private readonly Vector3 _scale;
+	private readonly int _patchSize;
+	private readonly int _detailLevels;
+	private readonly float _skirtScale;
+	private readonly List<TerrainPatch> _patches = [];
+	private TerrainEffect? _effect;
+	private bool _ownsEffect;
+	private bool _disposed;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="TerrainNode"/> class with default settings.
+	/// </summary>
+	/// <param name="heightField">The height field that defines the terrain shape.</param>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="heightField"/> is <see langword="null"/>.
+	/// </exception>
+	public TerrainNode(HeightField heightField)
+		: this(heightField, Vector3.One, 32, 1, 0f)
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="TerrainNode"/> class.
+	/// </summary>
+	/// <param name="heightField">The height field that defines the terrain shape.</param>
+	/// <param name="scale">The local scale applied to the terrain geometry.</param>
+	/// <param name="patchSize">The patch size in height field cells.</param>
+	/// <param name="detailLevels">The number of detail levels generated for each patch.</param>
+	/// <param name="skirtScale">The vertical skirt scale relative to the terrain height.</param>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="heightField"/> is <see langword="null"/>.
+	/// </exception>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// <paramref name="patchSize"/> is less than 1, <paramref name="detailLevels"/> is less
+	/// than 1, or <paramref name="skirtScale"/> is negative.
+	/// </exception>
+	public TerrainNode(
+		HeightField heightField,
+		Vector3 scale,
+		int patchSize = 32,
+		int detailLevels = 1,
+		float skirtScale = 0f)
+	{
+		ArgumentNullException.ThrowIfNull(heightField);
+
+		if (patchSize < 1)
+		{
+			throw new ArgumentOutOfRangeException(nameof(patchSize), "Patch size must be at least 1.");
+		}
+
+		if (detailLevels < 1)
+		{
+			throw new ArgumentOutOfRangeException(nameof(detailLevels), "Detail levels must be at least 1.");
+		}
+
+		if (skirtScale < 0f)
+		{
+			throw new ArgumentOutOfRangeException(nameof(skirtScale), "Skirt scale cannot be negative.");
+		}
+
+		_heightField = heightField;
+		_scale = scale;
+		_patchSize = patchSize;
+		_detailLevels = detailLevels;
+		_skirtScale = skirtScale;
+
+		int maxStep = 1;
+		int maxDimension = Math.Max(heightField.Columns - 1, heightField.Rows - 1);
+		for (int i = 1; i < detailLevels && maxStep <= maxDimension; ++i)
+		{
+			maxStep <<= 1;
+		}
+
+		float halfWidth = (heightField.Columns - 1) * 0.5f;
+		float halfHeight = (heightField.Rows - 1) * 0.5f;
+		int row = 0;
+		for (int z = 0; z < heightField.Rows - 1;)
+		{
+			int z1 = z;
+			int z2 = Math.Min(z1 + patchSize, heightField.Rows - 1);
+
+			int column = 0;
+			for (int x = 0; x < heightField.Columns - 1;)
+			{
+				int x1 = x;
+				int x2 = Math.Min(x1 + patchSize, heightField.Columns - 1);
+
+				var patch = new TerrainPatch(
+					this,
+					row,
+					column,
+					heightField,
+					x1,
+					z1,
+					x2,
+					z2,
+					-halfWidth,
+					-halfHeight,
+					maxStep,
+					skirtScale);
+				_patches.Add(patch);
+
+				Bounds = _patches.Count == 1
+					? patch.Bounds
+					: BoundingBox.CreateMerged(Bounds, patch.Bounds);
+
+				x = x2;
+				++column;
+			}
+
+			z = z2;
+			++row;
+		}
+
+		Flags = SceneNodeFlags.Renderable;
+	}
+
+	/// <summary>
+	/// Gets the height field that defines the terrain.
+	/// </summary>
+	public HeightField HeightField => _heightField;
+
+	/// <summary>
+	/// Gets the local scale applied to the terrain geometry.
+	/// </summary>
+	public Vector3 Scale => _scale;
+
+	/// <summary>
+	/// Gets the patch size in height field cells.
+	/// </summary>
+	public int PatchSize => _patchSize;
+
+	/// <summary>
+	/// Gets the number of generated detail levels per patch.
+	/// </summary>
+	public int DetailLevels => _detailLevels;
+
+	/// <summary>
+	/// Gets the vertical skirt scale relative to the terrain height.
+	/// </summary>
+	public float SkirtScale => _skirtScale;
+
+	/// <summary>
+	/// Gets the terrain patches.
+	/// </summary>
+	public IReadOnlyList<TerrainPatch> Patches => _patches;
+
+	/// <summary>
+	/// Gets the local bounding box of the terrain.
+	/// </summary>
+	public BoundingBox Bounds { get; }
+
+	/// <summary>
+	/// Gets the texture layers blended across the terrain. Up to
+	/// <see cref="TerrainEffect.MaxLayers"/> layers are supported.
+	/// </summary>
+	public IList<TerrainLayer> Layers { get; } = new List<TerrainLayer>();
+
+	/// <summary>
+	/// Gets or sets the effect used to render the terrain. A new
+	/// <see cref="TerrainEffect"/> is created on first access when no effect is assigned.
+	/// </summary>
+	/// <exception cref="ArgumentNullException">
+	/// The assigned value is <see langword="null"/>.
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// <see cref="Nrs.Game"/> has not been set when creating the default effect.
+	/// </exception>
+	public TerrainEffect Effect
+	{
+		get
+		{
+			if (_effect is null)
+			{
+				_effect = new TerrainEffect();
+				_ownsEffect = true;
+			}
+
+			return _effect;
+		}
+		set
+		{
+			ArgumentNullException.ThrowIfNull(value);
+			_effect = value;
+			_ownsEffect = false;
+		}
+	}
+
+	/// <summary>
+	/// Gets the world-space height of the terrain at the specified X and Z coordinates.
+	/// </summary>
+	/// <param name="x">The world-space X coordinate.</param>
+	/// <param name="z">The world-space Z coordinate.</param>
+	/// <returns>
+	/// The interpolated world-space height, clamped to the terrain boundaries.
+	/// </returns>
+	public float GetHeight(float x, float z)
+	{
+		Matrix inverseWorld = Matrix.Invert(GlobalTransform);
+		Vector3 local = Vector3.Transform(new Vector3(x, 0f, z), inverseWorld);
+		float column = local.X / _scale.X + (_heightField.Columns - 1) * 0.5f;
+		float row = local.Z / _scale.Z + (_heightField.Rows - 1) * 0.5f;
+		float height = _heightField.GetHeight(column, row) * _scale.Y;
+
+		if (GlobalTransform.Decompose(out Vector3 worldScale, out _, out _))
+		{
+			height *= worldScale.Y;
+		}
+
+		return height;
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="InvalidOperationException">
+	/// The terrain has more than <see cref="TerrainEffect.MaxLayers"/> layers.
+	/// </exception>
+	public override void Render(Renderer renderer)
+	{
+		ArgumentNullException.ThrowIfNull(renderer);
+		ObjectDisposedException.ThrowIf(_disposed, this);
+
+		if (Layers.Count > TerrainEffect.MaxLayers)
+		{
+			throw new InvalidOperationException(
+				$"Terrain supports at most {TerrainEffect.MaxLayers} layers.");
+		}
+
+		TerrainEffect effect = Effect;
+		ApplyLayers(effect);
+
+		Camera? camera = renderer.Camera;
+		Matrix world = GlobalTransform;
+		foreach (TerrainPatch patch in _patches)
+		{
+			int level = patch.SelectLevel(camera, world);
+			renderer.Draw(patch.GetMeshPart(level), world, effect);
+		}
+
+		base.Render(renderer);
+	}
+
+	/// <summary>
+	/// Releases the GPU resources used by the terrain and its default effect.
+	/// </summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+
+		foreach (TerrainPatch patch in _patches)
+		{
+			patch.Dispose();
+		}
+
+		if (_ownsEffect)
+		{
+			_effect?.Dispose();
+		}
+
+		_effect = null;
+	}
+
+	private void ApplyLayers(TerrainEffect effect)
+	{
+		for (int i = 0; i < TerrainEffect.MaxLayers; ++i)
+		{
+			if (i < Layers.Count)
+			{
+				TerrainLayer layer = Layers[i]
+					?? throw new InvalidOperationException("Terrain layers cannot be null.");
+				effect.SetLayer(i, layer.Texture, layer.Repeat, layer.BlendTexture, layer.BlendChannel);
+			}
+			else
+			{
+				effect.SetLayer(i, null, Vector2.One, null, 0);
+			}
+		}
+	}
+}

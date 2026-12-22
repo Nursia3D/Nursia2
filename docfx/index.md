@@ -15,6 +15,8 @@ Nursia is a lightweight 3D rendering engine for MonoGame. Its scope is rendering
 - Render statistics (`Nursia.Graphics.RenderStatistics`)
 - Basic scene graph with `Scene`, `SceneNode`, and primitive mesh nodes (`Nursia.SceneGraph`)
 - Mesh nodes and primitive nodes (`BoxNode`, `SphereNode`, `PlaneNode`, etc.)
+- Height-field terrain with LOD, skirts, and layered textures (`TerrainNode`, `TerrainEffect`,
+  and related classes in `Nursia.SceneGraph.Landscape`)
 - Global game and graphics device access (`Nursia.Nrs`)
 
 ## Technology

@@ -18,7 +18,11 @@
       href: scene-graph/scene-node.md
     - name: Mesh and Primitive Nodes
       href: scene-graph/mesh-nodes.md
+    - name: Terrain
+      href: scene-graph/terrain.md
 - name: Samples
   items:
     - name: Primitives
       href: samples/primitives.md
+    - name: Terrain
+      href: samples/terrain.md

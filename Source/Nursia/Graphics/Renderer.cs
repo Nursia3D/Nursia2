@@ -21,6 +21,8 @@ public sealed class Renderer : IDisposable
 	/// </summary>
 	public RenderStatistics Statistics { get; } = new();
 
+	internal Camera? Camera => _camera;
+
 	/// <summary>
 	/// Gets whether a frame has been started with <see cref="Begin(Camera, RenderEnvironment)"/>
 	/// and not yet finished with <see cref="End"/>.

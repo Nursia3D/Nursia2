@@ -90,11 +90,30 @@ without lighting.
 | `FogEnd` | Distance from the camera at which fogging is fully applied |
 | `FogColor` | Color of the fog |
 
+## TerrainEffect
+
+`Nursia.Effects.TerrainEffect` implements `IEffectTransforms`, `IEffectDirectLight`, and
+`IEffectFog`. It renders terrain with up to `TerrainEffect.MaxLayers` (3) blended texture layers,
+directional lighting, and fog.
+
+Layers are configured with `SetLayer(int index, Texture2D? texture, Vector2 repeat, Texture2D? blendTexture = null, int blendChannel = 0)`:
+
+| Parameter | Description |
+| --- | --- |
+| `index` | Layer index from 0 to 2 |
+| `texture` | Diffuse texture; white when `null` |
+| `repeat` | Texture repeat count across the terrain |
+| `blendTexture` | Blend map texture; `null` disables blending for the layer |
+| `blendChannel` | Blend map channel: 0 = R, 1 = G, 2 = B, 3 = A |
+
+The base layer is layer 0. Layers 1 and 2 blend over the previous layer using their blend maps.
+
 ## Effect build pipeline
 
 Effect sources live in `Source/Nursia/EffectsSource/`:
 
 - `BlinnPhong.fx`
+- `Terrain.fx`
 - `Unlit.fx`
 
 Compiled effect binaries and generated build scripts are **not** stored in the repository.
@@ -131,6 +150,7 @@ Or invoke `mgfxc` directly:
 
 ```sh
 mgfxc Source/Nursia/EffectsSource/BlinnPhong.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/BlinnPhong.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Terrain.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Terrain.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Unlit.efb /Profile:OpenGL
 ```
 
@@ -140,6 +160,6 @@ mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameO
   name `Resources.Effects.<file name>`.
 - Effects are loaded at runtime through XNAssets:
   `AssetManager.CreateResourceAssetManager(assembly, "Resources.Effects", false)`, then
-  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")` or `"Unlit.efb"`.
+  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`, `"Terrain.efb"`, or `"Unlit.efb"`.
 
 Build the effects before running the sample or tests.

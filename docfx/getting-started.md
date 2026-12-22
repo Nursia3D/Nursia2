@@ -46,6 +46,14 @@ dotnet run --project Samples/Primitives/Primitives.MonoGame.csproj -- --screensh
 
 Use `--frame <n>` to choose which zero-based frame is captured (default `10`).
 
+## Run the Terrain sample
+
+```sh
+dotnet run --project Samples/Terrain/Terrain.MonoGame.csproj
+```
+
+See [Terrain Sample](samples/terrain.md) for details and screenshot mode.
+
 ## Global access with Nrs
 
 Assign `Nrs.Game` before using Nursia:

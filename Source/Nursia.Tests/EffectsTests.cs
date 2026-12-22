@@ -13,6 +13,7 @@ public sealed class EffectsTests
 	{
 		Assert.True(typeof(BlinnPhongEffect).IsSubclassOf(typeof(Effect)));
 		Assert.True(typeof(UnlitEffect).IsSubclassOf(typeof(Effect)));
+		Assert.True(typeof(TerrainEffect).IsSubclassOf(typeof(Effect)));
 	}
 
 	[Fact]
@@ -26,6 +27,10 @@ public sealed class EffectsTests
 		Assert.True(typeof(IEffectFog).IsAssignableFrom(typeof(UnlitEffect)));
 		Assert.False(typeof(IEffectTransforms2).IsAssignableFrom(typeof(UnlitEffect)));
 		Assert.False(typeof(IEffectDirectLight).IsAssignableFrom(typeof(UnlitEffect)));
+		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(TerrainEffect)));
+		Assert.True(typeof(IEffectDirectLight).IsAssignableFrom(typeof(TerrainEffect)));
+		Assert.True(typeof(IEffectFog).IsAssignableFrom(typeof(TerrainEffect)));
+		Assert.False(typeof(IEffectTransforms2).IsAssignableFrom(typeof(TerrainEffect)));
 	}
 
 	[Fact]
@@ -119,5 +124,29 @@ public sealed class EffectsTests
 		var assembly = typeof(UnlitEffect).Assembly;
 
 		Assert.Contains("Resources.Effects.Unlit.efb", assembly.GetManifestResourceNames());
+	}
+
+	[Fact]
+	public void TerrainEffect_ExposesLayerApiAndInterfaces()
+	{
+		Assert.Equal(3, TerrainEffect.MaxLayers);
+		Assert.NotNull(typeof(TerrainEffect).GetMethod(nameof(TerrainEffect.SetLayer)));
+		Assert.Equal(typeof(Matrix), typeof(TerrainEffect).GetProperty(nameof(TerrainEffect.World))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(TerrainEffect).GetProperty(nameof(TerrainEffect.LightDirection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(TerrainEffect).GetProperty(nameof(TerrainEffect.FogColor))!.PropertyType);
+	}
+
+	[Fact]
+	public void TerrainEffect_WithoutGame_Throws()
+	{
+		Assert.Throws<InvalidOperationException>(() => new TerrainEffect());
+	}
+
+	[Fact]
+	public void TerrainEffect_ResourceIsEmbedded()
+	{
+		var assembly = typeof(TerrainEffect).Assembly;
+
+		Assert.Contains("Resources.Effects.Terrain.efb", assembly.GetManifestResourceNames());
 	}
 }
