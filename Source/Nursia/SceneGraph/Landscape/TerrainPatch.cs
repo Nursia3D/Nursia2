@@ -6,52 +6,46 @@ using Nursia.Graphics;
 namespace Nursia.SceneGraph.Landscape;
 
 /// <summary>
-/// Represents a partitioned section of a terrain with its generated geometry levels.
+/// One square patch of a terrain. Patches tile the height field on shared sample indices,
+/// so neighbouring patches of different LOD always meet at identical coordinates and only
+/// need skirts to cover the gaps between their different edge tessellations.
 /// </summary>
 public sealed class TerrainPatch : IDisposable
 {
+	private const float LodLevelSize = 0.5f;
+
 	private readonly TerrainNode _terrain;
-	private readonly int _x1;
-	private readonly int _z1;
-	private readonly int _x2;
-	private readonly int _z2;
-	private readonly float _xOffset;
-	private readonly float _zOffset;
-	private readonly DrModelMeshPart?[] _levels;
-	private bool _disposed;
+	private DrModelMeshPart[]? _lods;
 
 	internal TerrainPatch(
 		TerrainNode terrain,
+		int index,
 		int row,
 		int column,
 		int x1,
 		int z1,
 		int x2,
-		int z2,
-		float xOffset,
-		float zOffset,
-		int maxStep)
+		int z2)
 	{
-		_terrain = terrain;
-		_x1 = x1;
-		_z1 = z1;
-		_x2 = x2;
-		_z2 = z2;
-		_xOffset = xOffset;
-		_zOffset = zOffset;
+		ArgumentNullException.ThrowIfNull(terrain);
 
+		_terrain = terrain;
+		Index = index;
 		Row = row;
 		Column = column;
+		SampleX1 = x1;
+		SampleZ1 = z1;
+		SampleX2 = x2;
+		SampleZ2 = z2;
 
-		int levelCount = 0;
-		for (int step = 1; step <= maxStep; step *= 2)
-		{
-			++levelCount;
-		}
-
-		_levels = new DrModelMeshPart?[levelCount];
 		Bounds = ComputeBounds();
+		BoundingSphere = ComputeBoundingSphere(Bounds);
 	}
+
+	/// <summary>
+	/// Gets the index of the patch in the terrain patch list.
+	/// </summary>
+	public int Index { get; }
 
 	/// <summary>
 	/// Gets the row of the patch within the terrain patch grid.
@@ -64,300 +58,128 @@ public sealed class TerrainPatch : IDisposable
 	public int Column { get; }
 
 	/// <summary>
-	/// Gets the number of generated detail levels for this patch.
+	/// Gets the inclusive first height field column owned by this patch.
 	/// </summary>
-	public int LevelCount => _levels.Length;
+	public int SampleX1 { get; }
 
 	/// <summary>
-	/// Gets the local bounding box of the patch at its base detail level.
+	/// Gets the inclusive first height field row owned by this patch.
+	/// </summary>
+	public int SampleZ1 { get; }
+
+	/// <summary>
+	/// Gets the inclusive last height field column owned by this patch.
+	/// </summary>
+	public int SampleX2 { get; }
+
+	/// <summary>
+	/// Gets the inclusive last height field row owned by this patch.
+	/// </summary>
+	public int SampleZ2 { get; }
+
+	/// <summary>
+	/// Gets the local bounding box of the patch surface, excluding skirt vertices.
 	/// </summary>
 	public BoundingBox Bounds { get; }
 
-	internal DrModelMeshPart GetMeshPart(int levelIndex)
+	/// <summary>
+	/// Gets the bounding sphere enclosing <see cref="Bounds"/>.
+	/// </summary>
+	public BoundingSphere BoundingSphere { get; }
+
+	/// <summary>
+	/// Gets the generated LOD mesh parts indexed by detail level. Empty until
+	/// <see cref="GenerateLods"/> has been called.
+	/// </summary>
+	public IReadOnlyList<DrModelMeshPart> Lods => _lods ?? Array.Empty<DrModelMeshPart>();
+
+	/// <summary>
+	/// Generates every LOD level for this patch and uploads its vertex/index buffers.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">
+	/// LOD levels have already been generated for this patch.
+	/// </exception>
+	public void GenerateLods()
 	{
-		ObjectDisposedException.ThrowIf(_disposed, this);
-
-		if (levelIndex < 0 || levelIndex >= _levels.Length)
+		if (_lods is not null)
 		{
-			throw new ArgumentOutOfRangeException(nameof(levelIndex));
+			throw new InvalidOperationException("LOD levels have already been generated for this patch.");
 		}
 
-		DrModelMeshPart? meshPart = _levels[levelIndex];
-		if (meshPart is null)
+		int detailLevels = _terrain.DetailLevels;
+		var lods = new DrModelMeshPart[detailLevels];
+		for (int level = 0; level < detailLevels; ++level)
 		{
-			meshPart = CreateMeshPart(1 << levelIndex);
-			_levels[levelIndex] = meshPart;
+			var mesh = GenerateMeshData(level);
+			lods[level] = CreateMeshPart(mesh.Vertices, mesh.Indices);
 		}
 
-		return meshPart;
-	}
-
-	internal int SelectLevel(Camera? camera, Matrix world)
-	{
-		if (camera is null || _levels.Length <= 1)
-		{
-			return 0;
-		}
-
-		if (_disposed)
-		{
-			throw new ObjectDisposedException(nameof(TerrainPatch));
-		}
-
-		BoundingBox localBounds = Bounds;
-		Vector3[] corners =
-		[
-			new Vector3(localBounds.Min.X, localBounds.Min.Y, localBounds.Min.Z),
-			new Vector3(localBounds.Max.X, localBounds.Min.Y, localBounds.Min.Z),
-			new Vector3(localBounds.Min.X, localBounds.Max.Y, localBounds.Min.Z),
-			new Vector3(localBounds.Max.X, localBounds.Max.Y, localBounds.Min.Z),
-			new Vector3(localBounds.Min.X, localBounds.Min.Y, localBounds.Max.Z),
-			new Vector3(localBounds.Max.X, localBounds.Min.Y, localBounds.Max.Z),
-			new Vector3(localBounds.Min.X, localBounds.Max.Y, localBounds.Max.Z),
-			new Vector3(localBounds.Max.X, localBounds.Max.Y, localBounds.Max.Z)
-		];
-
-		Matrix viewProjection = camera.View * camera.Projection;
-		float minX = float.MaxValue;
-		float minY = float.MaxValue;
-		float maxX = float.MinValue;
-		float maxY = float.MinValue;
-
-		foreach (Vector3 corner in corners)
-		{
-			Vector3 worldCorner = Vector3.Transform(corner, world);
-			Vector4 clip = Vector4.Transform(new Vector4(worldCorner, 1f), viewProjection);
-			if (clip.W <= 0f)
-			{
-				return 0;
-			}
-
-			float ndcX = clip.X / clip.W;
-			float ndcY = clip.Y / clip.W;
-			minX = Math.Min(minX, ndcX);
-			minY = Math.Min(minY, ndcY);
-			maxX = Math.Max(maxX, ndcX);
-			maxY = Math.Max(maxY, ndcY);
-		}
-
-		float area = (maxX - minX) * (maxY - minY);
-		if (area <= 0.0001f)
-		{
-			return _levels.Length - 1;
-		}
-
-		float error = 0.4f / area;
-		int level = (int)error;
-		return Math.Clamp(level, 0, _levels.Length - 1);
+		_lods = lods;
 	}
 
 	/// <summary>
-	/// Releases the GPU resources used by the terrain patch.
+	/// Builds the CPU vertex and index data for one LOD level.
 	/// </summary>
-	public void Dispose()
+	internal (
+		int Step,
+		int Columns,
+		int Rows,
+		bool HasSkirt,
+		VertexPositionNormalTexture[] Vertices,
+		int[] Indices) GenerateMeshData(int level)
 	{
-		if (_disposed)
+		if (level < 0 || level >= _terrain.DetailLevels)
 		{
-			return;
+			throw new ArgumentOutOfRangeException(nameof(level), level, "Invalid terrain LOD level.");
 		}
 
-		_disposed = true;
-
-		for (int i = 0; i < _levels.Length; ++i)
-		{
-			_levels[i]?.Dispose();
-			_levels[i] = null;
-		}
-	}
-
-	private BoundingBox ComputeBounds()
-	{
-		Vector3 scale = _terrain.Scale;
 		HeightField heightField = _terrain.HeightField;
-		int width = heightField.Columns;
-		float[] heights = heightField.Data;
-		Vector3 min = new(float.MaxValue);
-		Vector3 max = new(float.MinValue);
+		Vector3 scale = _terrain.Scale;
+		int step = 1 << level;
+		int x1 = SampleX1;
+		int z1 = SampleZ1;
+		int x2 = SampleX2;
+		int z2 = SampleZ2;
+		bool hasSkirt = _terrain.SkirtScale > 0f;
 
-		for (int z = _z1; z <= _z2; ++z)
-		{
-			for (int x = _x1; x <= _x2; ++x)
-			{
-				float positionX = (x + _xOffset) * scale.X;
-				float positionY = heights[z * width + x] * scale.Y;
-				float positionZ = (z + _zOffset) * scale.Z;
+		int baseColumns = CeilDivide(x2 - x1, step) + 1;
+		int baseRows = CeilDivide(z2 - z1, step) + 1;
+		int columns = baseColumns + (hasSkirt ? 2 : 0);
+		int rows = baseRows + (hasSkirt ? 2 : 0);
 
-				if (positionX < min.X)
-				{
-					min.X = positionX;
-				}
-				if (positionY < min.Y)
-				{
-					min.Y = positionY;
-				}
-				if (positionZ < min.Z)
-				{
-					min.Z = positionZ;
-				}
-				if (positionX > max.X)
-				{
-					max.X = positionX;
-				}
-				if (positionY > max.Y)
-				{
-					max.Y = positionY;
-				}
-				if (positionZ > max.Z)
-				{
-					max.Z = positionZ;
-				}
-			}
-		}
-
-		return new BoundingBox(min, max);
-	}
-
-	private DrModelMeshPart CreateMeshPart(int step)
-	{
-		float skirtScale = _terrain.SkirtScale;
-		int patchWidth;
-		int patchHeight;
-		if (step == 1)
-		{
-			patchWidth = _x2 - _x1 + 1;
-			patchHeight = _z2 - _z1 + 1;
-		}
-		else
-		{
-			patchWidth = (_x2 - _x1) / step + ((_x2 - _x1) % step == 0 ? 0 : 1) + 1;
-			patchHeight = (_z2 - _z1) / step + ((_z2 - _z1) % step == 0 ? 0 : 1) + 1;
-		}
-
-		if (patchWidth < 2 || patchHeight < 2)
-		{
-			throw new InvalidOperationException("Terrain patch does not contain enough geometry.");
-		}
-
-		if (skirtScale > 0f)
-		{
-			patchWidth += 2;
-			patchHeight += 2;
-		}
-
-		int vertexCount = patchHeight * patchWidth;
+		float halfWidth = (heightField.Columns - 1) * 0.5f;
+		float halfHeight = (heightField.Rows - 1) * 0.5f;
+		float skirtDepth = _terrain.SkirtScale * scale.Y;
+		int vertexCount = columns * rows;
 		var vertices = new VertexPositionNormalTexture[vertexCount];
-		Vector3 scale = _terrain.Scale;
-		HeightField heightField = _terrain.HeightField;
-		Vector3 min = new(float.MaxValue);
-		Vector3 max = new(float.MinValue);
-		float stepXScaled = step * scale.X;
-		float stepZScaled = step * scale.Z;
-		float skirtHeight = skirtScale * scale.Y;
-		int width = heightField.Columns;
-		int height = heightField.Rows;
-		float[] heights = heightField.Data;
 		int vertexIndex = 0;
 
-		float ComputeHeight(int x, int z)
+		int z = z1;
+		bool zSkirt = hasSkirt;
+		while (true)
 		{
-			return heights[z * width + x] * scale.Y;
-		}
-
-		bool zSkirt = skirtScale > 0f;
-		for (int z = _z1; ;)
-		{
-			bool xSkirt = skirtScale > 0f;
-			for (int x = _x1; ;)
+			int x = x1;
+			bool xSkirt = hasSkirt;
+			while (true)
 			{
-				float positionX = (x + _xOffset) * scale.X;
-				float positionY = ComputeHeight(x, z);
+				float positionX = (x - halfWidth) * scale.X;
+				float positionZ = (z - halfHeight) * scale.Z;
+				float positionY = heightField[x, z] * scale.Y;
 				if (xSkirt || zSkirt)
 				{
-					positionY -= skirtHeight;
-				}
-				float positionZ = (z + _zOffset) * scale.Z;
-
-				if (!(xSkirt || zSkirt))
-				{
-					if (positionX < min.X)
-					{
-						min.X = positionX;
-					}
-					if (positionY < min.Y)
-					{
-						min.Y = positionY;
-					}
-					if (positionZ < min.Z)
-					{
-						min.Z = positionZ;
-					}
-					if (positionX > max.X)
-					{
-						max.X = positionX;
-					}
-					if (positionY > max.Y)
-					{
-						max.Y = positionY;
-					}
-					if (positionZ > max.Z)
-					{
-						max.Z = positionZ;
-					}
+					positionY -= skirtDepth;
 				}
 
-				float centerHeight = ComputeHeight(x, z);
-				Vector3 p = new(positionX, centerHeight, positionZ);
-				Vector3 w = new Vector3(
-					x >= step ? positionX - stepXScaled : positionX,
-					ComputeHeight(x >= step ? x - step : x, z),
-					positionZ) - p;
-				Vector3 e = new Vector3(
-					x < width - step ? positionX + stepXScaled : positionX,
-					ComputeHeight(x < width - step ? x + step : x, z),
-					positionZ) - p;
-				Vector3 s = new Vector3(
-					positionX,
-					ComputeHeight(x, z >= step ? z - step : z),
-					z >= step ? positionZ - stepZScaled : positionZ) - p;
-				Vector3 n = new Vector3(
-					positionX,
-					ComputeHeight(x, z < height - step ? z + step : z),
-					z < height - step ? positionZ + stepZScaled : positionZ) - p;
-				Vector3 normal = -(
-					Vector3.Cross(n, w)
-					+ Vector3.Cross(w, s)
-					+ Vector3.Cross(e, n)
-					+ Vector3.Cross(s, e));
-				if (normal.LengthSquared() > 0f)
-				{
-					normal.Normalize();
-				}
-				else
-				{
-					normal = Vector3.Up;
-				}
-
-				float u = (float)x / (width - 1);
-				float v = 1f - (float)z / (height - 1);
-				if (xSkirt)
-				{
-					float offset = skirtScale / width;
-					u = x == _x1 ? u - offset : u + offset;
-				}
-				else if (zSkirt)
-				{
-					float offset = skirtScale / height;
-					v = z == _z1 ? v - offset : v + offset;
-				}
-
+				float u = (float)x / (heightField.Columns - 1);
+				float v = 1f - (float)z / (heightField.Rows - 1);
 				vertices[vertexIndex++] = new VertexPositionNormalTexture(
 					new Vector3(positionX, positionY, positionZ),
-					normal,
+					ComputeNormal(heightField, x, z, scale),
 					new Vector2(u, v));
 
-				if (x == _x2)
+				if (x == x2)
 				{
-					if (skirtScale == 0f || xSkirt)
+					if (!hasSkirt || xSkirt)
 					{
 						break;
 					}
@@ -370,13 +192,13 @@ public sealed class TerrainPatch : IDisposable
 				}
 				else
 				{
-					x = Math.Min(x + step, _x2);
+					x = Math.Min(x + step, x2);
 				}
 			}
 
-			if (z == _z2)
+			if (z == z2)
 			{
-				if (skirtScale == 0f || zSkirt)
+				if (!hasSkirt || zSkirt)
 				{
 					break;
 				}
@@ -389,32 +211,213 @@ public sealed class TerrainPatch : IDisposable
 			}
 			else
 			{
-				z = Math.Min(z + step, _z2);
+				z = Math.Min(z + step, z2);
 			}
 		}
 
-		int[] indices = new int[(patchWidth - 1) * (patchHeight - 1) * 6];
-		int index = 0;
-		for (int iz = 0; iz < patchHeight - 1; ++iz)
+		int[] indices = BuildTriangleListIndices(columns, rows);
+		return (step, columns, rows, hasSkirt, vertices, indices);
+	}
+
+	/// <summary>
+	/// Selects the LOD level for this patch using the camera and the patch's local bounds.
+	/// </summary>
+	/// <param name="camera">The camera used for the selection.</param>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="camera"/> is <see langword="null"/>.
+	/// </exception>
+	public int SelectLod(Camera camera)
+	{
+		ArgumentNullException.ThrowIfNull(camera);
+		return SelectLod(Bounds, camera.Position, camera.FieldOfView, _terrain.DetailLevels);
+	}
+
+	internal int SelectLod(Camera camera, Matrix world)
+	{
+		ArgumentNullException.ThrowIfNull(camera);
+
+		if (world == Matrix.Identity)
 		{
-			int rowStart = iz * patchWidth;
-			int nextRowStart = rowStart + patchWidth;
-			for (int ix = 0; ix < patchWidth - 1; ++ix)
-			{
-				int a = rowStart + ix;
-				int b = a + 1;
-				int c = nextRowStart + ix;
-				int d = c + 1;
+			return SelectLod(camera);
+		}
 
-				indices[index++] = a;
-				indices[index++] = b;
-				indices[index++] = c;
-				indices[index++] = b;
-				indices[index++] = d;
-				indices[index++] = c;
+		Vector3 min = new(float.PositiveInfinity);
+		Vector3 max = new(float.NegativeInfinity);
+		foreach (Vector3 corner in GetBoundsCorners(Bounds))
+		{
+			Vector3 transformed = Vector3.Transform(corner, world);
+			min = Vector3.Min(min, transformed);
+			max = Vector3.Max(max, transformed);
+		}
+
+		return SelectLod(new BoundingBox(min, max), camera.Position, camera.FieldOfView, _terrain.DetailLevels);
+	}
+
+	/// <summary>
+	/// Returns the mesh part for the given LOD level.
+	/// </summary>
+	/// <param name="level">The detail level index.</param>
+	/// <exception cref="InvalidOperationException">
+	/// LOD levels have not been generated for this patch.
+	/// </exception>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// <paramref name="level"/> is outside the supported detail level range.
+	/// </exception>
+	public DrModelMeshPart GetMeshPart(int level)
+	{
+		if (_lods is null)
+		{
+			throw new InvalidOperationException("LOD levels have not been generated for this patch.");
+		}
+
+		if (level < 0 || level >= _lods.Length)
+		{
+			throw new ArgumentOutOfRangeException(nameof(level), level, "Invalid terrain LOD level.");
+		}
+
+		return _lods[level];
+	}
+
+	/// <summary>
+	/// Selects the appropriate LOD for the camera and returns its mesh part.
+	/// </summary>
+	/// <param name="camera">The camera used for the selection.</param>
+	public DrModelMeshPart SelectMeshPart(Camera camera) => GetMeshPart(SelectLod(camera));
+
+	/// <summary>
+	/// Selects a LOD level from a bounding box and camera parameters using a screen-space
+	/// size metric.
+	/// </summary>
+	/// <param name="bounds">The bounds of the patch.</param>
+	/// <param name="cameraPosition">The world-space camera position.</param>
+	/// <param name="fieldOfView">The vertical field of view in radians.</param>
+	/// <param name="detailLevels">The number of detail levels.</param>
+	public static int SelectLod(
+		BoundingBox bounds,
+		Vector3 cameraPosition,
+		float fieldOfView,
+		int detailLevels)
+	{
+		if (detailLevels < 1)
+		{
+			throw new ArgumentOutOfRangeException(nameof(detailLevels), detailLevels, "Detail levels must be at least 1.");
+		}
+
+		if (!float.IsFinite(fieldOfView) || fieldOfView <= 0f || fieldOfView >= MathHelper.Pi)
+		{
+			throw new ArgumentOutOfRangeException(nameof(fieldOfView), fieldOfView, "Field of view must be in the range (0, Pi).");
+		}
+
+		if (detailLevels == 1)
+		{
+			return 0;
+		}
+
+		Vector3 size = bounds.Max - bounds.Min;
+		float radius = size.Length() * 0.5f;
+		Vector3 center = (bounds.Min + bounds.Max) * 0.5f;
+		float distance = Vector3.Distance(center, cameraPosition);
+		if (distance <= 0f)
+		{
+			return 0;
+		}
+
+		float screenSpaceSize = radius / distance / MathF.Tan(fieldOfView * 0.5f);
+		for (int level = detailLevels - 1; level >= 0; --level)
+		{
+			float maxScreenSpaceSize = MathF.Pow(LodLevelSize, level + 1);
+			if (screenSpaceSize <= maxScreenSpaceSize)
+			{
+				return level;
 			}
 		}
 
+		return 0;
+	}
+
+	/// <summary>
+	/// Releases the GPU resources used by the terrain patch.
+	/// </summary>
+	public void Dispose()
+	{
+		if (_lods is not null)
+		{
+			foreach (DrModelMeshPart lod in _lods)
+			{
+				lod.VertexBuffer?.Dispose();
+				lod.IndexBuffer?.Dispose();
+			}
+
+			_lods = null;
+		}
+	}
+
+	private BoundingBox ComputeBounds()
+	{
+		HeightField heightField = _terrain.HeightField;
+		Vector3 scale = _terrain.Scale;
+		float halfWidth = (heightField.Columns - 1) * 0.5f;
+		float halfHeight = (heightField.Rows - 1) * 0.5f;
+		float minY = float.PositiveInfinity;
+		float maxY = float.NegativeInfinity;
+
+		for (int z = SampleZ1; z <= SampleZ2; ++z)
+		{
+			for (int x = SampleX1; x <= SampleX2; ++x)
+			{
+				float height = heightField[x, z] * scale.Y;
+				minY = MathF.Min(minY, height);
+				maxY = MathF.Max(maxY, height);
+			}
+		}
+
+		return new BoundingBox(
+			new Vector3((SampleX1 - halfWidth) * scale.X, minY, (SampleZ1 - halfHeight) * scale.Z),
+			new Vector3((SampleX2 - halfWidth) * scale.X, maxY, (SampleZ2 - halfHeight) * scale.Z));
+	}
+
+	private static Vector3 ComputeNormal(HeightField heightField, int sampleX, int sampleZ, Vector3 scale)
+	{
+		int leftX = Math.Max(0, sampleX - 1);
+		int rightX = Math.Min(heightField.Columns - 1, sampleX + 1);
+		int upZ = Math.Max(0, sampleZ - 1);
+		int downZ = Math.Min(heightField.Rows - 1, sampleZ + 1);
+
+		float dx = (heightField[rightX, sampleZ] - heightField[leftX, sampleZ]) * scale.Y /
+			MathF.Max((rightX - leftX) * scale.X, scale.X);
+		float dz = (heightField[sampleX, downZ] - heightField[sampleX, upZ]) * scale.Y /
+			MathF.Max((downZ - upZ) * scale.Z, scale.Z);
+		return Vector3.Normalize(new Vector3(-dx, 1f, -dz));
+	}
+
+	private static int[] BuildTriangleListIndices(int columns, int rows)
+	{
+		int[] indices = new int[(columns - 1) * (rows - 1) * 6];
+		int index = 0;
+
+		for (int row = 0; row < rows - 1; ++row)
+		{
+			for (int column = 0; column < columns - 1; ++column)
+			{
+				int topLeft = row * columns + column;
+				int topRight = topLeft + 1;
+				int bottomLeft = (row + 1) * columns + column;
+				int bottomRight = bottomLeft + 1;
+
+				indices[index++] = topLeft;
+				indices[index++] = topRight;
+				indices[index++] = bottomRight;
+				indices[index++] = topLeft;
+				indices[index++] = bottomRight;
+				indices[index++] = bottomLeft;
+			}
+		}
+
+		return indices;
+	}
+
+	private DrModelMeshPart CreateMeshPart(VertexPositionNormalTexture[] vertices, int[] indices)
+	{
 		GraphicsDevice device = Nrs.GraphicsDevice;
 		var vertexBuffer = new VertexBuffer(
 			device,
@@ -430,28 +433,39 @@ public sealed class TerrainPatch : IDisposable
 			BufferUsage.WriteOnly);
 		indexBuffer.SetData(indices);
 
-		Vector3 center = (min + max) * 0.5f;
-		float radius = 0f;
-		foreach (VertexPositionNormalTexture vertex in vertices)
-		{
-			float distanceSquared = Vector3.DistanceSquared(vertex.Position, center);
-			if (distanceSquared > radius)
-			{
-				radius = distanceSquared;
-			}
-		}
-
 		return new DrModelMeshPart
 		{
 			VertexBuffer = vertexBuffer,
 			IndexBuffer = indexBuffer,
 			VertexDeclaration = VertexPositionNormalTexture.VertexDeclaration,
-			PrimitiveType = PrimitiveType.TriangleList,
-			VertexOffset = 0,
-			StartIndex = 0,
-			PrimitiveCount = indices.Length / 3,
 			NumVertices = vertices.Length,
-			BoundingSphere = new BoundingSphere(center, MathF.Sqrt(radius))
+			PrimitiveCount = indices.Length / 3,
+			PrimitiveType = PrimitiveType.TriangleList,
+			StartIndex = 0,
+			VertexOffset = 0,
+			BoundingSphere = BoundingSphere
 		};
 	}
+
+	private static BoundingSphere ComputeBoundingSphere(BoundingBox bounds)
+	{
+		Vector3 center = (bounds.Min + bounds.Max) * 0.5f;
+		float radius = Vector3.Distance(bounds.Min, bounds.Max) * 0.5f;
+		return new BoundingSphere(center, radius);
+	}
+
+	private static IEnumerable<Vector3> GetBoundsCorners(BoundingBox bounds)
+	{
+		yield return new Vector3(bounds.Min.X, bounds.Min.Y, bounds.Min.Z);
+		yield return new Vector3(bounds.Max.X, bounds.Min.Y, bounds.Min.Z);
+		yield return new Vector3(bounds.Min.X, bounds.Max.Y, bounds.Min.Z);
+		yield return new Vector3(bounds.Max.X, bounds.Max.Y, bounds.Min.Z);
+		yield return new Vector3(bounds.Min.X, bounds.Min.Y, bounds.Max.Z);
+		yield return new Vector3(bounds.Max.X, bounds.Min.Y, bounds.Max.Z);
+		yield return new Vector3(bounds.Min.X, bounds.Max.Y, bounds.Max.Z);
+		yield return new Vector3(bounds.Max.X, bounds.Max.Y, bounds.Max.Z);
+	}
+
+	private static int CeilDivide(int value, int divisor) =>
+		value / divisor + (value % divisor == 0 ? 0 : 1);
 }

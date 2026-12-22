@@ -114,12 +114,6 @@ internal sealed class TerrainGame : Game
 			new Color(74, 122, 50),
 			new Color(112, 150, 68),
 			1);
-		Texture2D dirtTexture = CreatePaintTexture(
-			device,
-			new Color(82, 62, 44),
-			new Color(118, 92, 64),
-			new Color(152, 124, 88),
-			2);
 		Texture2D rockTexture = CreatePaintTexture(
 			device,
 			new Color(74, 78, 84),
@@ -132,12 +126,21 @@ internal sealed class TerrainGame : Game
 			new Color(222, 228, 236),
 			new Color(248, 250, 254),
 			5);
-		Texture2D splatTexture = CreateSplatMap(device, heightField, TerrainScale, 4);
+		Texture2D sandTexture = CreatePaintTexture(
+			device,
+			new Color(156, 138, 98),
+			new Color(196, 178, 130),
+			new Color(226, 212, 170),
+			2);
+
+		Color[] splatColors = TerrainSplatMapBuilder.BuildSplatMap(heightField, TerrainScale, SplatMapSize, 4);
+		var splatTexture = new Texture2D(device, SplatMapSize, SplatMapSize);
+		splatTexture.SetData(splatColors);
 
 		_textures.Add(grassTexture);
-		_textures.Add(dirtTexture);
 		_textures.Add(rockTexture);
 		_textures.Add(snowTexture);
+		_textures.Add(sandTexture);
 		_textures.Add(splatTexture);
 
 		_terrain.SplatTexture = splatTexture;
@@ -150,25 +153,26 @@ internal sealed class TerrainGame : Game
 		});
 		_terrain.Layers.Add(new TerrainLayer
 		{
-			Texture = dirtTexture,
-			Repeat = new Vector2(40f),
-			BlendMask = new Vector4(0f, 1f, 0f, 0f),
-			Tint = new Vector4(1f, 0.95f, 0.88f, 1f)
-		});
-		_terrain.Layers.Add(new TerrainLayer
-		{
 			Texture = rockTexture,
 			Repeat = new Vector2(32f),
-			BlendMask = new Vector4(0f, 0f, 1f, 0f),
+			BlendMask = new Vector4(0f, 1f, 0f, 0f),
 			Tint = new Vector4(0.92f, 0.95f, 1f, 1f)
 		});
 		_terrain.Layers.Add(new TerrainLayer
 		{
 			Texture = snowTexture,
 			Repeat = new Vector2(24f),
-			BlendMask = new Vector4(0f, 0f, 0f, 1f),
+			BlendMask = new Vector4(0f, 0f, 1f, 0f),
 			Tint = new Vector4(0.95f, 0.98f, 1f, 1f)
 		});
+		_terrain.Layers.Add(new TerrainLayer
+		{
+			Texture = sandTexture,
+			Repeat = new Vector2(40f),
+			BlendMask = new Vector4(0f, 0f, 0f, 1f),
+			Tint = new Vector4(1f, 0.95f, 0.88f, 1f)
+		});
+		_terrain.GenerateLods();
 
 		_scene.Root.AddChild(_terrain);
 
@@ -320,76 +324,6 @@ internal sealed class TerrainGame : Game
 		return texture;
 	}
 
-	private static Texture2D CreateSplatMap(
-		GraphicsDevice device,
-		HeightField heightField,
-		Vector3 scale,
-		int seed)
-	{
-		var pixels = new Color[SplatMapSize * SplatMapSize];
-		int columns = heightField.Columns;
-		int rows = heightField.Rows;
-
-		for (int y = 0; y < SplatMapSize; ++y)
-		{
-			float v = (float)y / (SplatMapSize - 1);
-			float gridZ = (1f - v) * (rows - 1);
-
-			for (int x = 0; x < SplatMapSize; ++x)
-			{
-				float u = (float)x / (SplatMapSize - 1);
-				float gridX = u * (columns - 1);
-				float height = heightField.GetHeight(gridX, gridZ);
-				float heightLeft = heightField.GetHeight(gridX - 0.5f, gridZ);
-				float heightRight = heightField.GetHeight(gridX + 0.5f, gridZ);
-				float heightDown = heightField.GetHeight(gridX, gridZ - 0.5f);
-				float heightUp = heightField.GetHeight(gridX, gridZ + 0.5f);
-				float slopeX = (heightRight - heightLeft) * scale.Y / scale.X;
-				float slopeZ = (heightUp - heightDown) * scale.Y / scale.Z;
-				float slope = MathF.Sqrt(slopeX * slopeX + slopeZ * slopeZ);
-				float noise = Fbm(u * 9f, v * 9f, 4, seed + 101) - 0.5f;
-				float heightVariation = Math.Clamp(height + noise * 0.08f, 0f, 1f);
-				float slopeVariation = MathF.Max(0f, slope + noise * 0.25f);
-
-				float snow = SmoothStep(0.66f, 0.82f, heightVariation)
-					* (1f - 0.8f * SmoothStep(0.35f, 0.95f, slopeVariation));
-				float rock = (SmoothStep(0.22f, 0.65f, slopeVariation)
-					+ 0.35f * SmoothStep(0.5f, 0.78f, heightVariation)
-					+ 0.12f * MathF.Max(0f, noise))
-					* (1f - 0.85f * snow);
-				float dirt = SmoothStep(0.22f, 0.46f, heightVariation)
-					* (1f - SmoothStep(0.45f, 0.8f, slopeVariation))
-					* (1f - snow);
-				float grass = (1f - SmoothStep(0.4f, 0.68f, heightVariation))
-					* (1f - 0.75f * SmoothStep(0.22f, 0.6f, slopeVariation))
-					* (1f - snow)
-					+ 0.03f;
-
-				grass = MathF.Max(0f, grass);
-				dirt = MathF.Max(0f, dirt);
-				rock = MathF.Max(0f, rock);
-				snow = MathF.Max(0f, snow);
-
-				float sum = grass + dirt + rock + snow;
-				if (sum <= 0.0001f)
-				{
-					grass = 1f;
-					sum = 1f;
-				}
-
-				pixels[x + y * SplatMapSize] = new Color(
-					(byte)(grass / sum * 255f),
-					(byte)(dirt / sum * 255f),
-					(byte)(rock / sum * 255f),
-					(byte)(snow / sum * 255f));
-			}
-		}
-
-		var texture = new Texture2D(device, SplatMapSize, SplatMapSize);
-		texture.SetData(pixels);
-		return texture;
-	}
-
 	private static float Fbm(float x, float y, int octaves, int seed)
 	{
 		float sum = 0f;
@@ -481,12 +415,6 @@ internal sealed class TerrainGame : Game
 		hash = unchecked((hash ^ (hash >> 13)) * 1274126177u);
 		hash ^= hash >> 16;
 		return (hash & 0xffffu) / 65535f;
-	}
-
-	private static float SmoothStep(float edge0, float edge1, float x)
-	{
-		float t = Math.Clamp((x - edge0) / (edge1 - edge0), 0f, 1f);
-		return t * t * (3f - 2f * t);
 	}
 
 	private void UpdateCameraMovement(KeyboardState keyboard, float elapsed)

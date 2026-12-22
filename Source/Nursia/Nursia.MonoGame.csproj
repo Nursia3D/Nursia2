@@ -22,4 +22,8 @@
     </EmbeddedResource>
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nursia.Tests" />
+  </ItemGroup>
+
 </Project>

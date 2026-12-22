@@ -10,6 +10,21 @@ namespace Nursia.SceneGraph.Landscape;
 /// </summary>
 public sealed class TerrainNode : SceneNode, IDisposable
 {
+	/// <summary>
+	/// The default patch size in height field cells.
+	/// </summary>
+	public const int DefaultPatchSize = 32;
+
+	/// <summary>
+	/// The default number of detail levels generated per patch.
+	/// </summary>
+	public const int DefaultDetailLevels = 3;
+
+	/// <summary>
+	/// The default vertical skirt scale relative to the terrain height.
+	/// </summary>
+	public const float DefaultSkirtScale = 0.1f;
+
 	private static readonly Vector4[] LodTintColors = new[]
 	{
 		new Vector4(1f, 0.2f, 0.85f, 0.55f),
@@ -37,7 +52,7 @@ public sealed class TerrainNode : SceneNode, IDisposable
 	/// <paramref name="heightField"/> is <see langword="null"/>.
 	/// </exception>
 	public TerrainNode(HeightField heightField)
-		: this(heightField, Vector3.One, 32, 1, 0f)
+		: this(heightField, Vector3.One)
 	{
 	}
 
@@ -53,31 +68,31 @@ public sealed class TerrainNode : SceneNode, IDisposable
 	/// <paramref name="heightField"/> is <see langword="null"/>.
 	/// </exception>
 	/// <exception cref="ArgumentOutOfRangeException">
-	/// <paramref name="patchSize"/> is less than 1, <paramref name="detailLevels"/> is less
-	/// than 1, or <paramref name="skirtScale"/> is negative.
+	/// <paramref name="patchSize"/> is less than 1, <paramref name="detailLevels"/> is outside
+	/// the range 1..16, or <paramref name="skirtScale"/> is invalid.
 	/// </exception>
 	public TerrainNode(
 		HeightField heightField,
 		Vector3 scale,
-		int patchSize = 32,
-		int detailLevels = 1,
-		float skirtScale = 0f)
+		int patchSize = DefaultPatchSize,
+		int detailLevels = DefaultDetailLevels,
+		float skirtScale = DefaultSkirtScale)
 	{
 		ArgumentNullException.ThrowIfNull(heightField);
 
 		if (patchSize < 1)
 		{
-			throw new ArgumentOutOfRangeException(nameof(patchSize), "Patch size must be at least 1.");
+			throw new ArgumentOutOfRangeException(nameof(patchSize), patchSize, "Patch size must be at least 1.");
 		}
 
-		if (detailLevels < 1)
+		if (detailLevels < 1 || detailLevels > 16)
 		{
-			throw new ArgumentOutOfRangeException(nameof(detailLevels), "Detail levels must be at least 1.");
+			throw new ArgumentOutOfRangeException(nameof(detailLevels), detailLevels, "Detail levels must be in the range 1..16.");
 		}
 
-		if (skirtScale < 0f)
+		if (!float.IsFinite(skirtScale) || skirtScale < 0f)
 		{
-			throw new ArgumentOutOfRangeException(nameof(skirtScale), "Skirt scale cannot be negative.");
+			throw new ArgumentOutOfRangeException(nameof(skirtScale), skirtScale, "Skirt scale must be a finite, non-negative number.");
 		}
 
 		_heightField = heightField;
@@ -86,52 +101,39 @@ public sealed class TerrainNode : SceneNode, IDisposable
 		_detailLevels = detailLevels;
 		_skirtScale = skirtScale;
 
-		int maxStep = 1;
-		int maxDimension = Math.Max(heightField.Columns - 1, heightField.Rows - 1);
-		for (int i = 1; i < detailLevels && maxStep <= maxDimension; ++i)
-		{
-			maxStep <<= 1;
-		}
-
-		float halfWidth = (heightField.Columns - 1) * 0.5f;
-		float halfHeight = (heightField.Rows - 1) * 0.5f;
 		int row = 0;
-		for (int z = 0; z < heightField.Rows - 1;)
+		for (int z = 0; z < heightField.Rows - 1; z += patchSize, ++row)
 		{
 			int z1 = z;
 			int z2 = Math.Min(z1 + patchSize, heightField.Rows - 1);
-
 			int column = 0;
-			for (int x = 0; x < heightField.Columns - 1;)
+
+			for (int x = 0; x < heightField.Columns - 1; x += patchSize, ++column)
 			{
 				int x1 = x;
 				int x2 = Math.Min(x1 + patchSize, heightField.Columns - 1);
-
 				var patch = new TerrainPatch(
 					this,
+					_patches.Count,
 					row,
 					column,
 					x1,
 					z1,
 					x2,
-					z2,
-					-halfWidth,
-					-halfHeight,
-					maxStep);
+					z2);
 				_patches.Add(patch);
-
-				Bounds = _patches.Count == 1
-					? patch.Bounds
-					: BoundingBox.CreateMerged(Bounds, patch.Bounds);
-
-				x = x2;
-				++column;
 			}
-
-			z = z2;
-			++row;
 		}
 
+		Vector3 min = new(float.PositiveInfinity);
+		Vector3 max = new(float.NegativeInfinity);
+		foreach (TerrainPatch patch in _patches)
+		{
+			min = Vector3.Min(min, patch.Bounds.Min);
+			max = Vector3.Max(max, patch.Bounds.Max);
+		}
+
+		Bounds = new BoundingBox(min, max);
 		Flags = SceneNodeFlags.Renderable;
 	}
 
@@ -166,7 +168,7 @@ public sealed class TerrainNode : SceneNode, IDisposable
 	public IReadOnlyList<TerrainPatch> Patches => _patches;
 
 	/// <summary>
-	/// Gets the local bounding box of the terrain.
+	/// Gets the local bounding box of the terrain surface, excluding skirts.
 	/// </summary>
 	public BoundingBox Bounds { get; }
 
@@ -213,6 +215,26 @@ public sealed class TerrainNode : SceneNode, IDisposable
 	}
 
 	/// <summary>
+	/// Generates every patch's LOD mesh parts. This is called automatically on the first
+	/// render if it has not been called explicitly.
+	/// </summary>
+	/// <exception cref="ObjectDisposedException">
+	/// The terrain has been disposed.
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// A patch has already generated its LOD levels.
+	/// </exception>
+	public void GenerateLods()
+	{
+		ObjectDisposedException.ThrowIf(_disposed, this);
+
+		foreach (TerrainPatch patch in _patches)
+		{
+			patch.GenerateLods();
+		}
+	}
+
+	/// <summary>
 	/// Gets the world-space height of the terrain at the specified X and Z coordinates.
 	/// </summary>
 	/// <param name="x">The world-space X coordinate.</param>
@@ -251,6 +273,11 @@ public sealed class TerrainNode : SceneNode, IDisposable
 				$"Terrain supports at most {TerrainEffect.MaxLayers} layers.");
 		}
 
+		if (_patches.Count > 0 && _patches[0].Lods.Count == 0)
+		{
+			GenerateLods();
+		}
+
 		TerrainEffect effect = Effect;
 		ApplyLayers(effect);
 
@@ -265,7 +292,7 @@ public sealed class TerrainNode : SceneNode, IDisposable
 
 		foreach (TerrainPatch patch in _patches)
 		{
-			int level = patch.SelectLevel(camera, world);
+			int level = camera is null ? 0 : patch.SelectLod(camera, world);
 
 			if (showLods)
 			{

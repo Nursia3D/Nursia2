@@ -21,7 +21,21 @@ public sealed class TerrainNodeTests
 
 		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainNode(heightField, Vector3.One, 0));
 		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainNode(heightField, Vector3.One, 1, 0));
+		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainNode(heightField, Vector3.One, 1, 17));
 		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainNode(heightField, Vector3.One, 1, 1, -1f));
+		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainNode(heightField, Vector3.One, 1, 1, float.NaN));
+	}
+
+	[Fact]
+	public void Constructor_HasReferenceDefaults()
+	{
+		var terrain = new TerrainNode(new HeightField(2, 2));
+
+		Assert.Equal(32, TerrainNode.DefaultPatchSize);
+		Assert.Equal(3, TerrainNode.DefaultDetailLevels);
+		Assert.Equal(0.1f, TerrainNode.DefaultSkirtScale);
+		Assert.Equal(TerrainNode.DefaultDetailLevels, terrain.DetailLevels);
+		Assert.Equal(TerrainNode.DefaultSkirtScale, terrain.SkirtScale);
 	}
 
 	[Fact]
@@ -32,30 +46,61 @@ public sealed class TerrainNodeTests
 
 		Assert.Equal(SceneNodeFlags.Renderable, terrain.Flags);
 		Assert.Equal(4, terrain.Patches.Count);
+		Assert.Equal((0, 0, 2, 2), (
+			terrain.Patches[0].SampleX1,
+			terrain.Patches[0].SampleZ1,
+			terrain.Patches[0].SampleX2,
+			terrain.Patches[0].SampleZ2));
+		Assert.Equal(0, terrain.Patches[0].Index);
 		Assert.Equal(0, terrain.Patches[0].Row);
 		Assert.Equal(0, terrain.Patches[0].Column);
 		Assert.Equal(1, terrain.Patches[3].Row);
 		Assert.Equal(1, terrain.Patches[3].Column);
+		Assert.Equal(3, terrain.Patches[3].Index);
 	}
 
 	[Fact]
-	public void TerrainNode_CreatesDetailLevels()
+	public void TerrainNode_PartialPatchesCoverRemainder()
+	{
+		var heightField = new HeightField(33, 33);
+		var terrain = new TerrainNode(heightField, Vector3.One, patchSize: 20);
+
+		Assert.Equal(4, terrain.Patches.Count);
+		Assert.Equal((20, 0, 32, 20), (
+			terrain.Patches[1].SampleX1,
+			terrain.Patches[1].SampleZ1,
+			terrain.Patches[1].SampleX2,
+			terrain.Patches[1].SampleZ2));
+		Assert.Equal((0, 20, 20, 32), (
+			terrain.Patches[2].SampleX1,
+			terrain.Patches[2].SampleZ1,
+			terrain.Patches[2].SampleX2,
+			terrain.Patches[2].SampleZ2));
+	}
+
+	[Fact]
+	public void TerrainNode_Bounds_ExcludeSkirtsAndCoverHeightField()
 	{
 		var heightField = new HeightField(5, 5);
-		var terrain = new TerrainNode(heightField, Vector3.One, patchSize: 4, detailLevels: 3);
+		var terrain = new TerrainNode(heightField, new Vector3(2f, 100f, 4f), patchSize: 4, detailLevels: 3, skirtScale: 0.2f);
 
-		Assert.Single(terrain.Patches);
-		Assert.Equal(3, terrain.Patches[0].LevelCount);
+		Assert.Equal(-4f, terrain.Bounds.Min.X, 4);
+		Assert.Equal(4f, terrain.Bounds.Max.X, 4);
+		Assert.Equal(-8f, terrain.Bounds.Min.Z, 4);
+		Assert.Equal(8f, terrain.Bounds.Max.Z, 4);
+		Assert.Equal(0f, terrain.Bounds.Min.Y, 4);
+		Assert.Equal(0f, terrain.Bounds.Max.Y, 4);
 	}
 
 	[Fact]
-	public void TerrainNode_WithSkirt_BuildsPatches()
+	public void TerrainNode_LodsAreGeneratedLazily()
 	{
-		var heightField = new HeightField(3, 3);
-		var terrain = new TerrainNode(heightField, Vector3.One, patchSize: 2, skirtScale: 0.1f);
+		var terrain = new TerrainNode(new HeightField(5, 5), Vector3.One, patchSize: 4, detailLevels: 3);
+		TerrainPatch patch = Assert.Single(terrain.Patches);
 
-		Assert.Single(terrain.Patches);
-		Assert.Equal(1, terrain.Patches[0].LevelCount);
+		Assert.Equal(3, terrain.DetailLevels);
+		Assert.Empty(patch.Lods);
+		Assert.Throws<InvalidOperationException>(() => patch.GetMeshPart(0));
 	}
 
 	[Fact]
@@ -114,11 +159,12 @@ public sealed class TerrainNodeTests
 	}
 
 	[Fact]
-	public void TerrainNode_HasSplatTexture()
+	public void TerrainNode_HasSplatTextureAndGenerateLods()
 	{
 		var terrain = new TerrainNode(new HeightField(2, 2));
 
 		Assert.Null(terrain.SplatTexture);
 		Assert.Equal(typeof(Texture2D), typeof(TerrainNode).GetProperty(nameof(TerrainNode.SplatTexture))!.PropertyType);
+		Assert.NotNull(typeof(TerrainNode).GetMethod(nameof(TerrainNode.GenerateLods), Type.EmptyTypes));
 	}
 }

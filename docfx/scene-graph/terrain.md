@@ -31,13 +31,24 @@ For example, a layer using the red splat channel has `BlendMask = new Vector4(1,
 
 ## TerrainPatch
 
-`TerrainPatch` represents a partitioned section of the terrain. It exposes `Row`, `Column`,
-`LevelCount`, `Bounds`, and `Dispose()`.
+`TerrainPatch` represents a square section of the terrain, tiled on shared height field
+sample indices so neighbouring patches meet at identical coordinates.
 
-Geometry is generated lazily for the requested detail level and cached as
-`DigitalRiseModel.DrModelMeshPart` objects. Each level is built from the height field with
-computed vertex normals, terrain UVs, and optional vertical skirts. LOD selection uses a
-screen-space area metric based on the current camera.
+| Member | Description |
+| --- | --- |
+| `Index`, `Row`, `Column` | Patch identity and grid position |
+| `SampleX1`, `SampleZ1`, `SampleX2`, `SampleZ2` | Inclusive height field sample bounds |
+| `Bounds`, `BoundingSphere` | Base-LOD patch bounds, excluding skirts |
+| `Lods` | Generated `DrModelMeshPart` list, indexed by detail level |
+| `GenerateLods()` | Generates every LOD mesh part and uploads GPU buffers |
+| `SelectLod(Camera)`, `SelectMeshPart(Camera)` | Selects the appropriate patch LOD |
+| `GetMeshPart(int)` | Gets a generated `DrModelMeshPart` for a LOD level |
+| `Dispose()` | Releases the patch vertex/index buffers |
+
+Each LOD level is stored as a `DigitalRiseModel.DrModelMeshPart`. Levels are built from the
+height field with full-resolution neighbor normals, terrain UVs, and optional vertical skirts.
+LOD selection uses a screen-space size metric: the patch's approximate bounding radius divided
+by camera distance and `tan(fov / 2)`, compared against `0.5^(level + 1)` thresholds.
 
 ## TerrainNode
 
@@ -47,20 +58,24 @@ screen-space area metric based on the current camera.
 public TerrainNode(
 	HeightField heightField,
 	Vector3 scale,
-	int patchSize = 32,
-	int detailLevels = 1,
-	float skirtScale = 0f)
+	int patchSize = TerrainNode.DefaultPatchSize,
+	int detailLevels = TerrainNode.DefaultDetailLevels,
+	float skirtScale = TerrainNode.DefaultSkirtScale)
 ```
+
+The defaults are `patchSize = 32`, `detailLevels = 3`, and `skirtScale = 0.1`. The
+single-argument constructor uses unit scale.
 
 | Member | Description |
 | --- | --- |
 | `HeightField`, `Scale` | Terrain data and local scale |
 | `PatchSize`, `DetailLevels`, `SkirtScale` | Geometry generation settings |
 | `Patches` | Generated `TerrainPatch` list |
-| `Bounds` | Local bounding box of the terrain |
+| `Bounds` | Local bounding box of the terrain surface, excluding skirts |
 | `SplatTexture` | Splat map whose RGBA channels determine the paint layer weights |
 | `Layers` | Paint texture layers applied to the terrain; at most 4 |
 | `Effect` | `TerrainEffect` used to draw the terrain, created lazily if not assigned |
+| `GenerateLods()` | Generates all patch LOD mesh parts; called on first render if omitted |
 | `GetHeight(float x, float z)` | World-space terrain height at the given position |
 | `Render(Renderer)` | Draws each patch at its selected LOD with `GlobalTransform` |
 | `Dispose()` | Releases patch GPU resources and the default effect |
@@ -98,7 +113,12 @@ for (var row = 0; row < heightField.Rows; ++row)
 	}
 }
 
-var terrain = new TerrainNode(heightField, new Vector3(1f, 1f, 1f), patchSize: 16, detailLevels: 3, skirtScale: 0.1f);
+var terrain = new TerrainNode(
+	heightField,
+	new Vector3(1f, 1f, 1f),
+	patchSize: 16,
+	detailLevels: 3,
+	skirtScale: 0.1f);
 terrain.SplatTexture = splatTexture;
 terrain.Layers.Add(new TerrainLayer
 {
