@@ -1,0 +1,58 @@
+# AGENTS.md
+
+Guidance for AI agents working on Nursia.
+
+## What this is
+
+Nursia is a lightweight 3D rendering engine for MonoGame. **Scope constraint: rendering only.** Do not add physics, audio, input, asset pipelines, ECS/gameplay, networking, or any other non-rendering subsystem unless explicitly asked.
+
+## Tech stack
+
+- C# 12
+- .NET 8
+- MonoGame
+- DigitalRiseModel — 3D modelling library
+- XNAssets — asset loading (transitive dependency of DigitalRiseModel)
+- escriptgen — shader generation
+
+## Repository layout
+
+```
+docfx/                  docfx documentation
+Samples/                one sample per subfolder
+Licenses/               third-party software and asset licenses (*.md)
+Source/
+  Nursia/               engine source + Nursia.MonoGame.csproj
+  Nursia.Tests/         xUnit tests
+  Nursia.MonoGame.sln   solution
+README.md
+AGENTS.md
+```
+
+## Rules
+
+### Documentation
+
+- Keep `README.md` minimalistic. All detailed documentation belongs in `docfx/`.
+- `README.md` must contain a code metrics table: code size and LoC, per project and total.
+- `README.md` must contain 1–2 screenshots of the samples. Refresh them periodically. Screenshots live in `docfx/images/`.
+- Update the metrics table whenever code is added or removed.
+
+### Licenses
+
+- All third-party software and asset licenses go in `Licenses/`, one `.md` file per license/asset.
+- When adding a dependency, asset, or sample, add or update the corresponding license file.
+
+### Code
+
+- Follow C# 12 and .NET 8 idioms; match existing patterns and naming conventions.
+- Keep the engine rendering-only.
+- Add xUnit tests in `Source/Nursia.Tests/` for testable engine logic.
+- Do not leave the build or tests broken.
+
+## Build and test
+
+```sh
+dotnet build Source/Nursia.MonoGame.sln
+dotnet test Source/Nursia.MonoGame.sln
+```
