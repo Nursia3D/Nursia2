@@ -167,6 +167,17 @@ gradient, horizon haze, sun halo, and sun disc:
 
 `Renderer` configures the effect from `RenderEnvironment`.
 
+## FxaaEffect
+
+`Nursia.Effects.FxaaEffect` is a full-screen FXAA post-processing effect. When
+`RenderEnvironment.FxaaEnabled` is true, `Renderer` presents the composed frame through this
+effect:
+
+| Property | Description |
+| --- | --- |
+| `SourceTexture` | Source image sampled by the effect |
+| `InverseResolution` | Texel size of the source image |
+
 ## WaterEffect
 
 `Nursia.Effects.WaterEffect` implements `IEffectTransforms2`, `IEffectDirectLight`,
@@ -200,6 +211,7 @@ Effect sources live in `Source/Nursia/EffectsSource/`:
 - `Blit.fx`
 - `Depth.fx`
 - `DepthView.fx`
+- `Fxaa.fx`
 - `Sky.fx`
 - `Terrain.fx`
 - `Unlit.fx`
@@ -242,6 +254,7 @@ mgfxc Source/Nursia/EffectsSource/BlinnPhong.fx Source/Nursia/EffectsSource/Mono
 mgfxc Source/Nursia/EffectsSource/Blit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Blit.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Depth.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Depth.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/DepthView.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/DepthView.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Fxaa.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Fxaa.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Sky.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Sky.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Terrain.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Terrain.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Unlit.efb /Profile:OpenGL
@@ -254,9 +267,9 @@ mgfxc Source/Nursia/EffectsSource/Water.fx Source/Nursia/EffectsSource/MonoGameO
   name `Resources.Effects.<file name>`.
 - Effects are loaded at runtime through XNAssets:
   `AssetManager.CreateResourceAssetManager(assembly, "Resources.Effects", false)`, then
-  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`, `"Sky.efb"`, `"Terrain.efb"`,
-  `"Unlit.efb"`, or `"Water.efb"`. Internal `Depth.efb`, `DepthView.efb`, and `Blit.efb`
-  support effects are also embedded for the water and debug rendering pipelines.
+  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`, `"Fxaa.efb"`, `"Sky.efb"`,
+  `"Terrain.efb"`, `"Unlit.efb"`, or `"Water.efb"`. Internal `Depth.efb`, `DepthView.efb`, and
+  `Blit.efb` support effects are also embedded for the water and debug rendering pipelines.
 - Water normal map textures are embedded under `Resources.Textures.water_lake_normal.png`
   and `Resources.Textures.water_ocean_normal.png`.
 

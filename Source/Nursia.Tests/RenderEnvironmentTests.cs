@@ -24,6 +24,7 @@ public sealed class RenderEnvironmentTests
 		Assert.Equal(new Vector3(0.22f, 0.26f, 0.30f), environment.SkyGroundColor);
 		Assert.Equal(0.012f, environment.SkySunSize);
 		Assert.Equal(1f, environment.SkyAtmosphereStrength);
+		Assert.True(environment.FxaaEnabled);
 	}
 
 	[Fact]
@@ -45,6 +46,7 @@ public sealed class RenderEnvironmentTests
 		Assert.Equal(new Vector3(0.22f, 0.26f, 0.30f), defaultEnvironment.SkyGroundColor);
 		Assert.Equal(0.012f, defaultEnvironment.SkySunSize);
 		Assert.Equal(1f, defaultEnvironment.SkyAtmosphereStrength);
+		Assert.True(defaultEnvironment.FxaaEnabled);
 	}
 
 	[Fact]
@@ -91,6 +93,14 @@ public sealed class RenderEnvironmentTests
 		Assert.Equal(10f, environment.FogStart);
 		Assert.Equal(50f, environment.FogEnd);
 		Assert.Equal(new Vector3(0.1f, 0.2f, 0.3f), environment.FogColor);
+	}
+
+	[Fact]
+	public void FxaaEnabled_CanBeSet()
+	{
+		var environment = new RenderEnvironment { FxaaEnabled = false };
+
+		Assert.False(environment.FxaaEnabled);
 	}
 
 	[Fact]

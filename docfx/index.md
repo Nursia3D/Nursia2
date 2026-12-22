@@ -8,11 +8,11 @@ Nursia is a lightweight 3D rendering engine for MonoGame. Its scope is rendering
 
 - Free camera defined by position and yaw, pitch, roll (`Nursia.Graphics.Camera`)
 - Renderer for mesh parts with explicit effects (`Nursia.Graphics.Renderer`)
-- Render environment with direct light, fog, and procedural sky settings
+- Render environment with direct light, fog, procedural sky, and FXAA settings
   (`Nursia.Graphics.RenderEnvironment`, with `RenderEnvironment.Default`)
 - Effects framework with `IEffectTransforms`, `IEffectTransforms2`, `IEffectDirectLight`,
-  `BlinnPhongEffect`, `SkyEffect`, `UnlitEffect`, and `WaterEffect` (`Nursia.Effects`), plus
-  `IEffectFog` support
+  `BlinnPhongEffect`, `FxaaEffect`, `SkyEffect`, `UnlitEffect`, and `WaterEffect`
+  (`Nursia.Effects`), plus `IEffectFog` support
 - Render statistics (`Nursia.Graphics.RenderStatistics`)
 - Basic scene graph with `Scene`, `SceneNode`, and primitive mesh nodes (`Nursia.SceneGraph`)
 - Mesh nodes and primitive nodes (`BoxNode`, `SphereNode`, `PlaneNode`, etc.)

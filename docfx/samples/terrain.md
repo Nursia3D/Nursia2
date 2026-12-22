@@ -12,6 +12,7 @@ camera and exit controls.
 - `Terrain LODs` (`ShowTerrainLods`) tints each terrain patch according to its selected LOD.
 - `Wireframe` renders meshes in wireframe mode.
 - `Show Bounding Spheres` draws the bounding sphere of each rendered mesh part.
+- `FXAA` toggles `RenderEnvironment.FxaaEnabled` (enabled by default).
 
 ![Terrain sample](../images/samples-terrain.png)
 

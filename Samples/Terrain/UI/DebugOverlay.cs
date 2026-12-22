@@ -6,9 +6,20 @@ namespace Terrain
 {
 	public partial class DebugOverlay
 	{
+		private RenderEnvironment? _environment;
+
 		public DebugOverlay()
 		{
 			BuildUI();
+
+			_fxaaCheck.IsChecked = true;
+			_fxaaCheck.IsCheckedChanged += (_, _) =>
+			{
+				if (_environment is not null)
+				{
+					_environment.FxaaEnabled = _fxaaCheck.IsChecked;
+				}
+			};
 
 			_terrainLodsCheck.IsCheckedChanged += (_, _) =>
 				Nrs.Debug.ShowTerrainLods = _terrainLodsCheck.IsChecked;
@@ -54,6 +65,19 @@ namespace Terrain
 			{
 				_wireframeCheck.IsChecked = value;
 				Nrs.Debug.Wireframe = value;
+			}
+		}
+
+		public RenderEnvironment? Environment
+		{
+			get => _environment;
+			set
+			{
+				_environment = value;
+				if (_environment is not null)
+				{
+					_fxaaCheck.IsChecked = _environment.FxaaEnabled;
+				}
 			}
 		}
 

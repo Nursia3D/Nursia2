@@ -30,6 +30,7 @@ contains direct light, fog, and sky properties, with defaults matching
 | `Vector3 SkyGroundColor` | Sky color below the horizon |
 | `float SkySunSize` | Angular radius of the sun disc in radians |
 | `float SkyAtmosphereStrength` | Strength of atmospheric haze and sun glow |
+| `bool FxaaEnabled` | Whether FXAA post-processing is applied when presenting the frame |
 
 The sun direction is the opposite of `LightDirection`, and the sun color is `LightColor`.
 
@@ -47,15 +48,16 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
    to the opaque list. Culled parts are skipped without affecting `Statistics`.
 4. `End()` renders the queued draws and finishes the frame. The procedural sky is rendered
    automatically when `RenderEnvironment.SkyEnabled` is true. If the screen-buffer list is
-   empty, the sky and opaque list render directly to the current target. Otherwise `End()`:
+   empty and FXAA is disabled, the sky and opaque list render directly to the current target.
+   Otherwise `End()`:
    - renders a depth pass for the opaque list when any queued effect implements
      `IEffectDepthBuffer`;
    - renders the sky and opaque list into an offscreen color target;
-   - copies the opaque color into the screen map;
-   - renders the screen-buffer list into the preserved target with depth testing, passing
-     `ScreenBuffer` to `IEffectScreenBuffer` effects and `DepthBuffer` to `IEffectDepthBuffer`
-     effects;
-   - presents the composed result to the current target.
+   - copies the opaque color into the screen map and renders the screen-buffer list into the
+     preserved target with depth testing, passing `ScreenBuffer` to `IEffectScreenBuffer`
+     effects and `DepthBuffer` to `IEffectDepthBuffer` effects;
+   - presents the composed result to the current target, through `FxaaEffect` when
+     `RenderEnvironment.FxaaEnabled` is true or a plain blit otherwise.
 
 During rendering the renderer sets `World`, `View`, and `Projection` on effects implementing
 `IEffectTransforms`, `CameraPosition` on effects implementing `IEffectTransforms2`, direct light
@@ -79,9 +81,10 @@ finally
 }
 ```
 
-Scenes without screen-buffer effects render directly to the current target; the offscreen
-pipeline is only used when the screen-buffer list is non-empty. A depth buffer is only created
-when a queued effect implements `IEffectDepthBuffer`.
+Scenes without screen-buffer effects render directly to the current target only when FXAA is
+disabled; the offscreen pipeline is used when the screen-buffer list is non-empty or
+`RenderEnvironment.FxaaEnabled` is true. A depth buffer is only created when a queued effect
+implements `IEffectDepthBuffer`.
 
 ## Lighting and fog
 

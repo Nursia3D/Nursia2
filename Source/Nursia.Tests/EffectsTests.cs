@@ -17,6 +17,7 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(BaseEffect), typeof(TerrainEffect).BaseType);
 		Assert.Equal(typeof(BaseEffect), typeof(SkyEffect).BaseType);
 		Assert.Equal(typeof(BaseEffect), typeof(WaterEffect).BaseType);
+		Assert.Equal(typeof(BaseEffect), typeof(FxaaEffect).BaseType);
 	}
 
 	[Fact]
@@ -35,6 +36,7 @@ public sealed class EffectsTests
 		Assert.True(typeof(TerrainEffect).IsSubclassOf(typeof(Effect)));
 		Assert.True(typeof(SkyEffect).IsSubclassOf(typeof(Effect)));
 		Assert.True(typeof(WaterEffect).IsSubclassOf(typeof(Effect)));
+		Assert.True(typeof(FxaaEffect).IsSubclassOf(typeof(Effect)));
 	}
 
 	[Fact]
@@ -249,7 +251,21 @@ public sealed class EffectsTests
 		Assert.Contains("Resources.Effects.Depth.efb", resources);
 		Assert.Contains("Resources.Effects.DepthView.efb", resources);
 		Assert.Contains("Resources.Effects.Blit.efb", resources);
+		Assert.Contains("Resources.Effects.Fxaa.efb", resources);
 		Assert.Contains("Resources.Textures.water_lake_normal.png", resources);
 		Assert.Contains("Resources.Textures.water_ocean_normal.png", resources);
+	}
+
+	[Fact]
+	public void FxaaEffect_ExposesProperties()
+	{
+		Assert.Equal(typeof(Texture2D), typeof(FxaaEffect).GetProperty(nameof(FxaaEffect.SourceTexture))!.PropertyType);
+		Assert.Equal(typeof(Vector2), typeof(FxaaEffect).GetProperty(nameof(FxaaEffect.InverseResolution))!.PropertyType);
+	}
+
+	[Fact]
+	public void FxaaEffect_WithoutGame_Throws()
+	{
+		Assert.Throws<InvalidOperationException>(() => new FxaaEffect());
 	}
 }

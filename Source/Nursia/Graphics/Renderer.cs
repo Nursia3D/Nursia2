@@ -38,6 +38,7 @@ public sealed class Renderer : IDisposable
 	private DepthEffect? _depthEffect;
 	private DepthViewEffect? _depthViewEffect;
 	private BlitEffect? _blitEffect;
+	private FxaaEffect? _fxaaEffect;
 	private RenderTarget2D? _screenTarget;
 	private RenderTarget2D? _screenMap;
 	private RenderTarget2D? _sceneDepthTarget;
@@ -185,6 +186,7 @@ public sealed class Renderer : IDisposable
 		_depthEffect?.Dispose();
 		_depthViewEffect?.Dispose();
 		_blitEffect?.Dispose();
+		_fxaaEffect?.Dispose();
 		_screenTarget?.Dispose();
 		_screenMap?.Dispose();
 		_sceneDepthTarget?.Dispose();
@@ -195,6 +197,7 @@ public sealed class Renderer : IDisposable
 		_depthEffect = null;
 		_depthViewEffect = null;
 		_blitEffect = null;
+		_fxaaEffect = null;
 		_screenTarget = null;
 		_screenMap = null;
 		_sceneDepthTarget = null;
@@ -236,12 +239,21 @@ public sealed class Renderer : IDisposable
 
 		if (_screenItems.Count == 0)
 		{
-			RenderSky();
-			foreach (DrawItem item in _opaqueItems)
+			if (!_environment!.FxaaEnabled)
 			{
-				RenderItem(item, effectOverride: null, screenBuffer: null, depthBuffer);
+				RenderSky();
+				foreach (DrawItem item in _opaqueItems)
+				{
+					RenderItem(item, effectOverride: null, screenBuffer: null, depthBuffer);
+				}
+
+				return;
 			}
 
+			Viewport viewport = Nrs.GraphicsDevice.Viewport;
+			EnsureRenderTargets(viewport.Width, viewport.Height);
+			RenderOpaquePass(depthBuffer);
+			Present(_screenTarget!);
 			return;
 		}
 
@@ -272,7 +284,7 @@ public sealed class Renderer : IDisposable
 			EndRenderTargetPass();
 		}
 
-		Blit(_screenTarget!);
+		Present(_screenTarget!);
 	}
 
 	private bool RequiresDepthBuffer()
@@ -580,6 +592,21 @@ public sealed class Renderer : IDisposable
 			? WireframeRasterizerState
 			: RasterizerState.CullCounterClockwise;
 		_auxiliaryPass = false;
+	}
+
+	private void Present(Texture2D source)
+	{
+		RenderEnvironment environment = _environment!;
+		if (!environment.FxaaEnabled)
+		{
+			Blit(source);
+			return;
+		}
+
+		_fxaaEffect ??= new FxaaEffect();
+		_fxaaEffect.SourceTexture = source;
+		_fxaaEffect.InverseResolution = new Vector2(1f / source.Width, 1f / source.Height);
+		DrawFullScreen(_fxaaEffect);
 	}
 
 	private void Blit(Texture2D source)
