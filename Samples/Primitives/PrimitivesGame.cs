@@ -110,7 +110,7 @@ internal sealed class PrimitivesGame : Game
 		{
 			_camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
 
-			_renderer.Begin(_camera);
+			_renderer.Begin(_camera, RenderEnvironment.Default);
 			try
 			{
 				_renderer.Clear(new Color(24, 28, 36));

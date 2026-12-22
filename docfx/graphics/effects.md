@@ -1,8 +1,7 @@
 # Effects
 
 Effects derive directly from `Microsoft.Xna.Framework.Graphics.Effect`. Optional engine
-interfaces let the renderer and scene graph configure effects without requiring a common base
-class.
+interfaces let the renderer configure effects without requiring a common base class.
 
 ## IEffectTransforms
 
@@ -31,8 +30,8 @@ lazily in `OnApply`, following the pattern used by MonoGame stock effects such a
 ## IEffectDirectLight
 
 `Nursia.Effects.IEffectDirectLight` exposes directional light properties for effects that
-support direct lighting. `Scene.Render` sets these properties on node effects implementing the
-interface:
+support direct lighting. `Renderer` sets these properties from `RenderEnvironment` on effects
+implementing the interface:
 
 | Member | Description |
 | --- | --- |

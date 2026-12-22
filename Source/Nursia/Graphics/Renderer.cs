@@ -14,6 +14,7 @@ public sealed class Renderer : IDisposable
 	private bool _disposed;
 
 	private Camera? _camera;
+	private RenderEnvironment? _environment;
 
 	/// <summary>
 	/// Gets the statistics for the current or last frame.
@@ -21,24 +22,26 @@ public sealed class Renderer : IDisposable
 	public RenderStatistics Statistics { get; } = new();
 
 	/// <summary>
-	/// Gets whether a frame has been started with <see cref="Begin(Camera)"/>
+	/// Gets whether a frame has been started with <see cref="Begin(Camera, RenderEnvironment)"/>
 	/// and not yet finished with <see cref="End"/>.
 	/// </summary>
 	public bool IsFrameOpen => _frameOpen;
 
 	/// <summary>
-	/// Starts a frame using the view and projection matrices of the specified camera.
+	/// Starts a frame using the specified camera and render environment.
 	/// </summary>
 	/// <param name="camera">The camera whose view and projection matrices are used.</param>
+	/// <param name="environment">The environment settings applied to effects during drawing.</param>
 	/// <exception cref="ArgumentNullException">
-	/// <paramref name="camera"/> is <see langword="null"/>.
+	/// <paramref name="camera"/> or <paramref name="environment"/> is <see langword="null"/>.
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
 	/// A frame is already open.
 	/// </exception>
-	public void Begin(Camera camera)
+	public void Begin(Camera camera, RenderEnvironment environment)
 	{
 		ArgumentNullException.ThrowIfNull(camera);
+		ArgumentNullException.ThrowIfNull(environment);
 		ThrowIfDisposed();
 
 		if (_frameOpen)
@@ -49,6 +52,7 @@ public sealed class Renderer : IDisposable
 		_frameOpen = true;
 		Statistics.Reset();
 		_camera = camera;
+		_environment = environment;
 	}
 
 	/// <summary>
@@ -111,21 +115,26 @@ public sealed class Renderer : IDisposable
 
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
+		Camera camera = _camera!;
+		RenderEnvironment environment = _environment!;
 
 		if (effect is IEffectTransforms transforms)
 		{
 			transforms.World = world;
-
-			if (_camera is not null)
-			{
-				transforms.View = _camera.View;
-				transforms.Projection = _camera.Projection;
-			}
+			transforms.View = camera.View;
+			transforms.Projection = camera.Projection;
 		}
 
-		if (effect is IEffectTransforms2 transforms2 && _camera is not null)
+		if (effect is IEffectTransforms2 transforms2)
 		{
-			transforms2.CameraPosition = _camera.Position;
+			transforms2.CameraPosition = camera.Position;
+		}
+
+		if (effect is IEffectDirectLight directLight)
+		{
+			directLight.LightDirection = environment.LightDirection;
+			directLight.LightColor = environment.LightColor;
+			directLight.AmbientLightColor = environment.AmbientLightColor;
 		}
 
 		device.SetVertexBuffer(part.VertexBuffer);

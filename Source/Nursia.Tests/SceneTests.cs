@@ -1,4 +1,3 @@
-using Microsoft.Xna.Framework;
 using Nursia.SceneGraph;
 using Xunit;
 
@@ -20,22 +19,6 @@ public sealed class SceneTests
 		var scene = new Scene();
 
 		Assert.Throws<ArgumentNullException>(() => scene.Root = null!);
-	}
-
-	[Fact]
-	public void Scene_SunLightDirection_IsNormalized()
-	{
-		var scene = new Scene { SunLightDirection = new Vector3(0f, -2f, 0f) };
-
-		Assert.Equal(new Vector3(0f, -1f, 0f), scene.SunLightDirection);
-	}
-
-	[Fact]
-	public void Scene_SunLightDirectionWithZero_Throws()
-	{
-		var scene = new Scene();
-
-		Assert.Throws<ArgumentException>(() => scene.SunLightDirection = Vector3.Zero);
 	}
 
 	[Fact]

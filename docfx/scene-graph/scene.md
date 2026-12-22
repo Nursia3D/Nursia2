@@ -1,23 +1,20 @@
 # Scene
 
-`Nursia.SceneGraph.Scene` is the root container for a scene graph and lighting settings.
+`Nursia.SceneGraph.Scene` is the root container for a scene graph.
 
 ## Properties
 
 | Property | Description |
 | --- | --- |
 | `Root` | Root `SceneNode` of the scene graph |
-| `SunLightDirection` | Direction the sun light travels; normalized automatically |
-| `SunLightColor` | Color of the sun light |
-| `AmbientLightColor` | Ambient light color |
 
 ## Rendering
 
-`Scene.Render(Renderer)` applies the scene sun light settings to `IEffectDirectLight` effects
-and calls `Root.Render(renderer)`. The renderer frame must already be open:
+`Scene.Render(Renderer)` calls `Root.Render(renderer)`. The renderer frame must already be
+open:
 
 ```csharp
-renderer.Begin(camera);
+renderer.Begin(camera, environment);
 try
 {
 	renderer.Clear(Color.Black);

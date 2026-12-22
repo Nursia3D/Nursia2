@@ -9,19 +9,34 @@ the renderer has no default effect.
 Create the renderer with `new Renderer()`. Rendering uses `Nrs.GraphicsDevice`, so `Nrs.Game`
 must be set before clearing or drawing.
 
+## RenderEnvironment
+
+`Nursia.Graphics.RenderEnvironment` holds environment settings applied by the renderer. For now
+it contains direct light properties, with defaults matching `RenderEnvironment.Default`:
+
+| Property | Description |
+| --- | --- |
+| `Vector3 LightDirection` | Direction the direct light travels; normalized automatically |
+| `Vector3 LightColor` | Color of the direct light |
+| `Vector3 AmbientLightColor` | Ambient light color |
+
+`RenderEnvironment.Default` provides a shared default environment.
+
 ## Frame lifecycle
 
-1. `Begin(Camera)` sets the frame camera, resets `Statistics` and starts a frame.
+1. `Begin(Camera, RenderEnvironment)` sets the frame camera and environment, resets
+   `Statistics` and starts a frame.
 2. `Clear(color)` clears the color and depth buffers.
 3. `Draw(part, world, effect)` draws a mesh part with the given effect. The renderer sets
-   `World`, `View`, and `Projection` on effects implementing `IEffectTransforms`, and
-   `CameraPosition` on effects implementing `IEffectTransforms2`.
+   `World`, `View`, and `Projection` on effects implementing `IEffectTransforms`,
+   `CameraPosition` on effects implementing `IEffectTransforms2`, and direct light properties
+   from the environment on effects implementing `IEffectDirectLight`.
 4. `End()` finishes the frame.
 
 The frame must be ended even if drawing throws:
 
 ```csharp
-renderer.Begin(camera);
+renderer.Begin(camera, environment);
 try
 {
 	renderer.Clear(new Color(24, 28, 36));
@@ -35,9 +50,9 @@ finally
 
 ## Lighting
 
-Lighting and material parameters belong to the effect attached to the mesh node; the renderer
-does not modify effect lighting. `Scene.Render` applies sun light settings to effects that
-implement `IEffectDirectLight`.
+Lighting and material parameters belong to the effect attached to the mesh node. `Renderer`
+applies the direct light values from `RenderEnvironment` to effects that implement
+`IEffectDirectLight`.
 
 ## Statistics
 
