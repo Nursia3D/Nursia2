@@ -23,6 +23,7 @@ Samples/                one sample per subfolder
 Licenses/               third-party software and asset licenses (*.md)
 Source/
   Nursia/               engine source + Nursia.MonoGame.csproj
+    Graphics/           low-level rendering (namespace Nursia.Graphics)
   Nursia.Tests/         xUnit tests
   Nursia.MonoGame.sln   solution
 README.md
@@ -47,6 +48,7 @@ AGENTS.md
 
 - Follow C# 12 and .NET 8 idioms; match existing patterns and naming conventions.
 - Keep the engine rendering-only.
+- Low-level rendering code belongs in `Source/Nursia/Graphics/` (namespace `Nursia.Graphics`).
 - Add xUnit tests in `Source/Nursia.Tests/` for testable engine logic.
 - Do not leave the build or tests broken.
 
