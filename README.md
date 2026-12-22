@@ -2,7 +2,7 @@
 
 Lightweight 3D rendering engine for MonoGame. Rendering only.
 
-![Primitives sample](docfx/images/samples-primitives.png)
+![Character sample](docfx/images/samples-character.png)
 
 ![Terrain sample](docfx/images/samples-terrain.png)
 
