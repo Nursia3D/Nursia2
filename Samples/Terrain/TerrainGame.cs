@@ -1,6 +1,9 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Myra;
+using Myra.Graphics2D.UI;
+using Myra.Graphics2D.UI.Styles;
 using Nursia;
 using Nursia.Graphics;
 using Nursia.SceneGraph;
@@ -39,7 +42,10 @@ internal sealed class TerrainGame : Game
 	private Renderer? _renderer;
 	private Scene? _scene;
 	private TerrainNode? _terrain;
+	private Desktop? _desktop;
+	private DebugOverlay? _debugOverlay;
 	private MouseState _previousMouse;
+	private float _fps;
 	private int _drawFrame;
 
 	public TerrainGame(string? screenshotPath, int screenshotFrame)
@@ -152,6 +158,11 @@ internal sealed class TerrainGame : Game
 
 		_scene.Root.AddChild(_terrain);
 
+		MyraEnvironment.Game = this;
+		Stylesheet.Current = DefaultAssets.DefaultStylesheet;
+		_debugOverlay = new DebugOverlay();
+		_desktop = new Desktop { Root = _debugOverlay };
+
 		_previousMouse = Mouse.GetState();
 		_camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
 	}
@@ -166,6 +177,14 @@ internal sealed class TerrainGame : Game
 		}
 
 		float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+		if (elapsed > 0f)
+		{
+			float instantaneousFps = 1f / elapsed;
+			_fps = _fps <= 0f
+				? instantaneousFps
+				: _fps + (instantaneousFps - _fps) * 0.1f;
+		}
+
 		UpdateCameraMovement(keyboard, elapsed);
 		UpdateMouseCamera();
 
@@ -192,6 +211,13 @@ internal sealed class TerrainGame : Game
 
 		base.Draw(gameTime);
 
+		_debugOverlay?.Update(
+			_camera,
+			_renderer?.Statistics,
+			_fps,
+			gameTime.TotalGameTime.TotalMilliseconds);
+		_desktop?.Render();
+
 		if (_screenshotPath is not null && ++_drawFrame >= _screenshotFrame)
 		{
 			ScreenshotWriter.Save(GraphicsDevice, _screenshotPath);
@@ -214,6 +240,8 @@ internal sealed class TerrainGame : Game
 		_renderer?.Dispose();
 		_renderer = null;
 		_scene = null;
+		_desktop = null;
+		_debugOverlay = null;
 
 		base.UnloadContent();
 	}

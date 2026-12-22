@@ -61,6 +61,13 @@ AGENTS.md
 - Add xUnit tests in `Source/Nursia.Tests/` for testable engine logic.
 - Do not leave the build or tests broken.
 
+### Samples
+
+- Myra UI is defined in `.xmmp` files and exported to C# with `myra-export <file.xmmp>`.
+- The generated `*.Generated.cs` designer file is always regenerated; put manual code in the
+  matching `*.cs` partial file, which `myra-export` does not overwrite if it already exists.
+- Myra exported fields must be private (`FieldsVisibility="Private"` in the `.xmmp`).
+
 ### Effects
 
 - Effect source code lives in `Source/Nursia/EffectsSource/*.fx`.
