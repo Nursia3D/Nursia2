@@ -1,1 +1,1 @@
-https://opengameart.org/content/bastard-sword
+Generated procedurally for Nursia with Blender 5.1.

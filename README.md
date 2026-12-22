@@ -31,8 +31,8 @@ See [docfx/](docfx/).
 | --- | ---: | ---: |
 | Nursia.MonoGame | 154.2 KB | 6426 |
 | Nursia.Tests | 58.2 KB | 1914 |
-| Samples | 102.1 KB | 3786 |
-| **Total** | **314.5 KB** | **12126** |
+| Samples | 98.5 KB | 3802 |
+| **Total** | **310.9 KB** | **12142** |
 
 ## License
 

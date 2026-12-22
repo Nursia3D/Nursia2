@@ -73,13 +73,16 @@ the camera responds immediately.
 
 | File | Purpose |
 | --- | --- |
-| `CharacterGame.cs` | Input, clip switching, jumping, weapon state, camera, scene graph, Myra UI, and frame loop |
+| `CharacterGame.cs` | Game lifecycle, input dispatch, scene setup, camera hookup, Myra UI, and drawing |
+| `CharacterController.cs` | Movement, jumping, weapon state, sword attachment, and root-bone transform |
+| `CharacterAnimator.cs` | Animation controller, clip playback, and layered weapon action blends |
+| `CharacterCamera.cs` | Third-person chase camera orbit, mouse pitch, and jump-height follow |
 | `CommandLineOptions.cs` | CLI parsing for capture, camera, debug, and graphics options |
 | `UI/ControlsPanel.xmmp` | Myra controls overlay |
 | `UI/StatsPanel.xmmp` | Myra stats overlay |
 | `UI/TreePanel.xmmp`, `UI/TreePanel.cs` | Animation-tree overlay; rows are built in code |
 | `Assets/mixamo.gltf`, `Assets/mixamo.bin` | Character model and animation clips |
-| `Assets/sword.gltf`, `Assets/sword.bin`, `Assets/sword2_final_cm.jpg` | Sword and its base-color texture |
+| `Assets/sword.gltf`, `Assets/sword.bin` | Procedurally generated sword model with blade, guard, and grip materials |
 
 ## Screenshot mode
 
@@ -92,6 +95,6 @@ dotnet run --project Samples/Character/Character.MonoGame.csproj -- --screenshot
 
 ## Model sources
 
-The character model is from [Mixamo](https://www.mixamo.com/). The sword is
-[Bastard Sword](https://opengameart.org/content/bastard-sword) from OpenGameArt. See
+The character model is from [Mixamo](https://www.mixamo.com/). The sword model is generated
+procedurally for this sample with Blender. See
 `Samples/Character/Assets/mixamoSource.md` and `Samples/Character/Assets/swordSource.md`.

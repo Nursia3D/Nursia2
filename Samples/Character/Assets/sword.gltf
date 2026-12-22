@@ -15,13 +15,51 @@
 	"nodes":[
 		{
 			"mesh":0,
-			"name":"sword",
-			"rotation":[
-				0.7071068286895752,
-				0,
-				0,
-				0.7071068286895752
-			]
+			"name":"sword"
+		}
+	],
+	"materials":[
+		{
+			"doubleSided":true,
+			"name":"SwordBlade",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.6200000047683716,
+					0.6600000262260437,
+					0.699999988079071,
+					1
+				],
+				"metallicFactor":0.8500000238418579,
+				"roughnessFactor":0.3199999928474426
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"SwordGuard",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.47999998927116394,
+					0.3100000023841858,
+					0.10000000149011612,
+					1
+				],
+				"metallicFactor":0.800000011920929,
+				"roughnessFactor":0.4000000059604645
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"SwordGrip",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.14000000059604645,
+					0.07000000029802322,
+					0.03999999910593033,
+					1
+				],
+				"metallicFactor":0,
+				"roughnessFactor":0.8500000238418579
+			}
 		}
 	],
 	"meshes":[
@@ -36,95 +74,209 @@
 					},
 					"indices":3,
 					"material":0
+				},
+				{
+					"attributes":{
+						"POSITION":4,
+						"NORMAL":5,
+						"TEXCOORD_0":6
+					},
+					"indices":7,
+					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":8,
+						"NORMAL":9,
+						"TEXCOORD_0":10
+					},
+					"indices":11,
+					"material":2
 				}
 			]
-		}
-	],
-	"materials":[
-		{
-			"name":"sword_material",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":0
-				}
-			}
-		}
-	],
-	"textures":[
-		{
-			"source":0
-		}
-	],
-	"images":[
-		{
-			"uri":"sword2_final_cm.jpg"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":806,
+			"count":76,
 			"max":[
-				0.5695000290870667,
-				0.5042999982833862,
-				4.425000190734863
+				0.36000001430511475,
+				3.299999952316284,
+				0.05999999865889549
 			],
 			"min":[
-				-1.6770999431610107,
-				-0.06669999659061432,
-				-3.289299964904785
+				-0.36000001430511475,
+				-2.4000000953674316,
+				-0.05999999865889549
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":806,
+			"count":76,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":806,
+			"count":76,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":1482,
+			"count":108,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":4,
+			"componentType":5126,
+			"count":576,
+			"max":[
+				1.0700000524520874,
+				-2.3499999046325684,
+				0.2499999701976776
+			],
+			"min":[
+				-1.0700000524520874,
+				-4.400000095367432,
+				-0.25
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":5,
+			"componentType":5126,
+			"count":576,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":576,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":7,
+			"componentType":5123,
+			"count":804,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":8,
+			"componentType":5126,
+			"count":48,
+			"max":[
+				0.11500000208616257,
+				-2.6000001430511475,
+				0.11500000208616257
+			],
+			"min":[
+				-0.11500000208616257,
+				-3.950000047683716,
+				-0.11500000208616257
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":9,
+			"componentType":5126,
+			"count":48,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":10,
+			"componentType":5126,
+			"count":48,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":11,
+			"componentType":5123,
+			"count":84,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":9672,
+			"byteLength":912,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":9672,
-			"byteOffset":9672,
+			"byteLength":912,
+			"byteOffset":912,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":6448,
-			"byteOffset":19344,
+			"byteLength":608,
+			"byteOffset":1824,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2964,
-			"byteOffset":25792,
+			"byteLength":216,
+			"byteOffset":2432,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":6912,
+			"byteOffset":2648,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6912,
+			"byteOffset":9560,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4608,
+			"byteOffset":16472,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1608,
+			"byteOffset":21080,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":576,
+			"byteOffset":22688,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":576,
+			"byteOffset":23264,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":384,
+			"byteOffset":23840,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":168,
+			"byteOffset":24224,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":28756,
+			"byteLength":24392,
 			"uri":"sword.bin"
 		}
 	]
