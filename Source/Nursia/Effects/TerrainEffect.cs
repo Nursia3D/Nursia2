@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders lit, fogged terrain with blended texture layers.
 /// </summary>
-public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLight, IEffectFog
+public sealed class TerrainEffect : BaseEffect, IEffectTransforms, IEffectDirectLight, IEffectFog
 {
 	[Flags]
 	private enum DirtyFlags

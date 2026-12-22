@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders meshes without lighting.
 /// </summary>
-public sealed class UnlitEffect : Effect, IEffectTransforms, IEffectFog
+public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog
 {
 	[Flags]
 	private enum DirtyFlags

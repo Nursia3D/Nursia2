@@ -51,6 +51,11 @@ public sealed class Renderer : IDisposable
 			throw new InvalidOperationException("A renderer frame is already open.");
 		}
 
+		GraphicsDevice device = Nrs.GraphicsDevice;
+		device.BlendState = BlendState.Opaque;
+		device.DepthStencilState = DepthStencilState.Default;
+		device.RasterizerState = RasterizerState.CullCounterClockwise;
+
 		_frameOpen = true;
 		Statistics.Reset();
 		_camera = camera;
@@ -117,6 +122,30 @@ public sealed class Renderer : IDisposable
 
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
+
+		BaseEffect? baseEffect = effect as BaseEffect;
+		BlendState? oldBlendState = null;
+		DepthStencilState? oldDepthStencilState = null;
+		RasterizerState? oldRasterizerState = null;
+
+		if (baseEffect?.BlendState != null)
+		{
+			oldBlendState = device.BlendState;
+			device.BlendState = baseEffect.BlendState;
+		}
+
+		if (baseEffect?.DepthStencilState != null)
+		{
+			oldDepthStencilState = device.DepthStencilState;
+			device.DepthStencilState = baseEffect.DepthStencilState;
+		}
+
+		if (baseEffect?.RasterizerState != null)
+		{
+			oldRasterizerState = device.RasterizerState;
+			device.RasterizerState = baseEffect.RasterizerState;
+		}
+
 		Camera camera = _camera!;
 		RenderEnvironment environment = _environment!;
 
@@ -170,6 +199,21 @@ public sealed class Renderer : IDisposable
 			{
 				Statistics.Triangles += part.PrimitiveCount;
 			}
+		}
+
+		if (baseEffect?.BlendState != null)
+		{
+			device.BlendState = oldBlendState!;
+		}
+
+		if (baseEffect?.DepthStencilState != null)
+		{
+			device.DepthStencilState = oldDepthStencilState!;
+		}
+
+		if (baseEffect?.RasterizerState != null)
+		{
+			device.RasterizerState = oldRasterizerState!;
 		}
 	}
 

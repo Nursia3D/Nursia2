@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders with Blinn-Phong lighting.
 /// </summary>
-public sealed class BlinnPhongEffect : Effect, IEffectTransforms2, IEffectDirectLight, IEffectFog
+public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDirectLight, IEffectFog
 {
 	[Flags]
 	private enum DirtyFlags

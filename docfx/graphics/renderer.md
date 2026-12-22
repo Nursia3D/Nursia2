@@ -30,13 +30,16 @@ it contains direct light and fog properties, with defaults matching
 ## Frame lifecycle
 
 1. `Begin(Camera, RenderEnvironment)` sets the frame camera and environment, resets
-   `Statistics` and starts a frame.
+   `Statistics`, restores the default opaque blend state, default depth-stencil state, and
+   `RasterizerState.CullCounterClockwise`, and starts a frame.
 2. `Clear(color)` clears the color and depth buffers.
 3. `Draw(part, world, effect)` draws a mesh part with the given effect. The renderer sets
    `World`, `View`, and `Projection` on effects implementing `IEffectTransforms`,
    `CameraPosition` on effects implementing `IEffectTransforms2`, direct light properties from
    the environment on effects implementing `IEffectDirectLight`, and fog properties from the
-   environment on effects implementing `IEffectFog`.
+   environment on effects implementing `IEffectFog`. Optional `BlendState`, `DepthStencilState`,
+   and `RasterizerState` values from a `BaseEffect` override the frame's default states for the
+   draw and are restored afterward.
 4. `End()` finishes the frame.
 
 The frame must be ended even if drawing throws:

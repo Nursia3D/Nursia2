@@ -9,6 +9,23 @@ namespace Nursia.Tests;
 public sealed class EffectsTests
 {
 	[Fact]
+	public void Effects_DeriveFromBaseEffect()
+	{
+		Assert.True(typeof(BaseEffect).IsSubclassOf(typeof(Effect)));
+		Assert.Equal(typeof(BaseEffect), typeof(BlinnPhongEffect).BaseType);
+		Assert.Equal(typeof(BaseEffect), typeof(UnlitEffect).BaseType);
+		Assert.Equal(typeof(BaseEffect), typeof(TerrainEffect).BaseType);
+	}
+
+	[Fact]
+	public void BaseEffect_HasOptionalStates()
+	{
+		Assert.Equal(typeof(BlendState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.BlendState))!.PropertyType);
+		Assert.Equal(typeof(DepthStencilState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.DepthStencilState))!.PropertyType);
+		Assert.Equal(typeof(RasterizerState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RasterizerState))!.PropertyType);
+	}
+
+	[Fact]
 	public void Effects_DeriveFromEffect()
 	{
 		Assert.True(typeof(BlinnPhongEffect).IsSubclassOf(typeof(Effect)));

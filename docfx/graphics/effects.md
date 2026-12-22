@@ -1,7 +1,21 @@
 # Effects
 
-Effects derive directly from `Microsoft.Xna.Framework.Graphics.Effect`. Optional engine
-interfaces let the renderer configure effects without requiring a common base class.
+Effects derive from `Nursia.Effects.BaseEffect`, which derives from
+`Microsoft.Xna.Framework.Graphics.Effect` and exposes optional graphics state overrides. Optional
+engine interfaces let the renderer configure effects without requiring specific properties on
+each implementation.
+
+## BaseEffect
+
+`Nursia.Effects.BaseEffect` is the abstract base class for Nursia effects. It adds nullable
+graphics state properties; `Renderer` applies a state for the draw when non-null and restores
+the previous state afterward:
+
+| Property | Description |
+| --- | --- |
+| `BlendState? BlendState` | Optional blend state |
+| `DepthStencilState? DepthStencilState` | Optional depth-stencil state |
+| `RasterizerState? RasterizerState` | Optional rasterizer state |
 
 ## IEffectTransforms
 
