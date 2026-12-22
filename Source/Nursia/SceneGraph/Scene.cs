@@ -107,7 +107,7 @@ public class Scene
 
 	private void ApplyLighting(SceneNode node)
 	{
-		if (node is MeshNodeBase { Effect: BlinnPhongEffect effect })
+		if (node is MeshNodeBase { Effect: IEffectDirectLight effect })
 		{
 			effect.AmbientLightColor = AmbientLightColor;
 			effect.LightDirection = SunLightDirection;

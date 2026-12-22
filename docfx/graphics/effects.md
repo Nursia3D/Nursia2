@@ -1,37 +1,50 @@
 # Effects
 
-Effects derive from `Microsoft.Xna.Framework.Graphics.Effect` through
-`Nursia.Effects.BaseEffect`.
+Effects derive directly from `Microsoft.Xna.Framework.Graphics.Effect`. Optional engine
+interfaces let the renderer and scene graph configure effects without requiring a common base
+class.
 
-## BaseEffect
+## IEffectTransforms
 
-`Nursia.Effects.BaseEffect` provides:
+`Nursia.Effects.IEffectTransforms` exposes transform matrices that `Renderer` sets before
+drawing, if the effect implements the interface:
 
 | Member | Description |
 | --- | --- |
-| `Camera Camera` | Camera used to render with the effect |
 | `Matrix World` | World transform applied to geometry |
-| `BlendState? BlendState` | Optional blend state |
-| `DepthStencilState? DepthStencilState` | Optional depth-stencil state |
-| `RasterizerState? RasterizerState` | Optional rasterizer state |
-| `SamplerState? SamplerState` | Optional sampler state |
+| `Matrix View` | View matrix |
+| `Matrix Projection` | Projection matrix |
 
-When an optional state is `null`, the renderer leaves the device state unchanged. When it is
-not `null`, the renderer applies it for the draw and restores the previous state afterward.
+## IEffectTransforms2
 
-`BaseEffect` tracks the `Camera.Version` that was last applied. Changing `Camera` or `World`, or
-changing any camera property that increments `Camera.Version`, marks the transform parameters
-dirty. On the next pass, the abstract `ApplyTransformParameters()` method runs to set the
-transform parameters again (world, world-view-projection, and so on).
+`Nursia.Effects.IEffectTransforms2` extends `IEffectTransforms` with additional transform
+properties:
 
-`Camera.Version` is incremented whenever a camera property invalidates the camera: position,
-yaw, pitch, roll, aspect ratio, field of view, near plane, and far plane.
+| Member | Description |
+| --- | --- |
+| `Vector3 CameraPosition` | World-space position of the camera |
+
+Implementing effects track dirty state with their own flags enum and update shader parameters
+lazily in `OnApply`, following the pattern used by MonoGame stock effects such as
+`BasicEffect`.
+
+## IEffectDirectLight
+
+`Nursia.Effects.IEffectDirectLight` exposes directional light properties for effects that
+support direct lighting. `Scene.Render` sets these properties on node effects implementing the
+interface:
+
+| Member | Description |
+| --- | --- |
+| `Vector3 AmbientLightColor` | Ambient light color |
+| `Vector3 LightDirection` | Direction the directional light travels; normalized automatically |
+| `Vector3 LightColor` | Diffuse color of the directional light |
 
 ## BlinnPhongEffect
 
-`Nursia.Effects.BlinnPhongEffect` is a Blinn-Phong effect for meshes. It exposes
-properties for its effect parameters and tracks its own dirty flag, so parameter values are
-pushed to the shader only when changed:
+`Nursia.Effects.BlinnPhongEffect` implements `IEffectTransforms2` and `IEffectDirectLight`.
+It is a Blinn-Phong effect for meshes and tracks dirty flags so parameter values are pushed to
+the shader only when changed:
 
 | Property | Description |
 | --- | --- |
@@ -46,7 +59,8 @@ The effect always computes directional Blinn-Phong lighting.
 
 ## UnlitEffect
 
-`Nursia.Effects.UnlitEffect` renders meshes without lighting.
+`Nursia.Effects.UnlitEffect` implements `IEffectTransforms` and renders meshes without
+lighting.
 
 | Property | Description |
 | --- | --- |

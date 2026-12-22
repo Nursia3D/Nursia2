@@ -10,7 +10,7 @@
 | Member | Description |
 | --- | --- |
 | `Mesh` | Mesh part drawn for the node |
-| `Effect` | `BaseEffect?` used to draw the node; must be set before rendering |
+| `Effect` | `Effect?` used to draw the node; must be set before rendering |
 | `Flags` | Initialized to `SceneNodeFlags.Renderable` |
 
 `Render(Renderer)` draws `Mesh` with `GlobalTransform` using `Effect`, then renders its

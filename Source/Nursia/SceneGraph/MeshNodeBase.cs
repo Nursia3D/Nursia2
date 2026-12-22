@@ -1,5 +1,5 @@
 using DigitalRiseModel;
-using Nursia.Effects;
+using Microsoft.Xna.Framework.Graphics;
 using Nursia.Graphics;
 
 namespace Nursia.SceneGraph;
@@ -25,7 +25,7 @@ public abstract class MeshNodeBase : SceneNode
 	/// <summary>
 	/// Gets or sets the effect used to render this node. It must be set before rendering.
 	/// </summary>
-	public BaseEffect? Effect { get; set; }
+	public Effect? Effect { get; set; }
 
 	/// <inheritdoc/>
 	public override void Render(Renderer renderer)

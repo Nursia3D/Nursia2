@@ -6,8 +6,20 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders with Blinn-Phong lighting.
 /// </summary>
-public sealed class BlinnPhongEffect : BaseEffect
+public sealed class BlinnPhongEffect : Effect, IEffectTransforms2, IEffectDirectLight
 {
+	[Flags]
+	private enum DirtyFlags
+	{
+		None = 0,
+		World = 1 << 0,
+		WorldViewProjection = 1 << 1,
+		CameraPosition = 1 << 2,
+		MaterialColor = 1 << 3,
+		Lighting = 1 << 4,
+		All = World | WorldViewProjection | CameraPosition | MaterialColor | Lighting
+	}
+
 	private readonly EffectParameter _worldParam;
 	private readonly EffectParameter _worldViewProjectionParam;
 	private readonly EffectParameter _cameraPositionParam;
@@ -18,13 +30,17 @@ public sealed class BlinnPhongEffect : BaseEffect
 	private readonly EffectParameter _lightColorParam;
 	private readonly EffectParameter _ambientLightColorParam;
 
-	private bool _isDirty = true;
+	private Matrix _world = Matrix.Identity;
+	private Matrix _view = Matrix.Identity;
+	private Matrix _projection = Matrix.Identity;
+	private Vector3 _cameraPosition;
 	private Vector3 _lightDirection = Vector3.Normalize(new Vector3(-0.5f, -1f, -0.4f));
 	private Vector3 _lightColor = Vector3.One;
 	private Vector3 _ambientLightColor = new(0.35f);
 	private Vector4 _diffuseColor = Vector4.One;
 	private Vector4 _specularColor = new(0.04f, 0.04f, 0.04f, 1f);
 	private float _specularPower = 32f;
+	private DirtyFlags dirtyFlags = DirtyFlags.All;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BlinnPhongEffect"/> class.
@@ -46,6 +62,50 @@ public sealed class BlinnPhongEffect : BaseEffect
 		_ambientLightColorParam = GetParameter("AmbientLightColor");
 	}
 
+	/// <inheritdoc/>
+	public Matrix World
+	{
+		get => _world;
+		set
+		{
+			_world = value;
+			dirtyFlags |= DirtyFlags.World | DirtyFlags.WorldViewProjection;
+		}
+	}
+
+	/// <inheritdoc/>
+	public Matrix View
+	{
+		get => _view;
+		set
+		{
+			_view = value;
+			dirtyFlags |= DirtyFlags.WorldViewProjection;
+		}
+	}
+
+	/// <inheritdoc/>
+	public Matrix Projection
+	{
+		get => _projection;
+		set
+		{
+			_projection = value;
+			dirtyFlags |= DirtyFlags.WorldViewProjection;
+		}
+	}
+
+	/// <inheritdoc/>
+	public Vector3 CameraPosition
+	{
+		get => _cameraPosition;
+		set
+		{
+			_cameraPosition = value;
+			dirtyFlags |= DirtyFlags.CameraPosition;
+		}
+	}
+
 	/// <summary>
 	/// Gets or sets the diffuse color of the rendered geometry.
 	/// </summary>
@@ -54,13 +114,8 @@ public sealed class BlinnPhongEffect : BaseEffect
 		get => _diffuseColor;
 		set
 		{
-			if (_diffuseColor == value)
-			{
-				return;
-			}
-
 			_diffuseColor = value;
-			_isDirty = true;
+			dirtyFlags |= DirtyFlags.MaterialColor;
 		}
 	}
 
@@ -72,13 +127,8 @@ public sealed class BlinnPhongEffect : BaseEffect
 		get => _specularColor;
 		set
 		{
-			if (_specularColor == value)
-			{
-				return;
-			}
-
 			_specularColor = value;
-			_isDirty = true;
+			dirtyFlags |= DirtyFlags.MaterialColor;
 		}
 	}
 
@@ -90,19 +140,12 @@ public sealed class BlinnPhongEffect : BaseEffect
 		get => _specularPower;
 		set
 		{
-			if (_specularPower == value)
-			{
-				return;
-			}
-
 			_specularPower = value;
-			_isDirty = true;
+			dirtyFlags |= DirtyFlags.MaterialColor;
 		}
 	}
 
-	/// <summary>
-	/// Gets or sets the direction the directional light travels.
-	/// </summary>
+	/// <inheritdoc/>
 	/// <exception cref="ArgumentException">
 	/// The assigned value is <see cref="Vector3.Zero"/>.
 	/// </exception>
@@ -116,50 +159,30 @@ public sealed class BlinnPhongEffect : BaseEffect
 				throw new ArgumentException("Light direction cannot be zero.", nameof(value));
 			}
 
-			Vector3 direction = Vector3.Normalize(value);
-			if (_lightDirection == direction)
-			{
-				return;
-			}
-
-			_lightDirection = direction;
-			_isDirty = true;
+			_lightDirection = Vector3.Normalize(value);
+			dirtyFlags |= DirtyFlags.Lighting;
 		}
 	}
 
-	/// <summary>
-	/// Gets or sets the diffuse color of the directional light.
-	/// </summary>
+	/// <inheritdoc/>
 	public Vector3 LightColor
 	{
 		get => _lightColor;
 		set
 		{
-			if (_lightColor == value)
-			{
-				return;
-			}
-
 			_lightColor = value;
-			_isDirty = true;
+			dirtyFlags |= DirtyFlags.Lighting;
 		}
 	}
 
-	/// <summary>
-	/// Gets or sets the color of ambient lighting.
-	/// </summary>
+	/// <inheritdoc/>
 	public Vector3 AmbientLightColor
 	{
 		get => _ambientLightColor;
 		set
 		{
-			if (_ambientLightColor == value)
-			{
-				return;
-			}
-
 			_ambientLightColor = value;
-			_isDirty = true;
+			dirtyFlags |= DirtyFlags.Lighting;
 		}
 	}
 
@@ -168,27 +191,45 @@ public sealed class BlinnPhongEffect : BaseEffect
 	{
 		base.OnApply();
 
-		if (!_isDirty)
+		if ((dirtyFlags & DirtyFlags.World) != 0)
 		{
-			return;
+			_worldParam.SetValue(_world);
+			dirtyFlags &= ~DirtyFlags.World;
 		}
 
-		_isDirty = false;
+		if ((dirtyFlags & DirtyFlags.WorldViewProjection) != 0)
+		{
+			_worldViewProjectionParam.SetValue(_world * _view * _projection);
+			dirtyFlags &= ~DirtyFlags.WorldViewProjection;
+		}
 
-		_diffuseColorParam.SetValue(_diffuseColor);
-		_specularColorParam.SetValue(_specularColor);
-		_specularPowerParam.SetValue(_specularPower);
-		_lightDirectionParam.SetValue(_lightDirection);
-		_lightColorParam.SetValue(_lightColor);
-		_ambientLightColorParam.SetValue(_ambientLightColor);
+		if ((dirtyFlags & DirtyFlags.CameraPosition) != 0)
+		{
+			_cameraPositionParam.SetValue(_cameraPosition);
+			dirtyFlags &= ~DirtyFlags.CameraPosition;
+		}
+
+		if ((dirtyFlags & DirtyFlags.MaterialColor) != 0)
+		{
+			_diffuseColorParam.SetValue(_diffuseColor);
+			_specularColorParam.SetValue(_specularColor);
+			_specularPowerParam.SetValue(_specularPower);
+			dirtyFlags &= ~DirtyFlags.MaterialColor;
+		}
+
+		if ((dirtyFlags & DirtyFlags.Lighting) != 0)
+		{
+			_lightDirectionParam.SetValue(_lightDirection);
+			_lightColorParam.SetValue(_lightColor);
+			_ambientLightColorParam.SetValue(_ambientLightColor);
+			dirtyFlags &= ~DirtyFlags.Lighting;
+		}
 	}
 
-	/// <inheritdoc/>
-	protected override void ApplyTransformParameters()
+	private EffectParameter GetParameter(string name)
 	{
-		_worldParam.SetValue(World);
-		_worldViewProjectionParam.SetValue(World * Camera.View * Camera.Projection);
-		_cameraPositionParam.SetValue(Camera.Position);
+		return Parameters[name]
+			?? throw new InvalidOperationException($"Effect parameter '{name}' was not found.");
 	}
 
 	private static Effect LoadEffect()

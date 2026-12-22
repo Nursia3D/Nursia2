@@ -1,8 +1,6 @@
-using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
-using Nursia.Graphics;
 using Nursia.SceneGraph;
 using Xunit;
 
@@ -11,44 +9,50 @@ namespace Nursia.Tests;
 public sealed class EffectsTests
 {
 	[Fact]
-	public void BlinnPhongEffect_DerivesFromBaseEffect()
+	public void Effects_DeriveFromEffect()
 	{
-		Assert.True(typeof(BaseEffect).IsSubclassOf(typeof(Effect)));
-		Assert.True(typeof(BlinnPhongEffect).IsSubclassOf(typeof(BaseEffect)));
-		Assert.True(typeof(UnlitEffect).IsSubclassOf(typeof(BaseEffect)));
+		Assert.True(typeof(BlinnPhongEffect).IsSubclassOf(typeof(Effect)));
+		Assert.True(typeof(UnlitEffect).IsSubclassOf(typeof(Effect)));
 	}
 
 	[Fact]
-	public void BaseEffect_ExposesCameraAndWorldProperties()
+	public void Effects_ImplementInterfaces()
 	{
-		Assert.Equal(typeof(Camera), typeof(BaseEffect).GetProperty(nameof(BaseEffect.Camera))!.PropertyType);
-		Assert.Equal(typeof(Matrix), typeof(BaseEffect).GetProperty(nameof(BaseEffect.World))!.PropertyType);
+		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(BlinnPhongEffect)));
+		Assert.True(typeof(IEffectTransforms2).IsAssignableFrom(typeof(BlinnPhongEffect)));
+		Assert.True(typeof(IEffectDirectLight).IsAssignableFrom(typeof(BlinnPhongEffect)));
+		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(UnlitEffect)));
+		Assert.False(typeof(IEffectTransforms2).IsAssignableFrom(typeof(UnlitEffect)));
+		Assert.False(typeof(IEffectDirectLight).IsAssignableFrom(typeof(UnlitEffect)));
 	}
 
 	[Fact]
-	public void BaseEffect_ExposesOptionalStates()
+	public void IEffectTransforms_HasTransformMatrices()
 	{
-		Assert.Equal(typeof(BlendState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.BlendState))!.PropertyType);
-		Assert.Equal(typeof(DepthStencilState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.DepthStencilState))!.PropertyType);
-		Assert.Equal(typeof(RasterizerState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RasterizerState))!.PropertyType);
-		Assert.Equal(typeof(SamplerState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.SamplerState))!.PropertyType);
+		Assert.Equal(typeof(Matrix), typeof(IEffectTransforms).GetProperty(nameof(IEffectTransforms.World))!.PropertyType);
+		Assert.Equal(typeof(Matrix), typeof(IEffectTransforms).GetProperty(nameof(IEffectTransforms.View))!.PropertyType);
+		Assert.Equal(typeof(Matrix), typeof(IEffectTransforms).GetProperty(nameof(IEffectTransforms.Projection))!.PropertyType);
 	}
 
 	[Fact]
-	public void BaseEffect_DeclaresAbstractApplyTransformParameters()
+	public void IEffectTransforms2_ExtendsIEffectTransformsWithCameraPosition()
 	{
-		MethodInfo? method = typeof(BaseEffect).GetMethod(
-			"ApplyTransformParameters",
-			BindingFlags.Instance | BindingFlags.NonPublic);
+		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(IEffectTransforms2)));
+		Assert.Equal(typeof(Vector3), typeof(IEffectTransforms2).GetProperty(nameof(IEffectTransforms2.CameraPosition))!.PropertyType);
+	}
 
-		Assert.NotNull(method);
-		Assert.True(method!.IsAbstract);
+	[Fact]
+	public void IEffectDirectLight_HasLightProperties()
+	{
+		Assert.Equal(typeof(Vector3), typeof(IEffectDirectLight).GetProperty(nameof(IEffectDirectLight.AmbientLightColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(IEffectDirectLight).GetProperty(nameof(IEffectDirectLight.LightDirection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(IEffectDirectLight).GetProperty(nameof(IEffectDirectLight.LightColor))!.PropertyType);
 	}
 
 	[Fact]
 	public void MeshNodeBase_ExposesEffectProperty()
 	{
-		Assert.Equal(typeof(BaseEffect), typeof(MeshNodeBase).GetProperty(nameof(MeshNodeBase.Effect))!.PropertyType);
+		Assert.Equal(typeof(Effect), typeof(MeshNodeBase).GetProperty(nameof(MeshNodeBase.Effect))!.PropertyType);
 	}
 
 	[Fact]

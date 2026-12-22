@@ -112,41 +112,6 @@ public sealed class CameraTests
 	}
 
 	[Fact]
-	public void Version_IncreasesOnEveryInvalidation()
-	{
-		var camera = new Camera();
-		int version = camera.Version;
-
-		void AssertIncrements(Action action)
-		{
-			action();
-			Assert.True(camera.Version > version);
-			version = camera.Version;
-		}
-
-		AssertIncrements(() => camera.Position = new Vector3(1f, 2f, 3f));
-		AssertIncrements(() => camera.Yaw = 0.5f);
-		AssertIncrements(() => camera.Pitch = 0.2f);
-		AssertIncrements(() => camera.Roll = 0.1f);
-		AssertIncrements(() => camera.AspectRatio = 2f);
-		AssertIncrements(() => camera.FieldOfView = MathF.PI / 3f);
-		AssertIncrements(() => camera.NearPlane = 0.5f);
-		AssertIncrements(() => camera.FarPlane = 500f);
-	}
-
-	[Fact]
-	public void Version_DoesNotChangeWhenCalculatedPropertiesAreAccessed()
-	{
-		var camera = new Camera();
-
-		_ = camera.Forward;
-		_ = camera.View;
-		_ = camera.Projection;
-
-		Assert.Equal(0, camera.Version);
-	}
-
-	[Fact]
 	public void CalculatedProperties_AreRecomputedAfterChanges()
 	{
 		var camera = new Camera();

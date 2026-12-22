@@ -6,13 +6,25 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders meshes without lighting.
 /// </summary>
-public sealed class UnlitEffect : BaseEffect
+public sealed class UnlitEffect : Effect, IEffectTransforms
 {
+	[Flags]
+	private enum DirtyFlags
+	{
+		None = 0,
+		WorldViewProjection = 1 << 0,
+		MaterialColor = 1 << 1,
+		All = WorldViewProjection | MaterialColor
+	}
+
 	private readonly EffectParameter _worldViewProjectionParam;
 	private readonly EffectParameter _diffuseColorParam;
 
-	private bool _isDirty = true;
+	private Matrix _world = Matrix.Identity;
+	private Matrix _view = Matrix.Identity;
+	private Matrix _projection = Matrix.Identity;
 	private Vector4 _diffuseColor = Vector4.One;
+	private DirtyFlags dirtyFlags = DirtyFlags.All;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="UnlitEffect"/> class.
@@ -27,6 +39,39 @@ public sealed class UnlitEffect : BaseEffect
 		_diffuseColorParam = GetParameter("DiffuseColor");
 	}
 
+	/// <inheritdoc/>
+	public Matrix World
+	{
+		get => _world;
+		set
+		{
+			_world = value;
+			dirtyFlags |= DirtyFlags.WorldViewProjection;
+		}
+	}
+
+	/// <inheritdoc/>
+	public Matrix View
+	{
+		get => _view;
+		set
+		{
+			_view = value;
+			dirtyFlags |= DirtyFlags.WorldViewProjection;
+		}
+	}
+
+	/// <inheritdoc/>
+	public Matrix Projection
+	{
+		get => _projection;
+		set
+		{
+			_projection = value;
+			dirtyFlags |= DirtyFlags.WorldViewProjection;
+		}
+	}
+
 	/// <summary>
 	/// Gets or sets the diffuse color of the rendered geometry.
 	/// </summary>
@@ -35,13 +80,8 @@ public sealed class UnlitEffect : BaseEffect
 		get => _diffuseColor;
 		set
 		{
-			if (_diffuseColor == value)
-			{
-				return;
-			}
-
 			_diffuseColor = value;
-			_isDirty = true;
+			dirtyFlags |= DirtyFlags.MaterialColor;
 		}
 	}
 
@@ -50,19 +90,23 @@ public sealed class UnlitEffect : BaseEffect
 	{
 		base.OnApply();
 
-		if (!_isDirty)
+		if ((dirtyFlags & DirtyFlags.WorldViewProjection) != 0)
 		{
-			return;
+			_worldViewProjectionParam.SetValue(_world * _view * _projection);
+			dirtyFlags &= ~DirtyFlags.WorldViewProjection;
 		}
 
-		_isDirty = false;
-		_diffuseColorParam.SetValue(_diffuseColor);
+		if ((dirtyFlags & DirtyFlags.MaterialColor) != 0)
+		{
+			_diffuseColorParam.SetValue(_diffuseColor);
+			dirtyFlags &= ~DirtyFlags.MaterialColor;
+		}
 	}
 
-	/// <inheritdoc/>
-	protected override void ApplyTransformParameters()
+	private EffectParameter GetParameter(string name)
 	{
-		_worldViewProjectionParam.SetValue(World * Camera.View * Camera.Projection);
+		return Parameters[name]
+			?? throw new InvalidOperationException($"Effect parameter '{name}' was not found.");
 	}
 
 	private static Effect LoadEffect()

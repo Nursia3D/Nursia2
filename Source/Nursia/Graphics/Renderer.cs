@@ -73,7 +73,7 @@ public sealed class Renderer : IDisposable
 	/// <exception cref="ArgumentNullException">
 	/// <paramref name="part"/> or <paramref name="effect"/> is <see langword="null"/>.
 	/// </exception>
-	public void Draw(DrModelMeshPart part, Matrix world, BaseEffect effect)
+	public void Draw(DrModelMeshPart part, Matrix world, Effect effect)
 	{
 		ThrowIfDisposed();
 		ArgumentNullException.ThrowIfNull(part);
@@ -102,7 +102,7 @@ public sealed class Renderer : IDisposable
 		_disposed = true;
 	}
 
-	private void DrawPart(DrModelMeshPart part, Matrix world, BaseEffect effect)
+	private void DrawPart(DrModelMeshPart part, Matrix world, Effect effect)
 	{
 		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
 		{
@@ -112,88 +112,44 @@ public sealed class Renderer : IDisposable
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
 
-		if (_camera is not null)
+		if (effect is IEffectTransforms transforms)
 		{
-			effect.Camera = _camera;
-		}
+			transforms.World = world;
 
-		effect.World = world;
-
-		BlendState? oldBlendState = null;
-		if (effect.BlendState is not null)
-		{
-			oldBlendState = device.BlendState;
-			device.BlendState = effect.BlendState;
-		}
-
-		DepthStencilState? oldDepthStencilState = null;
-		if (effect.DepthStencilState is not null)
-		{
-			oldDepthStencilState = device.DepthStencilState;
-			device.DepthStencilState = effect.DepthStencilState;
-		}
-
-		RasterizerState? oldRasterizerState = null;
-		if (effect.RasterizerState is not null)
-		{
-			oldRasterizerState = device.RasterizerState;
-			device.RasterizerState = effect.RasterizerState;
-		}
-
-		SamplerState? oldSamplerState = null;
-		if (effect.SamplerState is not null)
-		{
-			oldSamplerState = device.SamplerStates[0];
-			device.SamplerStates[0] = effect.SamplerState;
-		}
-
-		try
-		{
-			device.SetVertexBuffer(part.VertexBuffer);
-			device.Indices = part.IndexBuffer;
-
-			foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+			if (_camera is not null)
 			{
-				pass.Apply();
-
-				device.DrawIndexedPrimitives(
-					part.PrimitiveType,
-					part.VertexOffset,
-					part.StartIndex,
-					part.PrimitiveCount);
-
-				++Statistics.DrawCalls;
-
-				if (isLine)
-				{
-					Statistics.Lines += part.PrimitiveCount;
-				}
-				else
-				{
-					Statistics.Triangles += part.PrimitiveCount;
-				}
+				transforms.View = _camera.View;
+				transforms.Projection = _camera.Projection;
 			}
 		}
-		finally
+
+		if (effect is IEffectTransforms2 transforms2 && _camera is not null)
 		{
-			if (oldBlendState is not null)
-			{
-				device.BlendState = oldBlendState;
-			}
+			transforms2.CameraPosition = _camera.Position;
+		}
 
-			if (oldDepthStencilState is not null)
-			{
-				device.DepthStencilState = oldDepthStencilState;
-			}
+		device.SetVertexBuffer(part.VertexBuffer);
+		device.Indices = part.IndexBuffer;
 
-			if (oldRasterizerState is not null)
-			{
-				device.RasterizerState = oldRasterizerState;
-			}
+		foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+		{
+			pass.Apply();
 
-			if (oldSamplerState is not null)
+			device.DrawIndexedPrimitives(
+				part.PrimitiveType,
+				part.VertexOffset,
+				part.StartIndex,
+				part.PrimitiveCount);
+
+			++Statistics.DrawCalls;
+
+			if (isLine)
 			{
-				device.SamplerStates[0] = oldSamplerState;
+				Statistics.Lines += part.PrimitiveCount;
+			}
+			else
+			{
+				Statistics.Triangles += part.PrimitiveCount;
 			}
 		}
 	}

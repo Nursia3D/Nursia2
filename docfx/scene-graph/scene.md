@@ -13,8 +13,8 @@
 
 ## Rendering
 
-`Scene.Render(Renderer)` applies the scene sun light settings to `BlinnPhongEffect` nodes and
-calls `Root.Render(renderer)`. The renderer frame must already be open:
+`Scene.Render(Renderer)` applies the scene sun light settings to `IEffectDirectLight` effects
+and calls `Root.Render(renderer)`. The renderer frame must already be open:
 
 ```csharp
 renderer.Begin(camera);
