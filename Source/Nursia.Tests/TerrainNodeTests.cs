@@ -99,17 +99,26 @@ public sealed class TerrainNodeTests
 		var layer = new TerrainLayer();
 
 		Assert.Null(layer.Texture);
-		Assert.Null(layer.BlendTexture);
 		Assert.Equal(Vector2.One, layer.Repeat);
-		Assert.Equal(0, layer.BlendChannel);
+		Assert.Equal(new Vector4(1f, 0f, 0f, 0f), layer.BlendMask);
+		Assert.Equal(Vector4.One, layer.Tint);
 	}
 
 	[Fact]
 	public void TerrainLayer_HasTexturePropertyTypes()
 	{
 		Assert.Equal(typeof(Texture2D), typeof(TerrainLayer).GetProperty(nameof(TerrainLayer.Texture))!.PropertyType);
-		Assert.Equal(typeof(Texture2D), typeof(TerrainLayer).GetProperty(nameof(TerrainLayer.BlendTexture))!.PropertyType);
 		Assert.Equal(typeof(Vector2), typeof(TerrainLayer).GetProperty(nameof(TerrainLayer.Repeat))!.PropertyType);
-		Assert.Equal(typeof(int), typeof(TerrainLayer).GetProperty(nameof(TerrainLayer.BlendChannel))!.PropertyType);
+		Assert.Equal(typeof(Vector4), typeof(TerrainLayer).GetProperty(nameof(TerrainLayer.BlendMask))!.PropertyType);
+		Assert.Equal(typeof(Vector4), typeof(TerrainLayer).GetProperty(nameof(TerrainLayer.Tint))!.PropertyType);
+	}
+
+	[Fact]
+	public void TerrainNode_HasSplatTexture()
+	{
+		var terrain = new TerrainNode(new HeightField(2, 2));
+
+		Assert.Null(terrain.SplatTexture);
+		Assert.Equal(typeof(Texture2D), typeof(TerrainNode).GetProperty(nameof(TerrainNode.SplatTexture))!.PropertyType);
 	}
 }

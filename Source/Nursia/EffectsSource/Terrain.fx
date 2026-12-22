@@ -5,21 +5,28 @@ float3 LightColor;
 float3 AmbientLightColor;
 float4 FogVector;
 float3 FogColor;
-float2 Layer0Repeat;
-float2 Layer1Repeat;
-float2 Layer2Repeat;
-float4 Layer1BlendMask;
-float4 Layer2BlendMask;
+float2 Repeat0;
+float2 Repeat1;
+float2 Repeat2;
+float2 Repeat3;
+float4 BlendMask0;
+float4 BlendMask1;
+float4 BlendMask2;
+float4 BlendMask3;
+float4 Tint0;
+float4 Tint1;
+float4 Tint2;
+float4 Tint3;
 
-Texture2D Layer0Texture;
-Texture2D Layer1Texture;
-Texture2D Layer2Texture;
-Texture2D Layer1BlendTexture;
-Texture2D Layer2BlendTexture;
+Texture2D PaintTexture0;
+Texture2D PaintTexture1;
+Texture2D PaintTexture2;
+Texture2D PaintTexture3;
+Texture2D SplatTexture;
 
-sampler2D Layer0Sampler = sampler_state
+sampler2D PaintSampler0 = sampler_state
 {
-	Texture = <Layer0Texture>;
+	Texture = <PaintTexture0>;
 	MinFilter = Linear;
 	MagFilter = Linear;
 	MipFilter = Linear;
@@ -27,9 +34,9 @@ sampler2D Layer0Sampler = sampler_state
 	AddressV = Wrap;
 };
 
-sampler2D Layer1Sampler = sampler_state
+sampler2D PaintSampler1 = sampler_state
 {
-	Texture = <Layer1Texture>;
+	Texture = <PaintTexture1>;
 	MinFilter = Linear;
 	MagFilter = Linear;
 	MipFilter = Linear;
@@ -37,9 +44,9 @@ sampler2D Layer1Sampler = sampler_state
 	AddressV = Wrap;
 };
 
-sampler2D Layer2Sampler = sampler_state
+sampler2D PaintSampler2 = sampler_state
 {
-	Texture = <Layer2Texture>;
+	Texture = <PaintTexture2>;
 	MinFilter = Linear;
 	MagFilter = Linear;
 	MipFilter = Linear;
@@ -47,19 +54,19 @@ sampler2D Layer2Sampler = sampler_state
 	AddressV = Wrap;
 };
 
-sampler2D Layer1BlendSampler = sampler_state
+sampler2D PaintSampler3 = sampler_state
 {
-	Texture = <Layer1BlendTexture>;
+	Texture = <PaintTexture3>;
 	MinFilter = Linear;
 	MagFilter = Linear;
 	MipFilter = Linear;
-	AddressU = Clamp;
-	AddressV = Clamp;
+	AddressU = Wrap;
+	AddressV = Wrap;
 };
 
-sampler2D Layer2BlendSampler = sampler_state
+sampler2D SplatSampler = sampler_state
 {
-	Texture = <Layer2BlendTexture>;
+	Texture = <SplatTexture>;
 	MinFilter = Linear;
 	MagFilter = Linear;
 	MipFilter = Linear;
@@ -98,17 +105,12 @@ VSOutput MainVS(VSInput input)
 
 float4 MainPS(VSOutput input) : SV_Target
 {
-	float3 rgb = tex2D(Layer0Sampler, input.TextureCoordinate * Layer0Repeat).rgb;
-
-	float blend = saturate(dot(
-		tex2D(Layer1BlendSampler, input.TextureCoordinate),
-		Layer1BlendMask));
-	rgb = lerp(rgb, tex2D(Layer1Sampler, input.TextureCoordinate * Layer1Repeat).rgb, blend);
-
-	blend = saturate(dot(
-		tex2D(Layer2BlendSampler, input.TextureCoordinate),
-		Layer2BlendMask));
-	rgb = lerp(rgb, tex2D(Layer2Sampler, input.TextureCoordinate * Layer2Repeat).rgb, blend);
+	float4 splat = tex2D(SplatSampler, input.TextureCoordinate);
+	float3 rgb =
+		tex2D(PaintSampler0, input.TextureCoordinate * Repeat0).rgb * Tint0.rgb * dot(splat, BlendMask0)
+		+ tex2D(PaintSampler1, input.TextureCoordinate * Repeat1).rgb * Tint1.rgb * dot(splat, BlendMask1)
+		+ tex2D(PaintSampler2, input.TextureCoordinate * Repeat2).rgb * Tint2.rgb * dot(splat, BlendMask2)
+		+ tex2D(PaintSampler3, input.TextureCoordinate * Repeat3).rgb * Tint3.rgb * dot(splat, BlendMask3);
 
 	float3 normal = normalize(input.WorldNormal);
 	float3 lightDir = normalize(-LightDirection);

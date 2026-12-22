@@ -129,8 +129,9 @@ public sealed class EffectsTests
 	[Fact]
 	public void TerrainEffect_ExposesLayerApiAndInterfaces()
 	{
-		Assert.Equal(3, TerrainEffect.MaxLayers);
+		Assert.Equal(4, TerrainEffect.MaxLayers);
 		Assert.NotNull(typeof(TerrainEffect).GetMethod(nameof(TerrainEffect.SetLayer)));
+		Assert.Equal(typeof(Texture2D), typeof(TerrainEffect).GetProperty(nameof(TerrainEffect.SplatTexture))!.PropertyType);
 		Assert.Equal(typeof(Matrix), typeof(TerrainEffect).GetProperty(nameof(TerrainEffect.World))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(TerrainEffect).GetProperty(nameof(TerrainEffect.LightDirection))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(TerrainEffect).GetProperty(nameof(TerrainEffect.FogColor))!.PropertyType);

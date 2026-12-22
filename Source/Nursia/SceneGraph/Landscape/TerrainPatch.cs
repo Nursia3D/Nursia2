@@ -11,14 +11,12 @@ namespace Nursia.SceneGraph.Landscape;
 public sealed class TerrainPatch : IDisposable
 {
 	private readonly TerrainNode _terrain;
-	private readonly HeightField _heightField;
 	private readonly int _x1;
 	private readonly int _z1;
 	private readonly int _x2;
 	private readonly int _z2;
 	private readonly float _xOffset;
 	private readonly float _zOffset;
-	private readonly float _skirtScale;
 	private readonly DrModelMeshPart?[] _levels;
 	private bool _disposed;
 
@@ -26,25 +24,21 @@ public sealed class TerrainPatch : IDisposable
 		TerrainNode terrain,
 		int row,
 		int column,
-		HeightField heightField,
 		int x1,
 		int z1,
 		int x2,
 		int z2,
 		float xOffset,
 		float zOffset,
-		int maxStep,
-		float skirtScale)
+		int maxStep)
 	{
 		_terrain = terrain;
-		_heightField = heightField;
 		_x1 = x1;
 		_z1 = z1;
 		_x2 = x2;
 		_z2 = z2;
 		_xOffset = xOffset;
 		_zOffset = zOffset;
-		_skirtScale = skirtScale;
 
 		Row = row;
 		Column = column;
@@ -179,8 +173,9 @@ public sealed class TerrainPatch : IDisposable
 	private BoundingBox ComputeBounds()
 	{
 		Vector3 scale = _terrain.Scale;
-		int width = _heightField.Columns;
-		float[] heights = _heightField.Data;
+		HeightField heightField = _terrain.HeightField;
+		int width = heightField.Columns;
+		float[] heights = heightField.Data;
 		Vector3 min = new(float.MaxValue);
 		Vector3 max = new(float.MinValue);
 
@@ -224,6 +219,7 @@ public sealed class TerrainPatch : IDisposable
 
 	private DrModelMeshPart CreateMeshPart(int step)
 	{
+		float skirtScale = _terrain.SkirtScale;
 		int patchWidth;
 		int patchHeight;
 		if (step == 1)
@@ -242,7 +238,7 @@ public sealed class TerrainPatch : IDisposable
 			throw new InvalidOperationException("Terrain patch does not contain enough geometry.");
 		}
 
-		if (_skirtScale > 0f)
+		if (skirtScale > 0f)
 		{
 			patchWidth += 2;
 			patchHeight += 2;
@@ -251,14 +247,15 @@ public sealed class TerrainPatch : IDisposable
 		int vertexCount = patchHeight * patchWidth;
 		var vertices = new VertexPositionNormalTexture[vertexCount];
 		Vector3 scale = _terrain.Scale;
+		HeightField heightField = _terrain.HeightField;
 		Vector3 min = new(float.MaxValue);
 		Vector3 max = new(float.MinValue);
 		float stepXScaled = step * scale.X;
 		float stepZScaled = step * scale.Z;
-		float skirtHeight = _skirtScale * scale.Y;
-		int width = _heightField.Columns;
-		int height = _heightField.Rows;
-		float[] heights = _heightField.Data;
+		float skirtHeight = skirtScale * scale.Y;
+		int width = heightField.Columns;
+		int height = heightField.Rows;
+		float[] heights = heightField.Data;
 		int vertexIndex = 0;
 
 		float ComputeHeight(int x, int z)
@@ -266,10 +263,10 @@ public sealed class TerrainPatch : IDisposable
 			return heights[z * width + x] * scale.Y;
 		}
 
-		bool zSkirt = _skirtScale > 0f;
+		bool zSkirt = skirtScale > 0f;
 		for (int z = _z1; ;)
 		{
-			bool xSkirt = _skirtScale > 0f;
+			bool xSkirt = skirtScale > 0f;
 			for (int x = _x1; ;)
 			{
 				float positionX = (x + _xOffset) * scale.X;
@@ -344,12 +341,12 @@ public sealed class TerrainPatch : IDisposable
 				float v = 1f - (float)z / (height - 1);
 				if (xSkirt)
 				{
-					float offset = _skirtScale / width;
+					float offset = skirtScale / width;
 					u = x == _x1 ? u - offset : u + offset;
 				}
 				else if (zSkirt)
 				{
-					float offset = _skirtScale / height;
+					float offset = skirtScale / height;
 					v = z == _z1 ? v - offset : v + offset;
 				}
 
@@ -360,7 +357,7 @@ public sealed class TerrainPatch : IDisposable
 
 				if (x == _x2)
 				{
-					if (_skirtScale == 0f || xSkirt)
+					if (skirtScale == 0f || xSkirt)
 					{
 						break;
 					}
@@ -379,7 +376,7 @@ public sealed class TerrainPatch : IDisposable
 
 			if (z == _z2)
 			{
-				if (_skirtScale == 0f || zSkirt)
+				if (skirtScale == 0f || zSkirt)
 				{
 					break;
 				}

@@ -19,13 +19,14 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 		FogColor = 1 << 4,
 		FogEnable = 1 << 5,
 		Layers = 1 << 6,
-		All = World | WorldViewProjection | Lighting | Fog | FogColor | FogEnable | Layers
+		SplatTexture = 1 << 7,
+		All = World | WorldViewProjection | Lighting | Fog | FogColor | FogEnable | Layers | SplatTexture
 	}
 
 	/// <summary>
-	/// The maximum number of texture layers supported by the terrain effect.
+	/// The maximum number of paint texture layers supported by the terrain effect.
 	/// </summary>
-	public const int MaxLayers = 3;
+	public const int MaxLayers = 4;
 
 	private readonly EffectParameter _worldParam;
 	private readonly EffectParameter _worldViewProjectionParam;
@@ -34,10 +35,11 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 	private readonly EffectParameter _ambientLightColorParam;
 	private readonly EffectParameter _fogVectorParam;
 	private readonly EffectParameter _fogColorParam;
-	private readonly EffectParameter[] _layerTextureParams;
-	private readonly EffectParameter[] _layerRepeatParams;
-	private readonly EffectParameter[] _layerBlendTextureParams;
-	private readonly EffectParameter[] _layerBlendMaskParams;
+	private readonly EffectParameter _splatTextureParam;
+	private readonly EffectParameter[] _paintTextureParams;
+	private readonly EffectParameter[] _repeatParams;
+	private readonly EffectParameter[] _blendMaskParams;
+	private readonly EffectParameter[] _tintParams;
 
 	private Matrix _world = Matrix.Identity;
 	private Matrix _view = Matrix.Identity;
@@ -49,10 +51,17 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 	private float _fogStart;
 	private float _fogEnd = 1f;
 	private Vector3 _fogColor;
-	private readonly Texture2D?[] _layerTextures = new Texture2D?[MaxLayers];
-	private readonly Vector2[] _layerRepeats = new[] { Vector2.One, Vector2.One, Vector2.One };
-	private readonly Texture2D?[] _layerBlendTextures = new Texture2D?[MaxLayers];
-	private readonly Vector4[] _layerBlendMasks = new Vector4[MaxLayers];
+	private Texture2D? _splatTexture;
+	private readonly Texture2D?[] _paintTextures = new Texture2D?[MaxLayers];
+	private readonly Vector2[] _repeats = new[] { Vector2.One, Vector2.One, Vector2.One, Vector2.One };
+	private readonly Vector4[] _blendMasks = new[]
+	{
+		new Vector4(1f, 0f, 0f, 0f),
+		Vector4.Zero,
+		Vector4.Zero,
+		Vector4.Zero
+	};
+	private readonly Vector4[] _tints = new[] { Vector4.One, Vector4.One, Vector4.One, Vector4.One };
 	private DirtyFlags dirtyFlags = DirtyFlags.All;
 
 	/// <summary>
@@ -71,28 +80,35 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 		_ambientLightColorParam = GetParameter("AmbientLightColor");
 		_fogVectorParam = GetParameter("FogVector");
 		_fogColorParam = GetParameter("FogColor");
+		_splatTextureParam = GetParameter("SplatTexture");
 
-		_layerTextureParams = new[]
+		_paintTextureParams = new[]
 		{
-			GetParameter("Layer0Texture"),
-			GetParameter("Layer1Texture"),
-			GetParameter("Layer2Texture")
+			GetParameter("PaintTexture0"),
+			GetParameter("PaintTexture1"),
+			GetParameter("PaintTexture2"),
+			GetParameter("PaintTexture3")
 		};
-		_layerRepeatParams = new[]
+		_repeatParams = new[]
 		{
-			GetParameter("Layer0Repeat"),
-			GetParameter("Layer1Repeat"),
-			GetParameter("Layer2Repeat")
+			GetParameter("Repeat0"),
+			GetParameter("Repeat1"),
+			GetParameter("Repeat2"),
+			GetParameter("Repeat3")
 		};
-		_layerBlendTextureParams = new[]
+		_blendMaskParams = new[]
 		{
-			GetParameter("Layer1BlendTexture"),
-			GetParameter("Layer2BlendTexture")
+			GetParameter("BlendMask0"),
+			GetParameter("BlendMask1"),
+			GetParameter("BlendMask2"),
+			GetParameter("BlendMask3")
 		};
-		_layerBlendMaskParams = new[]
+		_tintParams = new[]
 		{
-			GetParameter("Layer1BlendMask"),
-			GetParameter("Layer2BlendMask")
+			GetParameter("Tint0"),
+			GetParameter("Tint1"),
+			GetParameter("Tint2"),
+			GetParameter("Tint3")
 		};
 	}
 
@@ -218,53 +234,58 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 	}
 
 	/// <summary>
-	/// Sets the texture layer at the specified index.
+	/// Gets or sets the splat texture whose RGBA channels determine the paint layer weights.
+	/// When <see langword="null"/>, a white texture is used.
+	/// </summary>
+	public Texture2D? SplatTexture
+	{
+		get => _splatTexture;
+		set
+		{
+			_splatTexture = value;
+			dirtyFlags |= DirtyFlags.SplatTexture;
+		}
+	}
+
+	/// <summary>
+	/// Sets the paint layer at the specified index.
 	/// </summary>
 	/// <param name="index">The layer index from 0 to <see cref="MaxLayers"/> - 1.</param>
 	/// <param name="texture">
-	/// The diffuse texture of the layer, or <see langword="null"/> to use a white texture.
+	/// The paint texture of the layer, or <see langword="null"/> to use a white texture.
 	/// </param>
 	/// <param name="repeat">The texture repeat count across the terrain.</param>
-	/// <param name="blendTexture">
-	/// The blend map texture, or <see langword="null"/> for no blending.
+	/// <param name="blendMask">
+	/// The blend mask dotted with the splat texture RGBA channels to produce the layer weight.
 	/// </param>
-	/// <param name="blendChannel">
-	/// The blend map channel: 0 = red, 1 = green, 2 = blue, 3 = alpha.
-	/// </param>
+	/// <param name="tint">The color tint multiplied with the paint texture.</param>
 	/// <exception cref="ArgumentOutOfRangeException">
-	/// <paramref name="index"/> is outside the supported layer range, or
-	/// <paramref name="blendChannel"/> is outside 0 to 3.
+	/// <paramref name="index"/> is outside the supported layer range.
 	/// </exception>
 	public void SetLayer(
 		int index,
 		Texture2D? texture,
 		Vector2 repeat,
-		Texture2D? blendTexture = null,
-		int blendChannel = 0)
+		Vector4 blendMask,
+		Vector4 tint)
 	{
 		if (index < 0 || index >= MaxLayers)
 		{
 			throw new ArgumentOutOfRangeException(nameof(index));
 		}
 
-		if (blendChannel < 0 || blendChannel > 3)
-		{
-			throw new ArgumentOutOfRangeException(nameof(blendChannel));
-		}
-
-		Vector4 blendMask = blendTexture is null ? Vector4.Zero : CreateBlendMask(blendChannel);
-		if (_layerTextures[index] == texture
-			&& _layerRepeats[index] == repeat
-			&& _layerBlendTextures[index] == blendTexture
-			&& _layerBlendMasks[index] == blendMask)
+		if (_paintTextures[index] == texture
+			&& _repeats[index] == repeat
+			&& _blendMasks[index] == blendMask
+			&& _tints[index] == tint)
 		{
 			return;
 		}
 
-		_layerTextures[index] = texture;
-		_layerRepeats[index] = repeat;
-		_layerBlendTextures[index] = blendTexture;
-		_layerBlendMasks[index] = blendMask;
+		_paintTextures[index] = texture;
+		_repeats[index] = repeat;
+		_blendMasks[index] = blendMask;
+		_tints[index] = tint;
 		dirtyFlags |= DirtyFlags.Layers;
 	}
 
@@ -313,19 +334,20 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 			dirtyFlags &= ~(DirtyFlags.Fog | DirtyFlags.FogEnable);
 		}
 
+		if ((dirtyFlags & DirtyFlags.SplatTexture) != 0)
+		{
+			_splatTextureParam.SetValue(_splatTexture ?? Resources.WhiteTexture);
+			dirtyFlags &= ~DirtyFlags.SplatTexture;
+		}
+
 		if ((dirtyFlags & DirtyFlags.Layers) != 0)
 		{
 			for (int i = 0; i < MaxLayers; ++i)
 			{
-				_layerTextureParams[i].SetValue(_layerTextures[i] ?? Resources.WhiteTexture);
-				_layerRepeatParams[i].SetValue(_layerRepeats[i]);
-			}
-
-			for (int i = 1; i < MaxLayers; ++i)
-			{
-				_layerBlendTextureParams[i - 1].SetValue(
-					_layerBlendTextures[i] ?? Resources.WhiteTexture);
-				_layerBlendMaskParams[i - 1].SetValue(_layerBlendMasks[i]);
+				_paintTextureParams[i].SetValue(_paintTextures[i] ?? Resources.WhiteTexture);
+				_repeatParams[i].SetValue(_repeats[i]);
+				_blendMaskParams[i].SetValue(_blendMasks[i]);
+				_tintParams[i].SetValue(_tints[i]);
 			}
 
 			dirtyFlags &= ~DirtyFlags.Layers;
@@ -347,18 +369,6 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 			worldView.M33 * scale,
 			(worldView.M43 + _fogStart) * scale);
 		_fogVectorParam.SetValue(fogVector);
-	}
-
-	private static Vector4 CreateBlendMask(int channel)
-	{
-		return channel switch
-		{
-			0 => new Vector4(1f, 0f, 0f, 0f),
-			1 => new Vector4(0f, 1f, 0f, 0f),
-			2 => new Vector4(0f, 0f, 1f, 0f),
-			3 => new Vector4(0f, 0f, 0f, 1f),
-			_ => Vector4.Zero
-		};
 	}
 
 	private EffectParameter GetParameter(string name)

@@ -93,20 +93,26 @@ without lighting.
 ## TerrainEffect
 
 `Nursia.Effects.TerrainEffect` implements `IEffectTransforms`, `IEffectDirectLight`, and
-`IEffectFog`. It renders terrain with up to `TerrainEffect.MaxLayers` (3) blended texture layers,
-directional lighting, and fog.
+`IEffectFog`. It renders terrain with up to `TerrainEffect.MaxLayers` (4) paint textures
+weighted by a single splat texture, plus directional lighting and fog.
 
-Layers are configured with `SetLayer(int index, Texture2D? texture, Vector2 repeat, Texture2D? blendTexture = null, int blendChannel = 0)`:
+The effect accepts 5 textures: 4 paint textures (`SetLayer`) and `SplatTexture`. Each paint
+layer also has a `Vector2` repeat, a `Vector4` blend mask, and a `Vector4` color tint; the layer
+weight is the dot product of the sampled splat RGBA channels and the blend mask.
+
+Layers are configured with `SetLayer(int index, Texture2D? texture, Vector2 repeat, Vector4 blendMask, Vector4 tint)`:
 
 | Parameter | Description |
 | --- | --- |
-| `index` | Layer index from 0 to 2 |
-| `texture` | Diffuse texture; white when `null` |
+| `index` | Paint layer index from 0 to 3 |
+| `texture` | Paint texture; white when `null` |
 | `repeat` | Texture repeat count across the terrain |
-| `blendTexture` | Blend map texture; `null` disables blending for the layer |
-| `blendChannel` | Blend map channel: 0 = R, 1 = G, 2 = B, 3 = A |
+| `blendMask` | Mask dotted with the splat RGBA channels to produce the layer weight |
+| `tint` | Color tint multiplied with the paint texture |
 
-The base layer is layer 0. Layers 1 and 2 blend over the previous layer using their blend maps.
+`SplatTexture` is the single splat map whose RGBA channels determine the weights of the 4
+paint layers. When `null`, a white texture is used. For example, the red channel weight uses
+`BlendMask = new Vector4(1, 0, 0, 0)`.
 
 ## Effect build pipeline
 

@@ -1,7 +1,8 @@
 # Terrain Sample
 
-`Samples/Terrain` renders a procedural height-field terrain with three blended texture layers,
-LOD patches, vertical skirts, directional lighting, and fog.
+`Samples/Terrain` renders a 4 km × 4 km procedural height-field terrain with four paint texture
+layers blended by a height/slope-based splat texture, LOD patches, vertical skirts, directional
+lighting, and fog.
 
 ![Terrain sample](../images/samples-terrain.png)
 

@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
 using Nursia.Graphics;
 
@@ -101,15 +102,13 @@ public sealed class TerrainNode : SceneNode, IDisposable
 					this,
 					row,
 					column,
-					heightField,
 					x1,
 					z1,
 					x2,
 					z2,
 					-halfWidth,
 					-halfHeight,
-					maxStep,
-					skirtScale);
+					maxStep);
 				_patches.Add(patch);
 
 				Bounds = _patches.Count == 1
@@ -161,6 +160,12 @@ public sealed class TerrainNode : SceneNode, IDisposable
 	/// Gets the local bounding box of the terrain.
 	/// </summary>
 	public BoundingBox Bounds { get; }
+
+	/// <summary>
+	/// Gets or sets the splat texture whose RGBA channels determine the weights of the paint
+	/// layers.
+	/// </summary>
+	public Texture2D? SplatTexture { get; set; }
 
 	/// <summary>
 	/// Gets the texture layers blended across the terrain. Up to
@@ -278,17 +283,22 @@ public sealed class TerrainNode : SceneNode, IDisposable
 
 	private void ApplyLayers(TerrainEffect effect)
 	{
+		effect.SplatTexture = SplatTexture;
+
 		for (int i = 0; i < TerrainEffect.MaxLayers; ++i)
 		{
 			if (i < Layers.Count)
 			{
 				TerrainLayer layer = Layers[i]
 					?? throw new InvalidOperationException("Terrain layers cannot be null.");
-				effect.SetLayer(i, layer.Texture, layer.Repeat, layer.BlendTexture, layer.BlendChannel);
+				effect.SetLayer(i, layer.Texture, layer.Repeat, layer.BlendMask, layer.Tint);
 			}
 			else
 			{
-				effect.SetLayer(i, null, Vector2.One, null, 0);
+				Vector4 blendMask = i == 0 && Layers.Count == 0
+					? new Vector4(1f, 0f, 0f, 0f)
+					: Vector4.Zero;
+				effect.SetLayer(i, null, Vector2.One, blendMask, Vector4.One);
 			}
 		}
 	}

@@ -10,22 +10,26 @@ namespace Terrain;
 
 internal sealed class TerrainGame : Game
 {
-	private const float MoveSpeed = 18f;
+	private const float MoveSpeed = 300f;
 	private const float LookSensitivity = 0.01f;
 	private const float RollSpeed = 1.5f;
-	private const int HeightFieldSize = 65;
-	private const int PatchSize = 16;
-	private const int DetailLevels = 3;
-	private const float SkirtScale = 0.05f;
+	private const int HeightFieldSize = 257;
+	private const int PatchSize = 32;
+	private const int DetailLevels = 4;
+	private const float SkirtScale = 0.04f;
+	private const int PaintTextureSize = 128;
+	private const int SplatMapSize = 512;
 
+	private static readonly Vector3 TerrainScale = new(16f, 300f, 16f);
 	private static readonly Color ClearColor = new(18, 24, 34);
 
 	private readonly GraphicsDeviceManager _graphics;
 	private readonly Camera _camera = new()
 	{
-		Position = new Vector3(0f, 55f, 120f),
+		Position = new Vector3(0f, 880f, 1900f),
 		Pitch = -0.38f,
-		FarPlane = 600f
+		NearPlane = 1f,
+		FarPlane = 9000f
 	};
 	private readonly List<Texture2D> _textures = [];
 
@@ -69,51 +73,81 @@ internal sealed class TerrainGame : Game
 				LightColor = Vector3.One,
 				AmbientLightColor = new Vector3(0.35f),
 				FogEnabled = true,
-				FogStart = 100f,
-				FogEnd = 280f,
+				FogStart = 1500f,
+				FogEnd = 4600f,
 				FogColor = ClearColor.ToVector3()
 			}
 		};
 
 		GraphicsDevice device = Nrs.GraphicsDevice;
-		HeightField heightField = CreateHeightField(HeightFieldSize, HeightFieldSize);
+		HeightField heightField = CreateHeightField(HeightFieldSize, HeightFieldSize, 1);
 		_terrain = new TerrainNode(
 			heightField,
-			new Vector3(4f, 18f, 4f),
+			TerrainScale,
 			patchSize: PatchSize,
 			detailLevels: DetailLevels,
 			skirtScale: SkirtScale);
 
-		Texture2D grassTexture = CreateGroundTexture(device, new Color(72, 122, 48), 1);
-		Texture2D dirtTexture = CreateGroundTexture(device, new Color(124, 92, 60), 2);
-		Texture2D rockTexture = CreateGroundTexture(device, new Color(112, 118, 126), 3);
-		Texture2D dirtBlend = CreateBlendMap(device, 4);
-		Texture2D rockBlend = CreateBlendMap(device, 7);
+		Texture2D grassTexture = CreatePaintTexture(
+			device,
+			new Color(44, 78, 34),
+			new Color(74, 122, 50),
+			new Color(112, 150, 68),
+			1);
+		Texture2D dirtTexture = CreatePaintTexture(
+			device,
+			new Color(82, 62, 44),
+			new Color(118, 92, 64),
+			new Color(152, 124, 88),
+			2);
+		Texture2D rockTexture = CreatePaintTexture(
+			device,
+			new Color(74, 78, 84),
+			new Color(112, 116, 122),
+			new Color(148, 152, 158),
+			3);
+		Texture2D snowTexture = CreatePaintTexture(
+			device,
+			new Color(178, 194, 212),
+			new Color(222, 228, 236),
+			new Color(248, 250, 254),
+			5);
+		Texture2D splatTexture = CreateSplatMap(device, heightField, TerrainScale, 4);
 
 		_textures.Add(grassTexture);
 		_textures.Add(dirtTexture);
 		_textures.Add(rockTexture);
-		_textures.Add(dirtBlend);
-		_textures.Add(rockBlend);
+		_textures.Add(snowTexture);
+		_textures.Add(splatTexture);
 
+		_terrain.SplatTexture = splatTexture;
 		_terrain.Layers.Add(new TerrainLayer
 		{
 			Texture = grassTexture,
-			Repeat = new Vector2(10f)
+			Repeat = new Vector2(48f),
+			BlendMask = new Vector4(1f, 0f, 0f, 0f),
+			Tint = new Vector4(0.9f, 1f, 0.85f, 1f)
 		});
 		_terrain.Layers.Add(new TerrainLayer
 		{
 			Texture = dirtTexture,
-			Repeat = new Vector2(8f),
-			BlendTexture = dirtBlend,
-			BlendChannel = 0
+			Repeat = new Vector2(40f),
+			BlendMask = new Vector4(0f, 1f, 0f, 0f),
+			Tint = new Vector4(1f, 0.95f, 0.88f, 1f)
 		});
 		_terrain.Layers.Add(new TerrainLayer
 		{
 			Texture = rockTexture,
-			Repeat = new Vector2(6f),
-			BlendTexture = rockBlend,
-			BlendChannel = 1
+			Repeat = new Vector2(32f),
+			BlendMask = new Vector4(0f, 0f, 1f, 0f),
+			Tint = new Vector4(0.92f, 0.95f, 1f, 1f)
+		});
+		_terrain.Layers.Add(new TerrainLayer
+		{
+			Texture = snowTexture,
+			Repeat = new Vector2(24f),
+			BlendMask = new Vector4(0f, 0f, 0f, 1f),
+			Tint = new Vector4(0.95f, 0.98f, 1f, 1f)
 		});
 
 		_scene.Root.AddChild(_terrain);
@@ -184,81 +218,230 @@ internal sealed class TerrainGame : Game
 		base.UnloadContent();
 	}
 
-	private static HeightField CreateHeightField(int columns, int rows)
+	private static HeightField CreateHeightField(int columns, int rows, int seed)
 	{
 		var heightField = new HeightField(columns, rows);
-		float centerX = (columns - 1) * 0.5f;
-		float centerZ = (rows - 1) * 0.5f;
 
 		for (int row = 0; row < rows; ++row)
 		{
 			for (int column = 0; column < columns; ++column)
 			{
-				float x = (column - centerX) / centerX;
-				float z = (row - centerZ) / centerZ;
-				float height = 0.38f
-					+ 0.24f * MathF.Sin(x * 5.1f + MathF.Cos(z * 3.3f)) * MathF.Cos(z * 4.2f)
-					+ 0.12f * MathF.Sin(x * 11f) * MathF.Cos(z * 9f + 1.3f)
-					+ 0.06f * MathF.Sin((x + z) * 17f);
-				heightField[column, row] = Math.Clamp(height, 0.05f, 0.95f);
+				float u = (float)column / (columns - 1);
+				float v = (float)row / (rows - 1);
+				float baseHeight = Fbm(u * 3.5f, v * 3.5f, 5, seed);
+				float ridge = Fbm(u * 6f + 2.3f, v * 6f + 1.7f, 4, seed + 23);
+				ridge = 1f - MathF.Abs(ridge * 2f - 1f);
+				float height = baseHeight * 0.72f + ridge * ridge * 0.36f;
+				heightField[column, row] = Math.Clamp(height, 0f, 1f);
 			}
 		}
 
 		return heightField;
 	}
 
-	private static Texture2D CreateGroundTexture(GraphicsDevice device, Color baseColor, int seed)
+	private static Texture2D CreatePaintTexture(
+		GraphicsDevice device,
+		Color darkColor,
+		Color baseColor,
+		Color lightColor,
+		int seed)
 	{
-		const int size = 64;
-		var random = new Random(seed);
-		var pixels = new Color[size * size];
+		var pixels = new Color[PaintTextureSize * PaintTextureSize];
 
-		for (int y = 0; y < size; ++y)
+		for (int y = 0; y < PaintTextureSize; ++y)
 		{
-			for (int x = 0; x < size; ++x)
+			float v = (float)y / PaintTextureSize;
+
+			for (int x = 0; x < PaintTextureSize; ++x)
 			{
-				float noise = (float)(random.NextDouble() - 0.5) * 2f;
-				float pattern = MathF.Sin(x * 0.35f) * MathF.Cos(y * 0.31f);
-				float factor = 1f + noise * 0.16f + pattern * 0.06f;
-				pixels[x + y * size] = new Color(
-					(byte)Math.Clamp(baseColor.R * factor, 0f, 255f),
-					(byte)Math.Clamp(baseColor.G * factor, 0f, 255f),
-					(byte)Math.Clamp(baseColor.B * factor, 0f, 255f));
+				float u = (float)x / PaintTextureSize;
+				float coarse = TileFbm(u, v, 4, seed);
+				float detail = TileFbm(u + 0.37f, v + 0.61f, 4, seed + 17);
+				float fine = TileNoise(u * 64f, v * 64f, 64, seed + 43);
+				float value = Math.Clamp(coarse * 0.62f + detail * 0.28f + fine * 0.10f, 0f, 1f);
+				Color color = value < 0.5f
+					? Color.Lerp(darkColor, baseColor, value * 2f)
+					: Color.Lerp(baseColor, lightColor, (value - 0.5f) * 2f);
+				float grain = 0.92f + fine * 0.16f;
+				pixels[x + y * PaintTextureSize] = new Color(
+					(byte)Math.Clamp(color.R * grain, 0f, 255f),
+					(byte)Math.Clamp(color.G * grain, 0f, 255f),
+					(byte)Math.Clamp(color.B * grain, 0f, 255f));
 			}
 		}
 
-		var texture = new Texture2D(device, size, size);
+		var texture = new Texture2D(device, PaintTextureSize, PaintTextureSize);
 		texture.SetData(pixels);
 		return texture;
 	}
 
-	private static Texture2D CreateBlendMap(GraphicsDevice device, int seed)
+	private static Texture2D CreateSplatMap(
+		GraphicsDevice device,
+		HeightField heightField,
+		Vector3 scale,
+		int seed)
 	{
-		const int size = 64;
-		var pixels = new Color[size * size];
+		var pixels = new Color[SplatMapSize * SplatMapSize];
+		int columns = heightField.Columns;
+		int rows = heightField.Rows;
 
-		for (int y = 0; y < size; ++y)
+		for (int y = 0; y < SplatMapSize; ++y)
 		{
-			for (int x = 0; x < size; ++x)
+			float v = (float)y / (SplatMapSize - 1);
+			float gridZ = (1f - v) * (rows - 1);
+
+			for (int x = 0; x < SplatMapSize; ++x)
 			{
-				byte red = EvaluateBlend(x, y, seed, 0.22f);
-				byte green = EvaluateBlend(x, y, seed + 17, 0.31f);
-				byte blue = EvaluateBlend(x, y, seed + 31, 0.14f);
-				pixels[x + y * size] = new Color(red, green, blue);
+				float u = (float)x / (SplatMapSize - 1);
+				float gridX = u * (columns - 1);
+				float height = heightField.GetHeight(gridX, gridZ);
+				float heightLeft = heightField.GetHeight(gridX - 0.5f, gridZ);
+				float heightRight = heightField.GetHeight(gridX + 0.5f, gridZ);
+				float heightDown = heightField.GetHeight(gridX, gridZ - 0.5f);
+				float heightUp = heightField.GetHeight(gridX, gridZ + 0.5f);
+				float slopeX = (heightRight - heightLeft) * scale.Y / scale.X;
+				float slopeZ = (heightUp - heightDown) * scale.Y / scale.Z;
+				float slope = MathF.Sqrt(slopeX * slopeX + slopeZ * slopeZ);
+				float noise = Fbm(u * 9f, v * 9f, 4, seed + 101) - 0.5f;
+				float heightVariation = Math.Clamp(height + noise * 0.08f, 0f, 1f);
+				float slopeVariation = MathF.Max(0f, slope + noise * 0.25f);
+
+				float snow = SmoothStep(0.66f, 0.82f, heightVariation)
+					* (1f - 0.8f * SmoothStep(0.35f, 0.95f, slopeVariation));
+				float rock = (SmoothStep(0.22f, 0.65f, slopeVariation)
+					+ 0.35f * SmoothStep(0.5f, 0.78f, heightVariation)
+					+ 0.12f * MathF.Max(0f, noise))
+					* (1f - 0.85f * snow);
+				float dirt = SmoothStep(0.22f, 0.46f, heightVariation)
+					* (1f - SmoothStep(0.45f, 0.8f, slopeVariation))
+					* (1f - snow);
+				float grass = (1f - SmoothStep(0.4f, 0.68f, heightVariation))
+					* (1f - 0.75f * SmoothStep(0.22f, 0.6f, slopeVariation))
+					* (1f - snow)
+					+ 0.03f;
+
+				grass = MathF.Max(0f, grass);
+				dirt = MathF.Max(0f, dirt);
+				rock = MathF.Max(0f, rock);
+				snow = MathF.Max(0f, snow);
+
+				float sum = grass + dirt + rock + snow;
+				if (sum <= 0.0001f)
+				{
+					grass = 1f;
+					sum = 1f;
+				}
+
+				pixels[x + y * SplatMapSize] = new Color(
+					(byte)(grass / sum * 255f),
+					(byte)(dirt / sum * 255f),
+					(byte)(rock / sum * 255f),
+					(byte)(snow / sum * 255f));
 			}
 		}
 
-		var texture = new Texture2D(device, size, size);
+		var texture = new Texture2D(device, SplatMapSize, SplatMapSize);
 		texture.SetData(pixels);
 		return texture;
 	}
 
-	private static byte EvaluateBlend(int x, int y, int seed, float frequency)
+	private static float Fbm(float x, float y, int octaves, int seed)
 	{
-		float value = 0.5f
-			+ 0.35f * MathF.Sin(x * frequency + seed * 0.7f) * MathF.Cos(y * frequency + 0.3f)
-			+ 0.10f * MathF.Sin((x + y) * frequency * 2.1f + seed);
-		return (byte)(Math.Clamp(value, 0f, 1f) * 255f);
+		float sum = 0f;
+		float amplitude = 0.5f;
+		float total = 0f;
+
+		for (int i = 0; i < octaves; ++i)
+		{
+			sum += ValueNoise(x, y, seed + i * 31) * amplitude;
+			total += amplitude;
+			x *= 2.03f;
+			y *= 2.03f;
+			amplitude *= 0.5f;
+		}
+
+		return sum / total;
+	}
+
+	private static float ValueNoise(float x, float y, int seed)
+	{
+		int x0 = (int)MathF.Floor(x);
+		int y0 = (int)MathF.Floor(y);
+		float tx = x - x0;
+		float ty = y - y0;
+		tx = tx * tx * (3f - 2f * tx);
+		ty = ty * ty * (3f - 2f * ty);
+
+		float n00 = Hash(x0, y0, seed);
+		float n10 = Hash(x0 + 1, y0, seed);
+		float n01 = Hash(x0, y0 + 1, seed);
+		float n11 = Hash(x0 + 1, y0 + 1, seed);
+		float nx0 = n00 + (n10 - n00) * tx;
+		float nx1 = n01 + (n11 - n01) * tx;
+		return nx0 + (nx1 - nx0) * ty;
+	}
+
+	private static float TileFbm(float u, float v, int octaves, int seed)
+	{
+		float sum = 0f;
+		float amplitude = 0.5f;
+		float total = 0f;
+		int period = 4;
+
+		for (int i = 0; i < octaves; ++i)
+		{
+			sum += TileNoise(u * period, v * period, period, seed + i * 31) * amplitude;
+			total += amplitude;
+			amplitude *= 0.5f;
+			period *= 2;
+		}
+
+		return sum / total;
+	}
+
+	private static float TileNoise(float x, float y, int period, int seed)
+	{
+		int x0 = (int)MathF.Floor(x);
+		int y0 = (int)MathF.Floor(y);
+		int x1 = x0 + 1;
+		int y1 = y0 + 1;
+		float tx = x - x0;
+		float ty = y - y0;
+		tx = tx * tx * (3f - 2f * tx);
+		ty = ty * ty * (3f - 2f * ty);
+
+		int px0 = Wrap(x0, period);
+		int px1 = Wrap(x1, period);
+		int py0 = Wrap(y0, period);
+		int py1 = Wrap(y1, period);
+
+		float n00 = Hash(px0, py0, seed);
+		float n10 = Hash(px1, py0, seed);
+		float n01 = Hash(px0, py1, seed);
+		float n11 = Hash(px1, py1, seed);
+		float nx0 = n00 + (n10 - n00) * tx;
+		float nx1 = n01 + (n11 - n01) * tx;
+		return nx0 + (nx1 - nx0) * ty;
+	}
+
+	private static int Wrap(int value, int period)
+	{
+		int result = value % period;
+		return result < 0 ? result + period : result;
+	}
+
+	private static float Hash(int x, int y, int seed)
+	{
+		uint hash = unchecked((uint)(x * 374761393 + y * 668265263 + seed * 1442695041));
+		hash = unchecked((hash ^ (hash >> 13)) * 1274126177u);
+		hash ^= hash >> 16;
+		return (hash & 0xffffu) / 65535f;
+	}
+
+	private static float SmoothStep(float edge0, float edge1, float x)
+	{
+		float t = Math.Clamp((x - edge0) / (edge1 - edge0), 0f, 1f);
+		return t * t * (3f - 2f * t);
 	}
 
 	private void UpdateCameraMovement(KeyboardState keyboard, float elapsed)

@@ -18,14 +18,16 @@ A `HeightField` can be initialized with dimensions or from a row-major `float[]`
 
 ## TerrainLayer
 
-`TerrainLayer` describes one texture layer of a terrain:
+`TerrainLayer` describes one paint texture layer of a terrain:
 
 | Property | Description |
 | --- | --- |
-| `Texture` | Diffuse texture; white when `null` |
+| `Texture` | Paint texture; white when `null` |
 | `Repeat` | Texture repeat count across the terrain |
-| `BlendTexture` | Blend map texture used to blend over the previous layer |
-| `BlendChannel` | Blend map channel: 0 = R, 1 = G, 2 = B, 3 = A |
+| `BlendMask` | Mask dotted with the splat RGBA channels to produce the layer weight |
+| `Tint` | Color tint multiplied with the paint texture |
+
+For example, a layer using the red splat channel has `BlendMask = new Vector4(1, 0, 0, 0)`.
 
 ## TerrainPatch
 
@@ -56,7 +58,8 @@ public TerrainNode(
 | `PatchSize`, `DetailLevels`, `SkirtScale` | Geometry generation settings |
 | `Patches` | Generated `TerrainPatch` list |
 | `Bounds` | Local bounding box of the terrain |
-| `Layers` | Texture layers applied to the terrain; at most 3 |
+| `SplatTexture` | Splat map whose RGBA channels determine the paint layer weights |
+| `Layers` | Paint texture layers applied to the terrain; at most 4 |
 | `Effect` | `TerrainEffect` used to draw the terrain, created lazily if not assigned |
 | `GetHeight(float x, float z)` | World-space terrain height at the given position |
 | `Render(Renderer)` | Draws each patch at its selected LOD with `GlobalTransform` |
@@ -69,8 +72,9 @@ space, interpolates the height field, and applies the terrain scale and world sc
 ## TerrainEffect
 
 `TerrainEffect` implements `IEffectTransforms`, `IEffectDirectLight`, and `IEffectFog`.
-It supports up to 3 layers configured through `SetLayer`, plus direction lighting and linear
-fog from `RenderEnvironment`. See [Effects](../graphics/effects.md#terraineffect).
+It supports up to 4 paint textures with 4 repeats, 4 blend masks, and 4 color tints,
+configured through `SetLayer`, plus one splat texture, directional lighting, and linear fog
+from `RenderEnvironment`. See [Effects](../graphics/effects.md#terraineffect).
 
 ## Example
 
@@ -89,7 +93,13 @@ for (var row = 0; row < heightField.Rows; ++row)
 }
 
 var terrain = new TerrainNode(heightField, new Vector3(1f, 1f, 1f), patchSize: 16, detailLevels: 3, skirtScale: 0.1f);
-terrain.Layers.Add(new TerrainLayer { Texture = groundTexture, Repeat = new Vector2(8f) });
+terrain.SplatTexture = splatTexture;
+terrain.Layers.Add(new TerrainLayer
+{
+	Texture = groundTexture,
+	Repeat = new Vector2(8f),
+	BlendMask = new Vector4(1f, 0f, 0f, 0f)
+});
 
 scene.Root.AddChild(terrain);
 ```
