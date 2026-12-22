@@ -7,32 +7,35 @@ using Nursia.Graphics;
 using Nursia.SceneGraph;
 using Nursia.SceneGraph.Primitives;
 
-namespace Cube;
+namespace Primitives;
 
-internal sealed class CubeGame : Game
+internal sealed class PrimitivesGame : Game
 {
 	private const float MoveSpeed = 4f;
 	private const float LookSensitivity = 0.01f;
 	private const float RollSpeed = 1.5f;
+	private const int PrimitiveCount = 16;
+	private const int Columns = 4;
+	private const float Spacing = 3.4f;
 
 	private readonly GraphicsDeviceManager _graphics;
 	private readonly Camera _camera = new()
 	{
-		Position = new Vector3(0f, 2f, 6f),
-		Pitch = -0.3f
+		Position = new Vector3(0f, 6f, 14f),
+		Pitch = -0.4f
 	};
+	private readonly List<MeshNodeBase> _nodes = [];
 
 	private readonly string? _screenshotPath;
 	private readonly int _screenshotFrame;
 
 	private Renderer? _renderer;
 	private Scene? _scene;
-	private BoxNode? _boxNode;
 	private MouseState _previousMouse;
 	private float _rotation;
 	private int _drawFrame;
 
-	public CubeGame(string? screenshotPath, int screenshotFrame)
+	public PrimitivesGame(string? screenshotPath, int screenshotFrame)
 	{
 		Nrs.Game = this;
 
@@ -49,23 +52,30 @@ internal sealed class CubeGame : Game
 
 		IsMouseVisible = true;
 		Window.AllowUserResizing = true;
-		Window.Title = "Nursia - Cube (WASD: move, QE: down/up, ZC: roll, left drag: look, Esc: exit)";
+		Window.Title = "Nursia - Primitives (WASD: move, QE: down/up, ZC: roll, left drag: look, Esc: exit)";
 	}
 
 	protected override void LoadContent()
 	{
 		_renderer = new Renderer();
-
-		_boxNode = new BoxNode(new Vector3(2f))
-		{
-			Effect = new BlinnPhongEffect
-			{
-				DiffuseColor = new Color(230, 140, 60).ToVector4()
-			}
-		};
-
 		_scene = new Scene();
-		_scene.Root.AddChild(_boxNode);
+
+		var random = new Random();
+
+		for (int i = 0; i < PrimitiveCount; ++i)
+		{
+			int kind = i < 7 ? i : random.Next(7);
+			PrimitiveNodeBase node = CreatePrimitive(random, kind);
+
+			int column = i % Columns;
+			int row = i / Columns;
+			var position = new Vector3(
+				(column - (Columns - 1) * 0.5f) * Spacing,
+				0f,
+				(row - (Columns - 1) * 0.5f) * Spacing);
+
+			AddPrimitive(_scene, node, position, random);
+		}
 
 		_previousMouse = Mouse.GetState();
 		_camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
@@ -81,11 +91,11 @@ internal sealed class CubeGame : Game
 		}
 
 		float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
-		_rotation += elapsed * 0.8f;
+		_rotation += elapsed * 0.3f;
 
-		if (_boxNode is not null)
+		if (_scene is not null)
 		{
-			_boxNode.LocalTransform = Matrix.CreateRotationY(_rotation) * Matrix.CreateRotationX(_rotation * 0.5f);
+			_scene.Root.LocalTransform = Matrix.CreateRotationY(_rotation);
 		}
 
 		UpdateCameraMovement(keyboard, elapsed);
@@ -126,12 +136,55 @@ internal sealed class CubeGame : Game
 		_renderer?.Dispose();
 		_renderer = null;
 
-		_boxNode?.Effect?.Dispose();
-		_boxNode?.Mesh.Dispose();
-		_boxNode = null;
+		foreach (MeshNodeBase node in _nodes)
+		{
+			node.Effect?.Dispose();
+			node.Mesh.Dispose();
+		}
+
+		_nodes.Clear();
 		_scene = null;
 
 		base.UnloadContent();
+	}
+
+	private void AddPrimitive(Scene scene, PrimitiveNodeBase node, Vector3 position, Random random)
+	{
+		node.Effect = new BlinnPhongEffect
+		{
+			DiffuseColor = new Vector4(
+				NextFloat(random, 0.35f, 1f),
+				NextFloat(random, 0.35f, 1f),
+				NextFloat(random, 0.35f, 1f),
+				1f)
+		};
+		node.LocalTransform = Matrix.CreateRotationY(random.NextSingle() * MathHelper.TwoPi)
+			* Matrix.CreateTranslation(position);
+
+		scene.Root.AddChild(node);
+		_nodes.Add(node);
+	}
+
+	private static PrimitiveNodeBase CreatePrimitive(Random random, int kind)
+	{
+		return kind switch
+		{
+			0 => new PlaneNode(NextFloat(random, 1.4f, 2.4f), NextFloat(random, 1.4f, 2.4f)),
+			1 => new BoxNode(new Vector3(
+				NextFloat(random, 1f, 1.8f),
+				NextFloat(random, 1f, 1.8f),
+				NextFloat(random, 1f, 1.8f))),
+			2 => new SphereNode(NextFloat(random, 0.45f, 0.8f)),
+			3 => new CylinderNode(NextFloat(random, 0.35f, 0.65f), NextFloat(random, 1f, 2f)),
+			4 => new ConeNode(NextFloat(random, 0.45f, 0.8f), NextFloat(random, 1.2f, 2.2f)),
+			5 => new CapsuleNode(NextFloat(random, 0.25f, 0.45f), NextFloat(random, 1.2f, 2.2f)),
+			_ => new TorusNode(NextFloat(random, 0.55f, 0.85f), NextFloat(random, 0.18f, 0.32f))
+		};
+	}
+
+	private static float NextFloat(Random random, float min, float max)
+	{
+		return min + (max - min) * random.NextSingle();
 	}
 
 	private void UpdateCameraMovement(KeyboardState keyboard, float elapsed)

@@ -1,4 +1,4 @@
-using Cube;
+using Primitives;
 
 string? screenshotPath = null;
 int screenshotFrame = 10;
@@ -32,6 +32,6 @@ for (int i = 0; i < args.Length; i++)
 	}
 }
 
-using var game = new CubeGame(screenshotPath, screenshotFrame);
+using var game = new PrimitivesGame(screenshotPath, screenshotFrame);
 game.Run();
 return 0;

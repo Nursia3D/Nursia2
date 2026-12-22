@@ -7,10 +7,10 @@ dotnet build Source/Nursia.MonoGame.sln
 dotnet test Source/Nursia.MonoGame.sln
 ```
 
-## Run the Cube sample
+## Run the Primitives sample
 
 ```sh
-dotnet run --project Samples/Cube/Cube.MonoGame.csproj
+dotnet run --project Samples/Primitives/Primitives.MonoGame.csproj
 ```
 
 Controls:
@@ -25,10 +25,10 @@ Controls:
 
 ### Capture a screenshot
 
-The Cube sample can render, save a PNG and exit:
+The Primitives sample can render, save a PNG and exit:
 
 ```sh
-dotnet run --project Samples/Cube/Cube.MonoGame.csproj -- --screenshot docfx/images/samples-cube.png
+dotnet run --project Samples/Primitives/Primitives.MonoGame.csproj -- --screenshot docfx/images/samples-primitives.png
 ```
 
 Use `--frame <n>` to choose which zero-based frame is captured (default `10`).

@@ -2,7 +2,7 @@
 
 Nursia is a lightweight 3D rendering engine for MonoGame. Its scope is rendering only.
 
-![Cube sample](images/samples-cube.png)
+![Primitives sample](images/samples-primitives.png)
 
 ## Features
 

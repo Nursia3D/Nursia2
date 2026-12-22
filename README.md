@@ -2,7 +2,7 @@
 
 Lightweight 3D rendering engine for MonoGame. Rendering only.
 
-![Cube sample](docfx/images/samples-cube.png)
+![Primitives sample](docfx/images/samples-primitives.png)
 
 ## Documentation
 
@@ -14,8 +14,8 @@ See [docfx/](docfx/).
 | --- | ---: | ---: |
 | Nursia.MonoGame | 39.8 KB | 1886 |
 | Nursia.Tests | 16.0 KB | 648 |
-| Samples | 6.2 KB | 293 |
-| **Total** | **62.0 KB** | **2827** |
+| Samples | 7.9 KB | 346 |
+| **Total** | **63.7 KB** | **2880** |
 
 ## License
 

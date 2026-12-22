@@ -20,5 +20,5 @@
       href: scene-graph/mesh-nodes.md
 - name: Samples
   items:
-    - name: Cube
-      href: samples/cube.md
+    - name: Primitives
+      href: samples/primitives.md

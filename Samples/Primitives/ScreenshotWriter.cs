@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Cube;
+namespace Primitives;
 
 internal static class ScreenshotWriter
 {
