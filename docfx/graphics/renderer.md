@@ -12,13 +12,18 @@ must be set before clearing or drawing.
 ## RenderEnvironment
 
 `Nursia.Graphics.RenderEnvironment` holds environment settings applied by the renderer. For now
-it contains direct light properties, with defaults matching `RenderEnvironment.Default`:
+it contains direct light and fog properties, with defaults matching
+`RenderEnvironment.Default`:
 
 | Property | Description |
 | --- | --- |
 | `Vector3 LightDirection` | Direction the direct light travels; normalized automatically |
 | `Vector3 LightColor` | Color of the direct light |
 | `Vector3 AmbientLightColor` | Ambient light color |
+| `bool FogEnabled` | Whether fog is enabled |
+| `float FogStart` | Distance from the camera at which fogging begins |
+| `float FogEnd` | Distance from the camera at which fogging is fully applied |
+| `Vector3 FogColor` | Color of the fog |
 
 `RenderEnvironment.Default` provides a shared default environment.
 
@@ -29,8 +34,9 @@ it contains direct light properties, with defaults matching `RenderEnvironment.D
 2. `Clear(color)` clears the color and depth buffers.
 3. `Draw(part, world, effect)` draws a mesh part with the given effect. The renderer sets
    `World`, `View`, and `Projection` on effects implementing `IEffectTransforms`,
-   `CameraPosition` on effects implementing `IEffectTransforms2`, and direct light properties
-   from the environment on effects implementing `IEffectDirectLight`.
+   `CameraPosition` on effects implementing `IEffectTransforms2`, direct light properties from
+   the environment on effects implementing `IEffectDirectLight`, and fog properties from the
+   environment on effects implementing `IEffectFog`.
 4. `End()` finishes the frame.
 
 The frame must be ended even if drawing throws:
@@ -48,11 +54,11 @@ finally
 }
 ```
 
-## Lighting
+## Lighting and fog
 
-Lighting and material parameters belong to the effect attached to the mesh node. `Renderer`
-applies the direct light values from `RenderEnvironment` to effects that implement
-`IEffectDirectLight`.
+Lighting, fog, and material parameters belong to the effect attached to the mesh node. `Renderer`
+applies the direct light and fog values from `RenderEnvironment` to effects that implement
+`IEffectDirectLight` and `IEffectFog`.
 
 ## Statistics
 

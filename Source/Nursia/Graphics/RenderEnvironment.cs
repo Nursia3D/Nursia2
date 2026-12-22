@@ -10,6 +10,10 @@ public class RenderEnvironment
 	private Vector3 _lightDirection = Vector3.Normalize(new Vector3(-0.5f, -1f, -0.4f));
 	private Vector3 _lightColor = Vector3.One;
 	private Vector3 _ambientLightColor = new(0.35f);
+	private bool _fogEnabled;
+	private float _fogStart;
+	private float _fogEnd = 1f;
+	private Vector3 _fogColor;
 
 	/// <summary>
 	/// Gets the default render environment.
@@ -52,5 +56,41 @@ public class RenderEnvironment
 	{
 		get => _ambientLightColor;
 		set => _ambientLightColor = value;
+	}
+
+	/// <summary>
+	/// Gets or sets whether fog is enabled.
+	/// </summary>
+	public bool FogEnabled
+	{
+		get => _fogEnabled;
+		set => _fogEnabled = value;
+	}
+
+	/// <summary>
+	/// Gets or sets the distance from the camera at which fogging begins.
+	/// </summary>
+	public float FogStart
+	{
+		get => _fogStart;
+		set => _fogStart = value;
+	}
+
+	/// <summary>
+	/// Gets or sets the distance from the camera at which fogging is fully applied.
+	/// </summary>
+	public float FogEnd
+	{
+		get => _fogEnd;
+		set => _fogEnd = value;
+	}
+
+	/// <summary>
+	/// Gets or sets the color of the fog.
+	/// </summary>
+	public Vector3 FogColor
+	{
+		get => _fogColor;
+		set => _fogColor = value;
 	}
 }

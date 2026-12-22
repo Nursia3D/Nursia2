@@ -39,11 +39,26 @@ implementing the interface:
 | `Vector3 LightDirection` | Direction the directional light travels; normalized automatically |
 | `Vector3 LightColor` | Diffuse color of the directional light |
 
+## IEffectFog
+
+Effects that support fog implement `Microsoft.Xna.Framework.Graphics.IEffectFog`. `Renderer`
+sets these properties from `RenderEnvironment`:
+
+| Member | Description |
+| --- | --- |
+| `Vector3 FogColor` | Color of the fog |
+| `bool FogEnabled` | Whether fog is enabled |
+| `float FogEnd` | Distance from the camera at which fogging is fully applied |
+| `float FogStart` | Distance from the camera at which fogging begins |
+
+Fog is linear based on camera distance and blends toward `FogColor` between `FogStart` and
+`FogEnd`. If `FogStart` equals `FogEnd`, everything is fully fogged.
+
 ## BlinnPhongEffect
 
-`Nursia.Effects.BlinnPhongEffect` implements `IEffectTransforms2` and `IEffectDirectLight`.
-It is a Blinn-Phong effect for meshes and tracks dirty flags so parameter values are pushed to
-the shader only when changed:
+`Nursia.Effects.BlinnPhongEffect` implements `IEffectTransforms2`, `IEffectDirectLight`, and
+`IEffectFog`. It is a Blinn-Phong effect for meshes and tracks dirty flags so parameter values
+are pushed to the shader only when changed:
 
 | Property | Description |
 | --- | --- |
@@ -53,17 +68,25 @@ the shader only when changed:
 | `LightDirection` | Direction the directional light travels; normalized automatically |
 | `LightColor` | Diffuse color of the directional light |
 | `AmbientLightColor` | Ambient light color |
+| `FogEnabled` | Whether fog is enabled |
+| `FogStart` | Distance from the camera at which fogging begins |
+| `FogEnd` | Distance from the camera at which fogging is fully applied |
+| `FogColor` | Color of the fog |
 
 The effect always computes directional Blinn-Phong lighting.
 
 ## UnlitEffect
 
-`Nursia.Effects.UnlitEffect` implements `IEffectTransforms` and renders meshes without
-lighting.
+`Nursia.Effects.UnlitEffect` implements `IEffectTransforms` and `IEffectFog` and renders meshes
+without lighting.
 
 | Property | Description |
 | --- | --- |
 | `DiffuseColor` | Diffuse color of the rendered geometry |
+| `FogEnabled` | Whether fog is enabled |
+| `FogStart` | Distance from the camera at which fogging begins |
+| `FogEnd` | Distance from the camera at which fogging is fully applied |
+| `FogColor` | Color of the fog |
 
 ## Effect build pipeline
 

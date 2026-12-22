@@ -85,7 +85,10 @@ var camera = new Camera
 	AspectRatio = GraphicsDevice.Viewport.AspectRatio
 };
 var environment = RenderEnvironment.Default;
-var scene = new Scene();
+var scene = new Scene
+{
+	Environment = environment
+};
 ```
 
 In your draw loop:
@@ -93,7 +96,7 @@ In your draw loop:
 ```csharp
 camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
 
-renderer.Begin(camera, environment);
+renderer.Begin(camera, scene.Environment);
 try
 {
 	renderer.Clear(Color.Black);

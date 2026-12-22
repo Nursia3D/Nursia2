@@ -8,6 +8,7 @@ namespace Nursia.SceneGraph;
 public class Scene
 {
 	private SceneNode _root;
+	private RenderEnvironment _environment = new();
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Scene"/> class.
@@ -44,6 +45,22 @@ public class Scene
 		{
 			ArgumentNullException.ThrowIfNull(value);
 			_root = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets the render environment used by the scene.
+	/// </summary>
+	/// <exception cref="ArgumentNullException">
+	/// The assigned value is <see langword="null"/>.
+	/// </exception>
+	public RenderEnvironment Environment
+	{
+		get => _environment;
+		set
+		{
+			ArgumentNullException.ThrowIfNull(value);
+			_environment = value;
 		}
 	}
 

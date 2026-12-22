@@ -14,6 +14,10 @@ public sealed class RenderEnvironmentTests
 		Assert.Equal(Vector3.Normalize(new Vector3(-0.5f, -1f, -0.4f)), environment.LightDirection);
 		Assert.Equal(Vector3.One, environment.LightColor);
 		Assert.Equal(new Vector3(0.35f), environment.AmbientLightColor);
+		Assert.False(environment.FogEnabled);
+		Assert.Equal(0f, environment.FogStart);
+		Assert.Equal(1f, environment.FogEnd);
+		Assert.Equal(Vector3.Zero, environment.FogColor);
 	}
 
 	[Fact]
@@ -25,6 +29,10 @@ public sealed class RenderEnvironmentTests
 		Assert.Equal(Vector3.Normalize(new Vector3(-0.5f, -1f, -0.4f)), defaultEnvironment.LightDirection);
 		Assert.Equal(Vector3.One, defaultEnvironment.LightColor);
 		Assert.Equal(new Vector3(0.35f), defaultEnvironment.AmbientLightColor);
+		Assert.False(defaultEnvironment.FogEnabled);
+		Assert.Equal(0f, defaultEnvironment.FogStart);
+		Assert.Equal(1f, defaultEnvironment.FogEnd);
+		Assert.Equal(Vector3.Zero, defaultEnvironment.FogColor);
 	}
 
 	[Fact]
@@ -54,5 +62,22 @@ public sealed class RenderEnvironmentTests
 
 		Assert.Equal(new Vector3(1f, 0.5f, 0.25f), environment.LightColor);
 		Assert.Equal(new Vector3(0.1f, 0.2f, 0.3f), environment.AmbientLightColor);
+	}
+
+	[Fact]
+	public void FogProperties_CanBeSet()
+	{
+		var environment = new RenderEnvironment
+		{
+			FogEnabled = true,
+			FogStart = 10f,
+			FogEnd = 50f,
+			FogColor = new Vector3(0.1f, 0.2f, 0.3f)
+		};
+
+		Assert.True(environment.FogEnabled);
+		Assert.Equal(10f, environment.FogStart);
+		Assert.Equal(50f, environment.FogEnd);
+		Assert.Equal(new Vector3(0.1f, 0.2f, 0.3f), environment.FogColor);
 	}
 }

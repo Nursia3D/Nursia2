@@ -7,14 +7,15 @@
 | Property | Description |
 | --- | --- |
 | `Root` | Root `SceneNode` of the scene graph |
+| `Environment` | `RenderEnvironment` used when rendering the scene |
 
 ## Rendering
 
 `Scene.Render(Renderer)` calls `Root.Render(renderer)`. The renderer frame must already be
-open:
+open; pass `scene.Environment` to `Renderer.Begin`:
 
 ```csharp
-renderer.Begin(camera, environment);
+renderer.Begin(camera, scene.Environment);
 try
 {
 	renderer.Clear(Color.Black);

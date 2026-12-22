@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders meshes without lighting.
 /// </summary>
-public sealed class UnlitEffect : Effect, IEffectTransforms
+public sealed class UnlitEffect : Effect, IEffectTransforms, IEffectFog
 {
 	[Flags]
 	private enum DirtyFlags
@@ -14,16 +14,25 @@ public sealed class UnlitEffect : Effect, IEffectTransforms
 		None = 0,
 		WorldViewProjection = 1 << 0,
 		MaterialColor = 1 << 1,
-		All = WorldViewProjection | MaterialColor
+		Fog = 1 << 2,
+		FogColor = 1 << 3,
+		FogEnable = 1 << 4,
+		All = WorldViewProjection | MaterialColor | Fog | FogColor | FogEnable
 	}
 
 	private readonly EffectParameter _worldViewProjectionParam;
 	private readonly EffectParameter _diffuseColorParam;
+	private readonly EffectParameter _fogVectorParam;
+	private readonly EffectParameter _fogColorParam;
 
 	private Matrix _world = Matrix.Identity;
 	private Matrix _view = Matrix.Identity;
 	private Matrix _projection = Matrix.Identity;
 	private Vector4 _diffuseColor = Vector4.One;
+	private bool _fogEnabled;
+	private float _fogStart;
+	private float _fogEnd = 1f;
+	private Vector3 _fogColor;
 	private DirtyFlags dirtyFlags = DirtyFlags.All;
 
 	/// <summary>
@@ -37,6 +46,8 @@ public sealed class UnlitEffect : Effect, IEffectTransforms
 	{
 		_worldViewProjectionParam = GetParameter("WorldViewProjection");
 		_diffuseColorParam = GetParameter("DiffuseColor");
+		_fogVectorParam = GetParameter("FogVector");
+		_fogColorParam = GetParameter("FogColor");
 	}
 
 	/// <inheritdoc/>
@@ -46,7 +57,7 @@ public sealed class UnlitEffect : Effect, IEffectTransforms
 		set
 		{
 			_world = value;
-			dirtyFlags |= DirtyFlags.WorldViewProjection;
+			dirtyFlags |= DirtyFlags.WorldViewProjection | DirtyFlags.Fog;
 		}
 	}
 
@@ -57,7 +68,7 @@ public sealed class UnlitEffect : Effect, IEffectTransforms
 		set
 		{
 			_view = value;
-			dirtyFlags |= DirtyFlags.WorldViewProjection;
+			dirtyFlags |= DirtyFlags.WorldViewProjection | DirtyFlags.Fog;
 		}
 	}
 
@@ -86,6 +97,53 @@ public sealed class UnlitEffect : Effect, IEffectTransforms
 	}
 
 	/// <inheritdoc/>
+	public Vector3 FogColor
+	{
+		get => _fogColor;
+		set
+		{
+			_fogColor = value;
+			dirtyFlags |= DirtyFlags.FogColor;
+		}
+	}
+
+	/// <inheritdoc/>
+	public bool FogEnabled
+	{
+		get => _fogEnabled;
+		set
+		{
+			if (_fogEnabled != value)
+			{
+				_fogEnabled = value;
+				dirtyFlags |= DirtyFlags.FogEnable;
+			}
+		}
+	}
+
+	/// <inheritdoc/>
+	public float FogEnd
+	{
+		get => _fogEnd;
+		set
+		{
+			_fogEnd = value;
+			dirtyFlags |= DirtyFlags.Fog;
+		}
+	}
+
+	/// <inheritdoc/>
+	public float FogStart
+	{
+		get => _fogStart;
+		set
+		{
+			_fogStart = value;
+			dirtyFlags |= DirtyFlags.Fog;
+		}
+	}
+
+	/// <inheritdoc/>
 	protected override void OnApply()
 	{
 		base.OnApply();
@@ -101,6 +159,43 @@ public sealed class UnlitEffect : Effect, IEffectTransforms
 			_diffuseColorParam.SetValue(_diffuseColor);
 			dirtyFlags &= ~DirtyFlags.MaterialColor;
 		}
+
+		if ((dirtyFlags & DirtyFlags.FogColor) != 0)
+		{
+			_fogColorParam.SetValue(_fogColor);
+			dirtyFlags &= ~DirtyFlags.FogColor;
+		}
+
+		if (_fogEnabled)
+		{
+			if ((dirtyFlags & (DirtyFlags.Fog | DirtyFlags.FogEnable)) != 0)
+			{
+				SetFogVector(_world * _view);
+				dirtyFlags &= ~(DirtyFlags.Fog | DirtyFlags.FogEnable);
+			}
+		}
+		else if ((dirtyFlags & DirtyFlags.FogEnable) != 0)
+		{
+			_fogVectorParam.SetValue(Vector4.Zero);
+			dirtyFlags &= ~(DirtyFlags.Fog | DirtyFlags.FogEnable);
+		}
+	}
+
+	private void SetFogVector(Matrix worldView)
+	{
+		if (_fogStart == _fogEnd)
+		{
+			_fogVectorParam.SetValue(new Vector4(0f, 0f, 0f, 1f));
+			return;
+		}
+
+		float scale = 1f / (_fogStart - _fogEnd);
+		var fogVector = new Vector4(
+			worldView.M13 * scale,
+			worldView.M23 * scale,
+			worldView.M33 * scale,
+			(worldView.M43 + _fogStart) * scale);
+		_fogVectorParam.SetValue(fogVector);
 	}
 
 	private EffectParameter GetParameter(string name)

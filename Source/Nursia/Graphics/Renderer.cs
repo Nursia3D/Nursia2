@@ -137,6 +137,14 @@ public sealed class Renderer : IDisposable
 			directLight.AmbientLightColor = environment.AmbientLightColor;
 		}
 
+		if (effect is IEffectFog fog)
+		{
+			fog.FogEnabled = environment.FogEnabled;
+			fog.FogStart = environment.FogStart;
+			fog.FogEnd = environment.FogEnd;
+			fog.FogColor = environment.FogColor;
+		}
+
 		device.SetVertexBuffer(part.VertexBuffer);
 		device.Indices = part.IndexBuffer;
 

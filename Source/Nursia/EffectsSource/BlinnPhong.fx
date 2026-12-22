@@ -7,6 +7,8 @@ float3 CameraPosition;
 float3 LightDirection;
 float3 LightColor;
 float3 AmbientLightColor;
+float4 FogVector;
+float3 FogColor;
 
 struct VSInput
 {
@@ -19,6 +21,7 @@ struct VSOutput
 	float4 Position : SV_Position;
 	float3 WorldPosition : TEXCOORD0;
 	float3 WorldNormal : TEXCOORD1;
+	float FogFactor : TEXCOORD2;
 };
 
 VSOutput MainVS(VSInput input)
@@ -28,6 +31,7 @@ VSOutput MainVS(VSInput input)
 	output.Position = mul(input.Position, WorldViewProjection);
 	output.WorldPosition = mul(input.Position, World).xyz;
 	output.WorldNormal = mul(input.Normal, (float3x3)World);
+	output.FogFactor = saturate(dot(input.Position, FogVector));
 
 	return output;
 }
@@ -44,6 +48,7 @@ float4 MainPS(VSOutput input) : SV_Target
 
 	float3 rgb = AmbientLightColor * DiffuseColor.rgb
 		+ LightColor * (DiffuseColor.rgb * diffuse + SpecularColor.rgb * specular);
+	rgb = lerp(rgb, FogColor, input.FogFactor);
 
 	return float4(rgb, DiffuseColor.a);
 }

@@ -58,7 +58,19 @@ internal sealed class PrimitivesGame : Game
 	protected override void LoadContent()
 	{
 		_renderer = new Renderer();
-		_scene = new Scene();
+		_scene = new Scene
+		{
+			Environment = new RenderEnvironment
+			{
+				LightDirection = new Vector3(-0.5f, -1f, -0.4f),
+				LightColor = Vector3.One,
+				AmbientLightColor = new Vector3(0.35f),
+				FogEnabled = true,
+				FogStart = 10f,
+				FogEnd = 28f,
+				FogColor = new Color(24, 28, 36).ToVector3()
+			}
+		};
 
 		var random = new Random();
 
@@ -110,7 +122,7 @@ internal sealed class PrimitivesGame : Game
 		{
 			_camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
 
-			_renderer.Begin(_camera, RenderEnvironment.Default);
+			_renderer.Begin(_camera, _scene.Environment);
 			try
 			{
 				_renderer.Clear(new Color(24, 28, 36));

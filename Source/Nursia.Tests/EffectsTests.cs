@@ -21,7 +21,9 @@ public sealed class EffectsTests
 		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(BlinnPhongEffect)));
 		Assert.True(typeof(IEffectTransforms2).IsAssignableFrom(typeof(BlinnPhongEffect)));
 		Assert.True(typeof(IEffectDirectLight).IsAssignableFrom(typeof(BlinnPhongEffect)));
+		Assert.True(typeof(IEffectFog).IsAssignableFrom(typeof(BlinnPhongEffect)));
 		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(UnlitEffect)));
+		Assert.True(typeof(IEffectFog).IsAssignableFrom(typeof(UnlitEffect)));
 		Assert.False(typeof(IEffectTransforms2).IsAssignableFrom(typeof(UnlitEffect)));
 		Assert.False(typeof(IEffectDirectLight).IsAssignableFrom(typeof(UnlitEffect)));
 	}
@@ -50,6 +52,15 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
+	public void IEffectFog_HasFogProperties()
+	{
+		Assert.Equal(typeof(Vector3), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogColor))!.PropertyType);
+		Assert.Equal(typeof(bool), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogEnabled))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogEnd))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogStart))!.PropertyType);
+	}
+
+	[Fact]
 	public void MeshNodeBase_ExposesEffectProperty()
 	{
 		Assert.Equal(typeof(Effect), typeof(MeshNodeBase).GetProperty(nameof(MeshNodeBase.Effect))!.PropertyType);
@@ -64,6 +75,10 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(Vector3), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.LightDirection))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.LightColor))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.AmbientLightColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.FogColor))!.PropertyType);
+		Assert.Equal(typeof(bool), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.FogEnabled))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.FogEnd))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.FogStart))!.PropertyType);
 	}
 
 	[Fact]
@@ -84,6 +99,10 @@ public sealed class EffectsTests
 	public void UnlitEffect_ExposesDiffuseColor()
 	{
 		Assert.Equal(typeof(Vector4), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.DiffuseColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.FogColor))!.PropertyType);
+		Assert.Equal(typeof(bool), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.FogEnabled))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.FogEnd))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.FogStart))!.PropertyType);
 	}
 
 	[Fact]

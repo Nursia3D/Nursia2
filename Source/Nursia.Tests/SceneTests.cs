@@ -14,6 +14,23 @@ public sealed class SceneTests
 	}
 
 	[Fact]
+	public void Scene_HasDefaultEnvironment()
+	{
+		var scene = new Scene();
+
+		Assert.NotNull(scene.Environment);
+		Assert.False(scene.Environment.FogEnabled);
+	}
+
+	[Fact]
+	public void Scene_EnvironmentSetterWithNull_Throws()
+	{
+		var scene = new Scene();
+
+		Assert.Throws<ArgumentNullException>(() => scene.Environment = null!);
+	}
+
+	[Fact]
 	public void Scene_RootSetterWithNull_Throws()
 	{
 		var scene = new Scene();
