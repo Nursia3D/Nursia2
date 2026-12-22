@@ -38,6 +38,7 @@ internal sealed class TerrainGame : Game
 
 	private readonly string? _screenshotPath;
 	private readonly int _screenshotFrame;
+	private readonly bool _showTerrainLods;
 
 	private Renderer? _renderer;
 	private Scene? _scene;
@@ -48,7 +49,11 @@ internal sealed class TerrainGame : Game
 	private float _fps;
 	private int _drawFrame;
 
-	public TerrainGame(string? screenshotPath, int screenshotFrame, CameraOptions? cameraOptions = null)
+	public TerrainGame(
+		string? screenshotPath,
+		int screenshotFrame,
+		CameraOptions? cameraOptions = null,
+		bool showTerrainLods = false)
 	{
 		Nrs.Game = this;
 
@@ -62,6 +67,7 @@ internal sealed class TerrainGame : Game
 
 		_screenshotPath = screenshotPath;
 		_screenshotFrame = screenshotFrame;
+		_showTerrainLods = showTerrainLods;
 
 		_graphics = new GraphicsDeviceManager(this)
 		{
@@ -168,7 +174,10 @@ internal sealed class TerrainGame : Game
 
 		MyraEnvironment.Game = this;
 		Stylesheet.Current = DefaultAssets.DefaultStylesheet;
-		_debugOverlay = new DebugOverlay();
+		_debugOverlay = new DebugOverlay
+		{
+			ShowTerrainLods = _showTerrainLods
+		};
 		_desktop = new Desktop { Root = _debugOverlay };
 
 		_previousMouse = Mouse.GetState();

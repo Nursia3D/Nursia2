@@ -10,6 +10,15 @@ namespace Nursia.SceneGraph.Landscape;
 /// </summary>
 public sealed class TerrainNode : SceneNode, IDisposable
 {
+	private static readonly Vector4[] LodTintColors = new[]
+	{
+		new Vector4(1f, 0.2f, 0.85f, 0.55f),
+		new Vector4(0.1f, 0.85f, 1f, 0.55f),
+		new Vector4(1f, 0.9f, 0.15f, 0.55f),
+		new Vector4(1f, 0.3f, 0.1f, 0.55f),
+		new Vector4(0.2f, 1f, 0.35f, 0.55f)
+	};
+
 	private readonly HeightField _heightField;
 	private readonly Vector3 _scale;
 	private readonly int _patchSize;
@@ -247,9 +256,22 @@ public sealed class TerrainNode : SceneNode, IDisposable
 
 		Camera? camera = renderer.Camera;
 		Matrix world = GlobalTransform;
+		bool showLods = Nrs.Debug.ShowTerrainLods;
+
+		if (!showLods)
+		{
+			effect.DebugTint = Vector4.Zero;
+		}
+
 		foreach (TerrainPatch patch in _patches)
 		{
 			int level = patch.SelectLevel(camera, world);
+
+			if (showLods)
+			{
+				effect.DebugTint = LodTintColors[level % LodTintColors.Length];
+			}
+
 			renderer.Draw(patch.GetMeshPart(level), world, effect);
 		}
 

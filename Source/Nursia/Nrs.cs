@@ -6,7 +6,7 @@ namespace Nursia;
 /// <summary>
 /// Provides global access to the running MonoGame game and its graphics device.
 /// </summary>
-public static class Nrs
+public static partial class Nrs
 {
 	private static Game? _game;
 

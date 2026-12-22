@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Nursia;
 using Nursia.Graphics;
 
 namespace Terrain
@@ -8,6 +9,20 @@ namespace Terrain
 		public DebugOverlay()
 		{
 			BuildUI();
+
+			_terrainLodsCheck.IsCheckedChanged += (_, _) =>
+				Nrs.Debug.ShowTerrainLods = _terrainLodsCheck.IsChecked;
+			Nrs.Debug.ShowTerrainLods = _terrainLodsCheck.IsChecked;
+		}
+
+		public bool ShowTerrainLods
+		{
+			get => _terrainLodsCheck.IsChecked;
+			set
+			{
+				_terrainLodsCheck.IsChecked = value;
+				Nrs.Debug.ShowTerrainLods = value;
+			}
 		}
 
 		public void Update(

@@ -5,6 +5,7 @@ float3 LightColor;
 float3 AmbientLightColor;
 float4 FogVector;
 float3 FogColor;
+float4 DebugTint;
 float2 Repeat0;
 float2 Repeat1;
 float2 Repeat2;
@@ -117,6 +118,7 @@ float4 MainPS(VSOutput input) : SV_Target
 	float diffuse = saturate(dot(normal, lightDir));
 	rgb = AmbientLightColor * rgb + LightColor * rgb * diffuse;
 	rgb = lerp(rgb, FogColor, input.FogFactor);
+	rgb = lerp(rgb, DebugTint.rgb, DebugTint.a);
 
 	return float4(rgb, 1.0);
 }

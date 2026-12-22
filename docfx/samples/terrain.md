@@ -3,7 +3,8 @@
 `Samples/Terrain` renders a 4 km × 4 km procedural height-field terrain with four paint texture
 layers blended by a height/slope-based splat texture, LOD patches, vertical skirts, directional
 lighting, and fog. A Myra debug overlay shows FPS, time, camera position and angles, camera
-mode, draw calls, and triangle count.
+mode, draw calls, and triangle count. The `Terrain LODs` checkbox toggles
+`Nrs.Debug.ShowTerrainLods`, tinting each terrain patch according to its selected LOD.
 
 ![Terrain sample](../images/samples-terrain.png)
 
@@ -31,6 +32,7 @@ dotnet run --project Samples/Terrain/Terrain.MonoGame.csproj
   in degrees, for example `--camera 0,880,1900,0,-21.8,0`
 - `--screenshot <path>` — render, save a PNG, and exit
 - `--frame <n>` — choose the zero-based screenshot frame (default `10`)
+- `--terrain-lods` — enable terrain LOD coloring (`Nrs.Debug.ShowTerrainLods`)
 
 ## Controls
 

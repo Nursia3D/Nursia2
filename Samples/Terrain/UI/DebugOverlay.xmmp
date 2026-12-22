@@ -12,6 +12,9 @@
       <Label Id="_modeLabel" Text="Mode: FreeFly" />
       <Label Id="_drawCallsLabel" Text="Draw calls: 0" />
       <Label Id="_trianglesLabel" Text="Triangles: 0" />
+      <CheckButton Id="_terrainLodsCheck" CheckContentSpacing="4" Margin="0,6,0,0">
+        <Label Text="Terrain LODs" />
+      </CheckButton>
     </VerticalStackPanel>
   </Panel>
 </Project>

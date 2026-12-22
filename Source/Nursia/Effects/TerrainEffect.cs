@@ -20,7 +20,8 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 		FogEnable = 1 << 5,
 		Layers = 1 << 6,
 		SplatTexture = 1 << 7,
-		All = World | WorldViewProjection | Lighting | Fog | FogColor | FogEnable | Layers | SplatTexture
+		DebugTint = 1 << 8,
+		All = World | WorldViewProjection | Lighting | Fog | FogColor | FogEnable | Layers | SplatTexture | DebugTint
 	}
 
 	/// <summary>
@@ -35,6 +36,7 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 	private readonly EffectParameter _ambientLightColorParam;
 	private readonly EffectParameter _fogVectorParam;
 	private readonly EffectParameter _fogColorParam;
+	private readonly EffectParameter _debugTintParam;
 	private readonly EffectParameter _splatTextureParam;
 	private readonly EffectParameter[] _paintTextureParams;
 	private readonly EffectParameter[] _repeatParams;
@@ -51,6 +53,7 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 	private float _fogStart;
 	private float _fogEnd = 1f;
 	private Vector3 _fogColor;
+	private Vector4 _debugTint;
 	private Texture2D? _splatTexture;
 	private readonly Texture2D?[] _paintTextures = new Texture2D?[MaxLayers];
 	private readonly Vector2[] _repeats = new[] { Vector2.One, Vector2.One, Vector2.One, Vector2.One };
@@ -80,6 +83,7 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 		_ambientLightColorParam = GetParameter("AmbientLightColor");
 		_fogVectorParam = GetParameter("FogVector");
 		_fogColorParam = GetParameter("FogColor");
+		_debugTintParam = GetParameter("DebugTint");
 		_splatTextureParam = GetParameter("SplatTexture");
 
 		_paintTextureParams = new[]
@@ -289,10 +293,31 @@ public sealed class TerrainEffect : Effect, IEffectTransforms, IEffectDirectLigh
 		dirtyFlags |= DirtyFlags.Layers;
 	}
 
+	internal Vector4 DebugTint
+	{
+		get => _debugTint;
+		set
+		{
+			if (_debugTint == value)
+			{
+				return;
+			}
+
+			_debugTint = value;
+			dirtyFlags |= DirtyFlags.DebugTint;
+		}
+	}
+
 	/// <inheritdoc/>
 	protected override void OnApply()
 	{
 		base.OnApply();
+
+		if ((dirtyFlags & DirtyFlags.DebugTint) != 0)
+		{
+			_debugTintParam.SetValue(_debugTint);
+			dirtyFlags &= ~DirtyFlags.DebugTint;
+		}
 
 		if ((dirtyFlags & DirtyFlags.World) != 0)
 		{

@@ -3,6 +3,7 @@ using Terrain;
 string? screenshotPath = null;
 int screenshotFrame = 10;
 CameraOptions? cameraOptions = null;
+bool showTerrainLods = false;
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -38,12 +39,16 @@ for (int i = 0; i < args.Length; i++)
 			cameraOptions = parsedCamera;
 			break;
 
+		case "--terrain-lods":
+			showTerrainLods = true;
+			break;
+
 		default:
 			Console.Error.WriteLine($"Unknown argument: {args[i]}");
 			return 1;
 	}
 }
 
-using var game = new TerrainGame(screenshotPath, screenshotFrame, cameraOptions);
+using var game = new TerrainGame(screenshotPath, screenshotFrame, cameraOptions, showTerrainLods);
 game.Run();
 return 0;

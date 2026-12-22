@@ -76,6 +76,12 @@ It supports up to 4 paint textures with 4 repeats, 4 blend masks, and 4 color ti
 configured through `SetLayer`, plus one splat texture, directional lighting, and linear fog
 from `RenderEnvironment`. See [Effects](../graphics/effects.md#terraineffect).
 
+## Debug LOD coloring
+
+Set `Nrs.Debug.ShowTerrainLods = true` to tint every terrain patch with a color corresponding to
+its selected LOD level. The tint is applied during terrain rendering without changing the
+terrain layers.
+
 ## Example
 
 ```csharp

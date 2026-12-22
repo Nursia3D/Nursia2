@@ -22,4 +22,23 @@ public sealed class NrsTests
 	{
 		Assert.Throws<InvalidOperationException>(() => _ = Nrs.GraphicsDevice);
 	}
+
+	[Fact]
+	public void Debug_ShowTerrainLods_CanBeSet()
+	{
+		bool previous = Nrs.Debug.ShowTerrainLods;
+
+		try
+		{
+			Nrs.Debug.ShowTerrainLods = true;
+			Assert.True(Nrs.Debug.ShowTerrainLods);
+
+			Nrs.Debug.ShowTerrainLods = false;
+			Assert.False(Nrs.Debug.ShowTerrainLods);
+		}
+		finally
+		{
+			Nrs.Debug.ShowTerrainLods = previous;
+		}
+	}
 }
