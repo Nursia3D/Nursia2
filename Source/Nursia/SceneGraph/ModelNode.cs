@@ -10,6 +10,8 @@ namespace Nursia.SceneGraph;
 /// </summary>
 public sealed class ModelNode : SceneNode
 {
+	private readonly List<BoneAttachment> _boneAttachments = [];
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ModelNode"/> class.
 	/// </summary>
@@ -36,6 +38,162 @@ public sealed class ModelNode : SceneNode
 	/// </summary>
 	public Effect? Effect { get; set; }
 
+	/// <summary>
+	/// Gets the scene nodes attached to bones of this model.
+	/// </summary>
+	public IReadOnlyList<BoneAttachment> BoneAttachments => _boneAttachments;
+
+	/// <summary>
+	/// Attaches a scene node to the named bone with an identity local transform.
+	/// </summary>
+	/// <param name="node">The scene node to attach.</param>
+	/// <param name="boneName">The name of the bone to follow.</param>
+	/// <returns>The created bone attachment.</returns>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="node"/> or <paramref name="boneName"/> is <see langword="null"/>.
+	/// </exception>
+	/// <exception cref="ArgumentException">
+	/// The model has no bone with the specified name.
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// The node is already attached to a bone of this model.
+	/// </exception>
+	public BoneAttachment AttachToBone(SceneNode node, string boneName)
+	{
+		return AttachToBone(node, boneName, Matrix.Identity);
+	}
+
+	/// <summary>
+	/// Attaches a scene node to the named bone.
+	/// </summary>
+	/// <param name="node">The scene node to attach.</param>
+	/// <param name="boneName">The name of the bone to follow.</param>
+	/// <param name="localTransform">The transform of the attached node relative to the bone.</param>
+	/// <returns>The created bone attachment.</returns>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="node"/> or <paramref name="boneName"/> is <see langword="null"/>.
+	/// </exception>
+	/// <exception cref="ArgumentException">
+	/// The model has no bone with the specified name.
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// The node is already attached to a bone of this model.
+	/// </exception>
+	public BoneAttachment AttachToBone(SceneNode node, string boneName, Matrix localTransform)
+	{
+		ArgumentNullException.ThrowIfNull(node);
+		ArgumentNullException.ThrowIfNull(boneName);
+
+		DrModelBone bone = Instance.Model.FindBoneByName(boneName)
+			?? throw new ArgumentException($"The model has no bone named '{boneName}'.", nameof(boneName));
+
+		return AttachToBone(node, bone.Index, localTransform);
+	}
+
+	/// <summary>
+	/// Attaches a scene node to a bone by index with an identity local transform.
+	/// </summary>
+	/// <param name="node">The scene node to attach.</param>
+	/// <param name="boneIndex">The index of the bone in the model's bone collection.</param>
+	/// <returns>The created bone attachment.</returns>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="node"/> is <see langword="null"/>.
+	/// </exception>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// <paramref name="boneIndex"/> is outside the model's bone collection.
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// The node is already attached to a bone of this model.
+	/// </exception>
+	public BoneAttachment AttachToBone(SceneNode node, int boneIndex)
+	{
+		return AttachToBone(node, boneIndex, Matrix.Identity);
+	}
+
+	/// <summary>
+	/// Attaches a scene node to a bone by index. The node is added as a child of this node and
+	/// its local transform is updated from the bone transform when <see cref="UpdateBoneAttachments"/>
+	/// or <see cref="Render"/> is called.
+	/// </summary>
+	/// <param name="node">The scene node to attach.</param>
+	/// <param name="boneIndex">The index of the bone in the model's bone collection.</param>
+	/// <param name="localTransform">The transform of the attached node relative to the bone.</param>
+	/// <returns>The created bone attachment.</returns>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="node"/> is <see langword="null"/>.
+	/// </exception>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// <paramref name="boneIndex"/> is outside the model's bone collection.
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// The node is already attached to a bone of this model.
+	/// </exception>
+	public BoneAttachment AttachToBone(SceneNode node, int boneIndex, Matrix localTransform)
+	{
+		ArgumentNullException.ThrowIfNull(node);
+
+		if ((uint)boneIndex >= (uint)Instance.Model.Bones.Length)
+		{
+			throw new ArgumentOutOfRangeException(
+				nameof(boneIndex),
+				boneIndex,
+				"Bone index is outside the model's bone collection.");
+		}
+
+		foreach (BoneAttachment existing in _boneAttachments)
+		{
+			if (ReferenceEquals(existing.Node, node))
+			{
+				throw new InvalidOperationException(
+					"The node is already attached to a bone of this model.");
+			}
+		}
+
+		var attachment = new BoneAttachment(this, node, boneIndex, localTransform);
+		_boneAttachments.Add(attachment);
+		AddChild(node);
+		attachment.Apply(Instance.AbsoluteBoneTransforms);
+		return attachment;
+	}
+
+	/// <summary>
+	/// Removes a bone attachment and detaches its node from this model node.
+	/// </summary>
+	/// <param name="attachment">The attachment to remove.</param>
+	/// <returns><see langword="true"/> if the attachment was removed; otherwise, <see langword="false"/>.</returns>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="attachment"/> is <see langword="null"/>.
+	/// </exception>
+	public bool RemoveBoneAttachment(BoneAttachment attachment)
+	{
+		ArgumentNullException.ThrowIfNull(attachment);
+
+		if (!_boneAttachments.Remove(attachment))
+		{
+			return false;
+		}
+
+		if (ReferenceEquals(attachment.Node.Parent, this))
+		{
+			RemoveChild(attachment.Node);
+		}
+
+		return true;
+	}
+
+	/// <summary>
+	/// Updates the local transforms of all attached nodes from the current bone poses.
+	/// </summary>
+	public void UpdateBoneAttachments()
+	{
+		Matrix[] absoluteBoneTransforms = Instance.AbsoluteBoneTransforms;
+
+		foreach (BoneAttachment attachment in _boneAttachments)
+		{
+			attachment.Apply(absoluteBoneTransforms);
+		}
+	}
+
 	/// <inheritdoc/>
 	public override void Render(Renderer renderer)
 	{
@@ -45,6 +203,8 @@ public sealed class ModelNode : SceneNode
 		{
 			throw new InvalidOperationException("The node effect must be set before rendering.");
 		}
+
+		UpdateBoneAttachments();
 
 		Effect effect = Effect;
 		Matrix globalTransform = GlobalTransform;

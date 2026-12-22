@@ -1,105 +1,18 @@
-using Nursia;
 using Character;
 
-string? screenshotPath = null;
-int screenshotFrame = 10;
-DebugRenderType renderType = DebugRenderType.Normal;
-bool fxaaEnabled = true;
-bool wireframe = false;
-bool showBoundingSpheres = false;
-
-for (int i = 0; i < args.Length; i++)
+if (!CommandLineOptions.TryParse(args, out CommandLineOptions? options, out string? error))
 {
-	switch (args[i])
-	{
-		case "--screenshot":
-			if (++i >= args.Length)
-			{
-				Console.Error.WriteLine("--screenshot requires a file path.");
-				return 1;
-			}
-
-			screenshotPath = args[i];
-			break;
-
-		case "--frame":
-			if (++i >= args.Length || !int.TryParse(args[i], out screenshotFrame) || screenshotFrame < 0)
-			{
-				Console.Error.WriteLine("--frame requires a non-negative frame index.");
-				return 1;
-			}
-
-			break;
-
-		case "--fxaa":
-			fxaaEnabled = true;
-			break;
-
-		case "--no-fxaa":
-			fxaaEnabled = false;
-			break;
-
-		case "--render-type":
-			if (++i >= args.Length || !TryParseRenderType(args[i], out renderType))
-			{
-				Console.Error.WriteLine(
-					"--render-type requires normal, depth-buffer, or screen-buffer.");
-				return 1;
-			}
-
-			break;
-
-		case "--depth-buffer":
-			renderType = DebugRenderType.DepthBuffer;
-			break;
-
-		case "--screen-buffer":
-			renderType = DebugRenderType.ScreenBuffer;
-			break;
-
-		case "--wireframe":
-			wireframe = true;
-			break;
-
-		case "--show-bounding-spheres":
-			showBoundingSpheres = true;
-			break;
-
-		default:
-			Console.Error.WriteLine($"Unknown argument: {args[i]}");
-			return 1;
-	}
+	Console.Error.WriteLine(error);
+	CommandLineOptions.PrintUsage();
+	return 1;
 }
 
-using var game = new CharacterGame(
-	screenshotPath,
-	screenshotFrame,
-	renderType,
-	fxaaEnabled,
-	wireframe,
-	showBoundingSpheres);
+if (options!.HelpRequested)
+{
+	CommandLineOptions.PrintUsage();
+	return 0;
+}
+
+using var game = new CharacterGame(options);
 game.Run();
 return 0;
-
-static bool TryParseRenderType(string value, out DebugRenderType renderType)
-{
-	switch (value.ToLowerInvariant())
-	{
-		case "normal":
-			renderType = DebugRenderType.Normal;
-			return true;
-		case "depth-buffer":
-		case "depthbuffer":
-		case "depth":
-			renderType = DebugRenderType.DepthBuffer;
-			return true;
-		case "screen-buffer":
-		case "screenbuffer":
-		case "screen":
-			renderType = DebugRenderType.ScreenBuffer;
-			return true;
-		default:
-			renderType = DebugRenderType.Normal;
-			return false;
-	}
-}

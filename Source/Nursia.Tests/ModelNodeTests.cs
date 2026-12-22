@@ -14,6 +14,20 @@ public sealed class ModelNodeTests
 		return new DrModel(new DrModelBone("Root", null));
 	}
 
+	private static DrModel CreateHierarchyModel()
+	{
+		var root = new DrModelBone("Root", null)
+		{
+			Transform = Matrix.CreateTranslation(1f, 0f, 0f)
+		};
+		var child = new DrModelBone("Child", null)
+		{
+			Transform = Matrix.CreateTranslation(2f, 0f, 0f)
+		};
+		root.Children = [child];
+		return new DrModel(root);
+	}
+
 	[Fact]
 	public void Constructor_WithNullInstance_Throws()
 	{
@@ -51,5 +65,140 @@ public sealed class ModelNodeTests
 		using var renderer = new Renderer();
 
 		Assert.Throws<InvalidOperationException>(() => node.Render(renderer));
+	}
+
+	[Fact]
+	public void AttachToBone_ByName_AddsChildAndAppliesTransform()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+		var attached = new SceneNode();
+		Matrix localTransform = Matrix.CreateTranslation(0f, 1f, 0f);
+
+		BoneAttachment attachment = node.AttachToBone(attached, "Child", localTransform);
+
+		Assert.Same(attachment, Assert.Single(node.BoneAttachments));
+		Assert.Same(attached, attachment.Node);
+		Assert.Same(node, attached.Parent);
+		Assert.Equal(1, attachment.BoneIndex);
+		Assert.Equal("Child", attachment.Bone.Name);
+		Assert.Equal(
+			localTransform * node.Instance.AbsoluteBoneTransforms[1],
+			attached.LocalTransform);
+	}
+
+	[Fact]
+	public void AttachToBone_ByIndex_DefaultsToIdentityTransform()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+		var attached = new SceneNode();
+
+		BoneAttachment attachment = node.AttachToBone(attached, 0);
+
+		Assert.Same(attached, attachment.Node);
+		Assert.Equal(node.Instance.AbsoluteBoneTransforms[0], attached.LocalTransform);
+	}
+
+	[Fact]
+	public void AttachToBone_WithNullNode_Throws()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+
+		Assert.Throws<ArgumentNullException>(() => node.AttachToBone(null!, "Root"));
+		Assert.Throws<ArgumentNullException>(() => node.AttachToBone(null!, 0));
+	}
+
+	[Fact]
+	public void AttachToBone_WithUnknownBoneName_Throws()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+
+		Assert.Throws<ArgumentException>(
+			() => node.AttachToBone(new SceneNode(), "Missing"));
+	}
+
+	[Fact]
+	public void AttachToBone_WithInvalidBoneIndex_Throws()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+
+		Assert.Throws<ArgumentOutOfRangeException>(
+			() => node.AttachToBone(new SceneNode(), 2));
+		Assert.Throws<ArgumentOutOfRangeException>(
+			() => node.AttachToBone(new SceneNode(), -1));
+	}
+
+	[Fact]
+	public void AttachToBone_SameNodeTwice_Throws()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+		var attached = new SceneNode();
+		node.AttachToBone(attached, "Root");
+
+		Assert.Throws<InvalidOperationException>(() => node.AttachToBone(attached, "Child"));
+	}
+
+	[Fact]
+	public void UpdateBoneAttachments_TracksBonePoseChanges()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+		var attached = new SceneNode();
+		Matrix localTransform = Matrix.CreateTranslation(0f, 2f, 0f);
+		BoneAttachment attachment = node.AttachToBone(attached, "Child", localTransform);
+		Matrix newChildTransform = Matrix.CreateTranslation(5f, 0f, 0f);
+
+		node.Instance.SetLocalTransform(1, newChildTransform);
+		node.UpdateBoneAttachments();
+
+		Assert.Equal(
+			localTransform * node.Instance.AbsoluteBoneTransforms[1],
+			attached.LocalTransform);
+		Assert.Equal(1, attachment.BoneIndex);
+	}
+
+	[Fact]
+	public void BoneAttachment_RetargetAndTransformChangesApplyOnUpdate()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+		var attached = new SceneNode();
+		BoneAttachment attachment = node.AttachToBone(attached, "Child");
+		Matrix localTransform = Matrix.CreateTranslation(0f, 0f, 3f);
+
+		attachment.BoneIndex = 0;
+		attachment.LocalTransform = localTransform;
+		node.UpdateBoneAttachments();
+
+		Assert.Equal(0, attachment.BoneIndex);
+		Assert.Equal(
+			localTransform * node.Instance.AbsoluteBoneTransforms[0],
+			attached.LocalTransform);
+		Assert.Throws<ArgumentOutOfRangeException>(() => attachment.BoneIndex = 2);
+	}
+
+	[Fact]
+	public void RemoveBoneAttachment_RemovesNodeFromModel()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+		var attached = new SceneNode();
+		BoneAttachment attachment = node.AttachToBone(attached, "Root");
+
+		bool removed = node.RemoveBoneAttachment(attachment);
+
+		Assert.True(removed);
+		Assert.Empty(node.BoneAttachments);
+		Assert.Null(attached.Parent);
+		Assert.False(node.RemoveBoneAttachment(attachment));
+	}
+
+	[Fact]
+	public void BoneAttachment_Remove_DetachesFromModel()
+	{
+		var node = new ModelNode(new DrModelInstance(CreateHierarchyModel()));
+		var attached = new SceneNode();
+		BoneAttachment attachment = node.AttachToBone(attached, "Root");
+
+		attachment.Remove();
+
+		Assert.Empty(node.BoneAttachments);
+		Assert.Null(attached.Parent);
 	}
 }

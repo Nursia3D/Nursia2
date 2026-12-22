@@ -60,18 +60,20 @@ See [Terrain Sample](samples/terrain.md) for details and screenshot mode.
 dotnet run --project Samples/Character/Character.MonoGame.csproj
 ```
 
-The Character sample loads `mixamo.gltf`, plays its `Idle` animation on a `DrModelInstance`,
-and renders it through `ModelNode` using a skinned `BlinnPhongEffect`.
+The Character sample loads the Mixamo character and sword models, renders the skinned character
+and bone-attached sword through `ModelNode`, drives idle, run, jump, draw, sheath, and slash
+clips with `AnimationController`, and shows controls, stats, and animation-tree Myra panels.
 
 Controls:
 
 | Input | Action |
 | --- | --- |
-| `W`, `A`, `S`, `D` | Move along the camera's forward and right directions |
-| `Q`, `E` | Move down and up |
-| `Z`, `C` | Roll the camera |
-| Left mouse drag | Look around (yaw and pitch) |
-| `Esc` | Exit |
+| `W`, `A`, `S`, `D` | Move the character relative to its facing |
+| `Space` | Jump |
+| `R` | Draw or sheathe the sword |
+| Left click | Slash with the drawn sword |
+| Mouse | Turn the character and pitch the camera |
+| `Escape` | Toggle mouse lock |
 
 See [Character Sample](samples/character.md) for details and screenshot mode.
 

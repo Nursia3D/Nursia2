@@ -26,6 +26,10 @@ children. It throws `InvalidOperationException` if `Effect` is not set.
 | `ModelNode(DrModelInstance instance)` | Creates a node for the model instance |
 | `Instance` | The rendered `DrModelInstance` |
 | `Effect` | `Effect?` used to draw the model; must be set before rendering |
+| `BoneAttachments` | Bone attachments registered on this model node |
+| `AttachToBone(node, boneName/index, localTransform)` | Attaches a child node to a bone and returns a `BoneAttachment` |
+| `RemoveBoneAttachment(attachment)` | Removes an attachment and detaches its node |
+| `UpdateBoneAttachments()` | Updates attached node transforms from the current bone poses |
 | `Flags` | Initialized to `SceneNodeFlags.Renderable` |
 
 For each mesh part, `Render(Renderer)` computes:
@@ -38,6 +42,38 @@ Skinned models require an effect created for skinned meshes, such as
 `new BlinnPhongEffect(skinned: true)` or `new UnlitEffect(skinned: true)`. `Render` throws
 `InvalidOperationException` if `Effect` is not set or if the effect does not match the part's
 skinning state.
+
+### Bone attachments
+
+`ModelNode.AttachToBone` adds a `SceneNode` as a child of the model node and makes it follow a
+bone. The returned `BoneAttachment` exposes `Node`, `BoneIndex`, `Bone`, and `LocalTransform`
+(the offset relative to the bone). `Render` updates the attached node's local transform from the
+current bone pose before rendering the model and its children; `UpdateBoneAttachments` can be
+called manually after changing bone poses when the transform is needed before rendering.
+
+```csharp
+var characterNode = new ModelNode(new DrModelInstance(characterModel))
+{
+	Effect = new BlinnPhongEffect(skinned: true)
+};
+root.AddChild(characterNode);
+
+var swordNode = new ModelNode(new DrModelInstance(swordModel))
+{
+	Effect = swordEffect
+};
+BoneAttachment attachment = characterNode.AttachToBone(
+	swordNode,
+	"mixamorig:Spine",
+	SwordSheathedMount);
+
+// Retarget and re-orient the attachment, for example when the sword moves to the hand.
+attachment.BoneIndex = handBone.Index;
+attachment.LocalTransform = SwordDrawnMount;
+```
+
+`BoneAttachment.Remove()` (or `ModelNode.RemoveBoneAttachment`) removes the attachment and
+detaches the node from the model node.
 
 ## PrimitiveNodeBase
 
