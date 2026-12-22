@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Nursia.Effects;
 
 /// <summary>
-/// Default effect that renders with Blinn-Phong lighting.
+/// Effect that renders with Blinn-Phong lighting.
 /// </summary>
 public sealed class BlinnPhongEffect : BaseEffect
 {
@@ -17,7 +17,6 @@ public sealed class BlinnPhongEffect : BaseEffect
 	private readonly EffectParameter _lightDirectionParam;
 	private readonly EffectParameter _lightColorParam;
 	private readonly EffectParameter _ambientLightColorParam;
-	private readonly EffectParameter _useLightingParam;
 
 	private bool _isDirty = true;
 	private Vector3 _lightDirection = Vector3.Normalize(new Vector3(-0.5f, -1f, -0.4f));
@@ -26,7 +25,6 @@ public sealed class BlinnPhongEffect : BaseEffect
 	private Vector4 _diffuseColor = Vector4.One;
 	private Vector4 _specularColor = new(0.04f, 0.04f, 0.04f, 1f);
 	private float _specularPower = 32f;
-	private bool _useLighting = true;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BlinnPhongEffect"/> class.
@@ -46,7 +44,6 @@ public sealed class BlinnPhongEffect : BaseEffect
 		_lightDirectionParam = GetParameter("LightDirection");
 		_lightColorParam = GetParameter("LightColor");
 		_ambientLightColorParam = GetParameter("AmbientLightColor");
-		_useLightingParam = GetParameter("UseLighting");
 	}
 
 	/// <summary>
@@ -99,24 +96,6 @@ public sealed class BlinnPhongEffect : BaseEffect
 			}
 
 			_specularPower = value;
-			_isDirty = true;
-		}
-	}
-
-	/// <summary>
-	/// Gets or sets whether lighting is enabled.
-	/// </summary>
-	public bool UseLighting
-	{
-		get => _useLighting;
-		set
-		{
-			if (_useLighting == value)
-			{
-				return;
-			}
-
-			_useLighting = value;
 			_isDirty = true;
 		}
 	}
@@ -199,7 +178,6 @@ public sealed class BlinnPhongEffect : BaseEffect
 		_diffuseColorParam.SetValue(_diffuseColor);
 		_specularColorParam.SetValue(_specularColor);
 		_specularPowerParam.SetValue(_specularPower);
-		_useLightingParam.SetValue(_useLighting ? 1f : 0f);
 		_lightDirectionParam.SetValue(_lightDirection);
 		_lightColorParam.SetValue(_lightColor);
 		_ambientLightColorParam.SetValue(_ambientLightColor);

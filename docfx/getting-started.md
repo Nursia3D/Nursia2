@@ -1,8 +1,21 @@
 # Getting Started
 
-## Build and test
+## Prerequisites
+
+Nursia compiles its shaders from source. Install the effect tools once:
 
 ```sh
+dotnet tool install --global efscriptgen
+dotnet tool install --global dotnet-mgfxc --version 3.8.6.1
+```
+
+## Build and test
+
+Build the effects first (see [Effects](graphics/effects.md#effect-build-pipeline)):
+
+```sh
+efscriptgen Source/Nursia/EffectsSource
+Source/Nursia/EffectsSource/MonoGameOGL/compile_all.bat
 dotnet build Source/Nursia.MonoGame.sln
 dotnet test Source/Nursia.MonoGame.sln
 ```
@@ -63,6 +76,7 @@ with `PrivateAssets="all"`, so it does not force a backend on consumers.
 
 ```csharp
 using Nursia.Graphics;
+using Nursia.SceneGraph;
 
 var renderer = new Renderer();
 var camera = new Camera
@@ -70,6 +84,7 @@ var camera = new Camera
 	Position = new Vector3(0f, 2f, 6f),
 	AspectRatio = GraphicsDevice.Viewport.AspectRatio
 };
+var scene = new Scene();
 ```
 
 In your draw loop:
@@ -81,7 +96,7 @@ renderer.Begin(camera);
 try
 {
 	renderer.Clear(Color.Black);
-	renderer.Draw(instance, world);
+	scene.Render(renderer);
 }
 finally
 {

@@ -15,6 +15,7 @@ public sealed class EffectsTests
 	{
 		Assert.True(typeof(BaseEffect).IsSubclassOf(typeof(Effect)));
 		Assert.True(typeof(BlinnPhongEffect).IsSubclassOf(typeof(BaseEffect)));
+		Assert.True(typeof(UnlitEffect).IsSubclassOf(typeof(BaseEffect)));
 	}
 
 	[Fact]
@@ -56,7 +57,6 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(Vector4), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.DiffuseColor))!.PropertyType);
 		Assert.Equal(typeof(Vector4), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.SpecularColor))!.PropertyType);
 		Assert.Equal(typeof(float), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.SpecularPower))!.PropertyType);
-		Assert.Equal(typeof(bool), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.UseLighting))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.LightDirection))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.LightColor))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.AmbientLightColor))!.PropertyType);
@@ -74,5 +74,25 @@ public sealed class EffectsTests
 		var assembly = typeof(BlinnPhongEffect).Assembly;
 
 		Assert.Contains("Resources.Effects.BlinnPhong.efb", assembly.GetManifestResourceNames());
+	}
+
+	[Fact]
+	public void UnlitEffect_ExposesDiffuseColor()
+	{
+		Assert.Equal(typeof(Vector4), typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.DiffuseColor))!.PropertyType);
+	}
+
+	[Fact]
+	public void UnlitEffect_WithoutGame_Throws()
+	{
+		Assert.Throws<InvalidOperationException>(() => new UnlitEffect());
+	}
+
+	[Fact]
+	public void UnlitEffect_ResourceIsEmbedded()
+	{
+		var assembly = typeof(UnlitEffect).Assembly;
+
+		Assert.Contains("Resources.Effects.Unlit.efb", assembly.GetManifestResourceNames());
 	}
 }

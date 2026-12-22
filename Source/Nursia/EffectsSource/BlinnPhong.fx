@@ -7,7 +7,6 @@ float3 CameraPosition;
 float3 LightDirection;
 float3 LightColor;
 float3 AmbientLightColor;
-float UseLighting;
 
 struct VSInput
 {
@@ -35,23 +34,18 @@ VSOutput MainVS(VSInput input)
 
 float4 MainPS(VSOutput input) : SV_Target
 {
-	float4 color = DiffuseColor;
+	float3 normal = normalize(input.WorldNormal);
+	float3 lightDir = normalize(-LightDirection);
+	float3 viewDir = normalize(CameraPosition - input.WorldPosition);
+	float3 halfDir = normalize(lightDir + viewDir);
 
-	if (UseLighting > 0.5)
-	{
-		float3 normal = normalize(input.WorldNormal);
-		float3 lightDir = normalize(-LightDirection);
-		float3 viewDir = normalize(CameraPosition - input.WorldPosition);
-		float3 halfDir = normalize(lightDir + viewDir);
+	float diffuse = saturate(dot(normal, lightDir));
+	float specular = pow(saturate(dot(normal, halfDir)), max(SpecularPower, 1.0));
 
-		float diffuse = saturate(dot(normal, lightDir));
-		float specular = pow(saturate(dot(normal, halfDir)), max(SpecularPower, 1.0));
+	float3 rgb = AmbientLightColor * DiffuseColor.rgb
+		+ LightColor * (DiffuseColor.rgb * diffuse + SpecularColor.rgb * specular);
 
-		color.rgb = AmbientLightColor * color.rgb
-			+ LightColor * (color.rgb * diffuse + SpecularColor.rgb * specular);
-	}
-
-	return color;
+	return float4(rgb, DiffuseColor.a);
 }
 
 technique BlinnPhong

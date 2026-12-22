@@ -25,7 +25,7 @@ Source/
   Nursia/               engine source + Nursia.MonoGame.csproj
     Graphics/           low-level rendering (namespace Nursia.Graphics)
     Effects/            effect classes (namespace Nursia.Effects)
-    EffectsSource/      effect shader sources and efscriptgen build scripts
+    EffectsSource/      effect shader sources (.fx); build outputs are ignored
     SceneGraph/         scene graph hierarchy (namespace Nursia.SceneGraph)
       Primitives/       built-in primitive nodes (namespace Nursia.SceneGraph.Primitives)
   Nursia.Tests/         xUnit tests
@@ -60,13 +60,24 @@ AGENTS.md
 
 ### Effects
 
-- Effect source code lives in `Source/Nursia/EffectsSource/`.
-- Generate build scripts with `efscriptgen Source/Nursia/EffectsSource`, then compile with
-  `mgfxc` matching the MonoGame runtime version.
-- Compiled effect binaries under `EffectsSource/MonoGameOGL/bin/` are committed and embedded as
-  resources in `Nursia.MonoGame.csproj`, then loaded through XNAssets.
+- Effect source code lives in `Source/Nursia/EffectsSource/*.fx`.
+- Compiled effect binaries and generated build scripts are not committed; they are ignored by
+  git via `Source/Nursia/EffectsSource/*/`.
+- Build effects locally with `efscriptgen Source/Nursia/EffectsSource`, then `mgfxc` matching the
+  MonoGame runtime version (MonoGameOGL profile). Documented in `docfx/graphics/effects.md`.
+- `Nursia.MonoGame.csproj` embeds `EffectsSource/MonoGameOGL/bin/*.efb` as resources, loaded
+  through XNAssets at runtime.
 
 ## Build and test
+
+Build effects first (see `docfx/graphics/effects.md#effect-build-pipeline`):
+
+```sh
+efscriptgen Source/Nursia/EffectsSource
+Source/Nursia/EffectsSource/MonoGameOGL/compile_all.bat
+```
+
+Then build and test:
 
 ```sh
 dotnet build Source/Nursia.MonoGame.sln

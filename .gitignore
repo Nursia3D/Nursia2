@@ -7,5 +7,4 @@ obj/
 docfx/_site/
 docfx/api/
 docfx/obj/
-!Source/Nursia/EffectsSource/**/bin/
-!Source/Nursia/EffectsSource/**/bin/**
+Source/Nursia/EffectsSource/*/

@@ -38,34 +38,70 @@ pushed to the shader only when changed:
 | `DiffuseColor` | Diffuse color of the rendered geometry |
 | `SpecularColor` | Specular color of the rendered geometry |
 | `SpecularPower` | Blinn-Phong specular power |
-| `UseLighting` | Enables or disables lighting |
 | `LightDirection` | Direction the directional light travels; normalized automatically |
 | `LightColor` | Diffuse color of the directional light |
 | `AmbientLightColor` | Ambient light color |
 
-It renders with a directional Blinn-Phong light:
+The effect always computes directional Blinn-Phong lighting.
 
-- Diffuse color: `DrMaterial.BaseColorFactor`
-- Specular color: interpolated from `0.04` to the base color by `DrMaterial.MetallicFactor`
-- Specular power: `(1 - RoughnessFactor) * 128 + 1`
-- Unlit parts, line primitives, and parts without normals bypass lighting
+## UnlitEffect
 
-The effect binary is embedded in the assembly and loaded through XNAssets.
+`Nursia.Effects.UnlitEffect` renders meshes without lighting.
+
+| Property | Description |
+| --- | --- |
+| `DiffuseColor` | Diffuse color of the rendered geometry |
 
 ## Effect build pipeline
 
-- Source: `Source/Nursia/EffectsSource/BlinnPhong.fx`
-- Build scripts: generated with `efscriptgen Source/Nursia/EffectsSource`
-- Compilation: `mgfxc` matching the MonoGame runtime version (MonoGameOGL profile)
-- Output: `Source/Nursia/EffectsSource/MonoGameOGL/bin/BlinnPhong.efb`
-- Embedded resource: `Nursia.MonoGame.csproj` embeds `EffectsSource/MonoGameOGL/bin/*.efb` with
-  logical name `Resources.Effects.<file name>`
-- Runtime loading: `AssetManager.CreateResourceAssetManager(assembly, "Resources.Effects", false)`,
-  then `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`
+Effect sources live in `Source/Nursia/EffectsSource/`:
 
-Rebuild the effects with:
+- `BlinnPhong.fx`
+- `Unlit.fx`
+
+Compiled effect binaries and generated build scripts are **not** stored in the repository.
+They are generated locally into `Source/Nursia/EffectsSource/MonoGameOGL/` and ignored by git.
+
+### Prerequisites
+
+Install the effect tools (once):
+
+```sh
+dotnet tool install --global efscriptgen
+dotnet tool install --global dotnet-mgfxc --version 3.8.6.1
+```
+
+Use an `mgfxc` version matching the MonoGame runtime package version (`3.8.6.1` here).
+
+### Build
+
+1. Generate the build scripts:
 
 ```sh
 efscriptgen Source/Nursia/EffectsSource
+```
+
+2. Compile the effects:
+
+On Windows:
+
+```sh
 Source/Nursia/EffectsSource/MonoGameOGL/compile_all.bat
 ```
+
+Or invoke `mgfxc` directly:
+
+```sh
+mgfxc Source/Nursia/EffectsSource/BlinnPhong.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/BlinnPhong.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Unlit.efb /Profile:OpenGL
+```
+
+### Runtime loading
+
+- `Nursia.MonoGame.csproj` embeds `EffectsSource/MonoGameOGL/bin/*.efb` as resources with logical
+  name `Resources.Effects.<file name>`.
+- Effects are loaded at runtime through XNAssets:
+  `AssetManager.CreateResourceAssetManager(assembly, "Resources.Effects", false)`, then
+  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")` or `"Unlit.efb"`.
+
+Build the effects before running the sample or tests.
