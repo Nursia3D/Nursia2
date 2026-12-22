@@ -26,6 +26,8 @@ public sealed class Renderer : IDisposable
 	private RenderEnvironment? _environment;
 	private BasicEffect? _boundingSphereEffect;
 	private DrModelMeshPart? _boundingSphereMesh;
+	private SkyEffect? _skyEffect;
+	private VertexBuffer? _skyVertexBuffer;
 
 	/// <summary>
 	/// Gets the statistics for the current or last frame.
@@ -90,6 +92,65 @@ public sealed class Renderer : IDisposable
 	}
 
 	/// <summary>
+	/// Draws the procedural sky defined by the current frame's render environment.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">
+	/// A renderer frame is not open.
+	/// </exception>
+	public void DrawSky()
+	{
+		ThrowIfDisposed();
+		EnsureFrameOpen();
+
+		RenderEnvironment environment = _environment!;
+		if (!environment.SkyEnabled)
+		{
+			return;
+		}
+
+		GraphicsDevice device = Nrs.GraphicsDevice;
+		EnsureSkyResources(device);
+
+		Camera camera = _camera!;
+		SkyEffect effect = _skyEffect!;
+		effect.InverseViewProjection = Matrix.Invert(camera.View * camera.Projection);
+		effect.CameraPosition = camera.Position;
+		effect.SunDirection = -environment.LightDirection;
+		effect.SunColor = environment.LightColor;
+		effect.ZenithColor = environment.SkyZenithColor;
+		effect.HorizonColor = environment.SkyHorizonColor;
+		effect.GroundColor = environment.SkyGroundColor;
+		effect.SunSize = environment.SkySunSize;
+		effect.AtmosphereStrength = environment.SkyAtmosphereStrength;
+
+		BlendState oldBlendState = device.BlendState;
+		DepthStencilState oldDepthStencilState = device.DepthStencilState;
+		RasterizerState oldRasterizerState = device.RasterizerState;
+		IndexBuffer? oldIndices = device.Indices;
+
+		device.BlendState = BlendState.Opaque;
+		device.DepthStencilState = DepthStencilState.None;
+		device.RasterizerState = RasterizerState.CullNone;
+		device.SetVertexBuffer(_skyVertexBuffer);
+		device.Indices = null;
+
+		foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+		{
+			pass.Apply();
+
+			device.DrawPrimitives(PrimitiveType.TriangleList, 0, 1);
+
+			++Statistics.DrawCalls;
+			++Statistics.Triangles;
+		}
+
+		device.BlendState = oldBlendState;
+		device.DepthStencilState = oldDepthStencilState;
+		device.RasterizerState = oldRasterizerState;
+		device.Indices = oldIndices;
+	}
+
+	/// <summary>
 	/// Draws the specified mesh part using the specified effect.
 	/// </summary>
 	/// <param name="part">The mesh part to draw.</param>
@@ -126,8 +187,12 @@ public sealed class Renderer : IDisposable
 	{
 		_boundingSphereMesh?.Dispose();
 		_boundingSphereEffect?.Dispose();
+		_skyVertexBuffer?.Dispose();
+		_skyEffect?.Dispose();
 		_boundingSphereMesh = null;
 		_boundingSphereEffect = null;
+		_skyVertexBuffer = null;
+		_skyEffect = null;
 		_disposed = true;
 	}
 
@@ -296,6 +361,27 @@ public sealed class Renderer : IDisposable
 			VertexColorEnabled = false
 		};
 		_boundingSphereMesh = MeshPrimitives.CreateSphereLines(device, 1f, 16, 8);
+	}
+
+	private void EnsureSkyResources(GraphicsDevice device)
+	{
+		if (_skyVertexBuffer is not null)
+		{
+			return;
+		}
+
+		_skyVertexBuffer = new VertexBuffer(
+			device,
+			VertexPositionTexture.VertexDeclaration,
+			3,
+			BufferUsage.WriteOnly);
+		_skyVertexBuffer.SetData(new[]
+		{
+			new VertexPositionTexture(new Vector3(-1f, -1f, 0f), new Vector2(-1f, -1f)),
+			new VertexPositionTexture(new Vector3(3f, -1f, 0f), new Vector2(3f, -1f)),
+			new VertexPositionTexture(new Vector3(-1f, 3f, 0f), new Vector2(-1f, 3f))
+		});
+		_skyEffect = new SkyEffect();
 	}
 
 	private void EnsureFrameOpen()

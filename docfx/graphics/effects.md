@@ -128,11 +128,32 @@ Layers are configured with `SetLayer(int index, Texture2D? texture, Vector2 repe
 paint layers. When `null`, a white texture is used. For example, the red channel weight uses
 `BlendMask = new Vector4(1, 0, 0, 0)`.
 
+## SkyEffect
+
+`Nursia.Effects.SkyEffect` renders the procedural sky as a full-screen pass. It reconstructs
+camera view rays from the inverse view-projection matrix and shades a zenith-to-horizon
+gradient, horizon haze, sun halo, and sun disc:
+
+| Property | Description |
+| --- | --- |
+| `InverseViewProjection` | Inverse of the camera's view-projection matrix |
+| `CameraPosition` | World-space camera position |
+| `SunDirection` | Direction toward the sun; normalized automatically |
+| `SunColor` | Color of the sun |
+| `ZenithColor` | Sky color at the zenith |
+| `HorizonColor` | Sky color at the horizon |
+| `GroundColor` | Sky color below the horizon |
+| `SunSize` | Angular radius of the sun disc in radians |
+| `AtmosphereStrength` | Strength of atmospheric haze and sun glow |
+
+`Renderer.DrawSky` configures the effect from `RenderEnvironment`.
+
 ## Effect build pipeline
 
 Effect sources live in `Source/Nursia/EffectsSource/`:
 
 - `BlinnPhong.fx`
+- `Sky.fx`
 - `Terrain.fx`
 - `Unlit.fx`
 
@@ -170,6 +191,7 @@ Or invoke `mgfxc` directly:
 
 ```sh
 mgfxc Source/Nursia/EffectsSource/BlinnPhong.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/BlinnPhong.efb /Profile:OpenGL
+mgfxc Source/Nursia/EffectsSource/Sky.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Sky.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Terrain.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Terrain.efb /Profile:OpenGL
 mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameOGL/bin/Unlit.efb /Profile:OpenGL
 ```
@@ -180,6 +202,7 @@ mgfxc Source/Nursia/EffectsSource/Unlit.fx Source/Nursia/EffectsSource/MonoGameO
   name `Resources.Effects.<file name>`.
 - Effects are loaded at runtime through XNAssets:
   `AssetManager.CreateResourceAssetManager(assembly, "Resources.Effects", false)`, then
-  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`, `"Terrain.efb"`, or `"Unlit.efb"`.
+  `LoadEffect(Nrs.GraphicsDevice, "BlinnPhong.efb")`, `"Sky.efb"`, `"Terrain.efb"`, or
+  `"Unlit.efb"`.
 
 Build the effects before running the sample or tests.

@@ -11,8 +11,8 @@ must be set before clearing or drawing.
 
 ## RenderEnvironment
 
-`Nursia.Graphics.RenderEnvironment` holds environment settings applied by the renderer. For now
-it contains direct light and fog properties, with defaults matching
+`Nursia.Graphics.RenderEnvironment` holds environment settings applied by the renderer. It
+contains direct light, fog, and sky properties, with defaults matching
 `RenderEnvironment.Default`:
 
 | Property | Description |
@@ -24,6 +24,14 @@ it contains direct light and fog properties, with defaults matching
 | `float FogStart` | Distance from the camera at which fogging begins |
 | `float FogEnd` | Distance from the camera at which fogging is fully applied |
 | `Vector3 FogColor` | Color of the fog |
+| `bool SkyEnabled` | Whether the procedural sky is rendered |
+| `Vector3 SkyZenithColor` | Sky color at the zenith |
+| `Vector3 SkyHorizonColor` | Sky color at the horizon |
+| `Vector3 SkyGroundColor` | Sky color below the horizon |
+| `float SkySunSize` | Angular radius of the sun disc in radians |
+| `float SkyAtmosphereStrength` | Strength of atmospheric haze and sun glow |
+
+The sun direction is the opposite of `LightDirection`, and the sun color is `LightColor`.
 
 `RenderEnvironment.Default` provides a shared default environment.
 
@@ -33,7 +41,9 @@ it contains direct light and fog properties, with defaults matching
    `Statistics`, restores the default opaque blend state, default depth-stencil state, and
    `RasterizerState.CullCounterClockwise`, and starts a frame.
 2. `Clear(color)` clears the color and depth buffers.
-3. `Draw(part, world, effect)` culls the mesh part against the camera frustum using
+3. `DrawSky()` draws the procedural sky defined by the frame environment when `SkyEnabled` is
+   true. `Scene.Render` calls this automatically before rendering the scene graph.
+4. `Draw(part, world, effect)` culls the mesh part against the camera frustum using
    `part.BoundingSphere` transformed by `world`, then draws it with the given effect. Culled
    parts are skipped without affecting `Statistics`. The renderer sets
    `World`, `View`, and `Projection` on effects implementing `IEffectTransforms`,
@@ -42,7 +52,7 @@ it contains direct light and fog properties, with defaults matching
    environment on effects implementing `IEffectFog`. Optional `BlendState`, `DepthStencilState`,
    and `RasterizerState` values from a `BaseEffect` override the frame's default states for the
    draw and are restored afterward.
-4. `End()` finishes the frame.
+5. `End()` finishes the frame.
 
 The frame must be ended even if drawing throws:
 

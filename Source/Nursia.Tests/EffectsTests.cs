@@ -15,6 +15,7 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(BaseEffect), typeof(BlinnPhongEffect).BaseType);
 		Assert.Equal(typeof(BaseEffect), typeof(UnlitEffect).BaseType);
 		Assert.Equal(typeof(BaseEffect), typeof(TerrainEffect).BaseType);
+		Assert.Equal(typeof(BaseEffect), typeof(SkyEffect).BaseType);
 	}
 
 	[Fact]
@@ -31,6 +32,7 @@ public sealed class EffectsTests
 		Assert.True(typeof(BlinnPhongEffect).IsSubclassOf(typeof(Effect)));
 		Assert.True(typeof(UnlitEffect).IsSubclassOf(typeof(Effect)));
 		Assert.True(typeof(TerrainEffect).IsSubclassOf(typeof(Effect)));
+		Assert.True(typeof(SkyEffect).IsSubclassOf(typeof(Effect)));
 	}
 
 	[Fact]
@@ -166,5 +168,33 @@ public sealed class EffectsTests
 		var assembly = typeof(TerrainEffect).Assembly;
 
 		Assert.Contains("Resources.Effects.Terrain.efb", assembly.GetManifestResourceNames());
+	}
+
+	[Fact]
+	public void SkyEffect_ExposesSkyProperties()
+	{
+		Assert.Equal(typeof(Matrix), typeof(SkyEffect).GetProperty(nameof(SkyEffect.InverseViewProjection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(SkyEffect).GetProperty(nameof(SkyEffect.CameraPosition))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(SkyEffect).GetProperty(nameof(SkyEffect.SunDirection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(SkyEffect).GetProperty(nameof(SkyEffect.SunColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(SkyEffect).GetProperty(nameof(SkyEffect.ZenithColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(SkyEffect).GetProperty(nameof(SkyEffect.HorizonColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(SkyEffect).GetProperty(nameof(SkyEffect.GroundColor))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(SkyEffect).GetProperty(nameof(SkyEffect.SunSize))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(SkyEffect).GetProperty(nameof(SkyEffect.AtmosphereStrength))!.PropertyType);
+	}
+
+	[Fact]
+	public void SkyEffect_WithoutGame_Throws()
+	{
+		Assert.Throws<InvalidOperationException>(() => new SkyEffect());
+	}
+
+	[Fact]
+	public void SkyEffect_ResourceIsEmbedded()
+	{
+		var assembly = typeof(SkyEffect).Assembly;
+
+		Assert.Contains("Resources.Effects.Sky.efb", assembly.GetManifestResourceNames());
 	}
 }

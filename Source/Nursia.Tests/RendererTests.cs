@@ -25,6 +25,14 @@ public sealed class RendererTests
 	}
 
 	[Fact]
+	public void DrawSky_WithoutOpenFrame_Throws()
+	{
+		using var renderer = new Renderer();
+
+		Assert.Throws<InvalidOperationException>(() => renderer.DrawSky());
+	}
+
+	[Fact]
 	public void FrustumCulling_DetectsVisibleAndCulledSpheres()
 	{
 		var camera = new Camera

@@ -18,6 +18,12 @@ public sealed class RenderEnvironmentTests
 		Assert.Equal(0f, environment.FogStart);
 		Assert.Equal(1f, environment.FogEnd);
 		Assert.Equal(Vector3.Zero, environment.FogColor);
+		Assert.True(environment.SkyEnabled);
+		Assert.Equal(new Vector3(0.12f, 0.34f, 0.72f), environment.SkyZenithColor);
+		Assert.Equal(new Vector3(0.62f, 0.78f, 0.92f), environment.SkyHorizonColor);
+		Assert.Equal(new Vector3(0.22f, 0.26f, 0.30f), environment.SkyGroundColor);
+		Assert.Equal(0.012f, environment.SkySunSize);
+		Assert.Equal(1f, environment.SkyAtmosphereStrength);
 	}
 
 	[Fact]
@@ -33,6 +39,12 @@ public sealed class RenderEnvironmentTests
 		Assert.Equal(0f, defaultEnvironment.FogStart);
 		Assert.Equal(1f, defaultEnvironment.FogEnd);
 		Assert.Equal(Vector3.Zero, defaultEnvironment.FogColor);
+		Assert.True(defaultEnvironment.SkyEnabled);
+		Assert.Equal(new Vector3(0.12f, 0.34f, 0.72f), defaultEnvironment.SkyZenithColor);
+		Assert.Equal(new Vector3(0.62f, 0.78f, 0.92f), defaultEnvironment.SkyHorizonColor);
+		Assert.Equal(new Vector3(0.22f, 0.26f, 0.30f), defaultEnvironment.SkyGroundColor);
+		Assert.Equal(0.012f, defaultEnvironment.SkySunSize);
+		Assert.Equal(1f, defaultEnvironment.SkyAtmosphereStrength);
 	}
 
 	[Fact]
@@ -79,5 +91,26 @@ public sealed class RenderEnvironmentTests
 		Assert.Equal(10f, environment.FogStart);
 		Assert.Equal(50f, environment.FogEnd);
 		Assert.Equal(new Vector3(0.1f, 0.2f, 0.3f), environment.FogColor);
+	}
+
+	[Fact]
+	public void SkyProperties_CanBeSet()
+	{
+		var environment = new RenderEnvironment
+		{
+			SkyEnabled = false,
+			SkyZenithColor = new Vector3(0.1f, 0.2f, 0.3f),
+			SkyHorizonColor = new Vector3(0.4f, 0.5f, 0.6f),
+			SkyGroundColor = new Vector3(0.7f, 0.8f, 0.9f),
+			SkySunSize = 0.05f,
+			SkyAtmosphereStrength = 0.5f
+		};
+
+		Assert.False(environment.SkyEnabled);
+		Assert.Equal(new Vector3(0.1f, 0.2f, 0.3f), environment.SkyZenithColor);
+		Assert.Equal(new Vector3(0.4f, 0.5f, 0.6f), environment.SkyHorizonColor);
+		Assert.Equal(new Vector3(0.7f, 0.8f, 0.9f), environment.SkyGroundColor);
+		Assert.Equal(0.05f, environment.SkySunSize);
+		Assert.Equal(0.5f, environment.SkyAtmosphereStrength);
 	}
 }

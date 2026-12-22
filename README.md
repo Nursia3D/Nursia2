@@ -14,10 +14,10 @@ See [docfx/](docfx/).
 
 | Project | Size | LoC |
 | --- | ---: | ---: |
-| Nursia.MonoGame | 90.5 KB | 3863 |
-| Nursia.Tests | 42.1 KB | 1424 |
-| Samples | 38.8 KB | 1529 |
-| **Total** | **171.4 KB** | **6816** |
+| Nursia.MonoGame | 100.0 KB | 4249 |
+| Nursia.Tests | 45.2 KB | 1495 |
+| Samples | 38.9 KB | 1530 |
+| **Total** | **184.2 KB** | **7274** |
 
 ## License
 

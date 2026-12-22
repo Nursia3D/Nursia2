@@ -14,6 +14,12 @@ public class RenderEnvironment
 	private float _fogStart;
 	private float _fogEnd = 1f;
 	private Vector3 _fogColor;
+	private bool _skyEnabled = true;
+	private Vector3 _skyZenithColor = new(0.12f, 0.34f, 0.72f);
+	private Vector3 _skyHorizonColor = new(0.62f, 0.78f, 0.92f);
+	private Vector3 _skyGroundColor = new(0.22f, 0.26f, 0.30f);
+	private float _skySunSize = 0.012f;
+	private float _skyAtmosphereStrength = 1f;
 
 	/// <summary>
 	/// Gets the default render environment.
@@ -92,5 +98,59 @@ public class RenderEnvironment
 	{
 		get => _fogColor;
 		set => _fogColor = value;
+	}
+
+	/// <summary>
+	/// Gets or sets whether the procedural sky is rendered.
+	/// </summary>
+	public bool SkyEnabled
+	{
+		get => _skyEnabled;
+		set => _skyEnabled = value;
+	}
+
+	/// <summary>
+	/// Gets or sets the sky color at the zenith.
+	/// </summary>
+	public Vector3 SkyZenithColor
+	{
+		get => _skyZenithColor;
+		set => _skyZenithColor = value;
+	}
+
+	/// <summary>
+	/// Gets or sets the sky color at the horizon.
+	/// </summary>
+	public Vector3 SkyHorizonColor
+	{
+		get => _skyHorizonColor;
+		set => _skyHorizonColor = value;
+	}
+
+	/// <summary>
+	/// Gets or sets the sky color below the horizon.
+	/// </summary>
+	public Vector3 SkyGroundColor
+	{
+		get => _skyGroundColor;
+		set => _skyGroundColor = value;
+	}
+
+	/// <summary>
+	/// Gets or sets the angular radius of the sun disc in radians.
+	/// </summary>
+	public float SkySunSize
+	{
+		get => _skySunSize;
+		set => _skySunSize = value;
+	}
+
+	/// <summary>
+	/// Gets or sets the strength of the atmospheric haze and sun glow.
+	/// </summary>
+	public float SkyAtmosphereStrength
+	{
+		get => _skyAtmosphereStrength;
+		set => _skyAtmosphereStrength = value;
 	}
 }

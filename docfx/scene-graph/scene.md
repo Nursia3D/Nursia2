@@ -11,8 +11,9 @@
 
 ## Rendering
 
-`Scene.Render(Renderer)` calls `Root.Render(renderer)`. The renderer frame must already be
-open; pass `scene.Environment` to `Renderer.Begin`:
+`Scene.Render(Renderer)` draws the procedural sky using the renderer's environment, then calls
+`Root.Render(renderer)`. The renderer frame must already be open; pass `scene.Environment` to
+`Renderer.Begin`:
 
 ```csharp
 renderer.Begin(camera, scene.Environment);
