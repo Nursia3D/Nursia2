@@ -10,3 +10,4 @@
 | Sword model (`Samples/Character/Assets/sword.gltf`, `sword.bin`) | https://github.com/Nursia3D/Nursia2 | MIT | Procedurally generated sword mounted on the character's back and right hand in the Character sample |
 | Racing car model (`Samples/RacingGame/Assets/Models/car.glb`) | https://github.com/Nursia3D/Nursia2 | MIT | Procedurally generated car and wheel nodes for the Racing sample (`Tools/generate_assets.py`, Blender) |
 | Racing tree models (`Samples/RacingGame/Assets/Models/tree_pine.glb`, `tree_broadleaf.glb`) | https://github.com/Nursia3D/Nursia2 | MIT | Procedurally generated tall pine and broadleaf trees for the Racing sample (`Tools/generate_assets.py`, Blender) |
+| Racing start marker model (`Samples/RacingGame/Assets/Models/start_marker.glb`) | https://github.com/Nursia3D/Nursia2 | MIT | Procedurally generated checkered start/finish line and gantry for the Racing sample (`Tools/generate_assets.py`, Blender) |

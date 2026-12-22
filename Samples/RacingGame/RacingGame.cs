@@ -34,18 +34,20 @@ internal sealed class RacingGame : Game
 	private readonly List<Texture2D> _textures = [];
 	private readonly List<InstancedMeshNode> _treeInstances = [];
 	private readonly List<OpponentCar> _opponents = [];
+	private ModelNode? _startMarkerNode;
 
 	private static readonly OpponentDefinition[] OpponentDefinitions =
 	[
-		new(new Vector4(0.06f, 0.24f, 0.82f, 1f), 7f, -3.8f, 23.6f),
-		new(new Vector4(0.92f, 0.68f, 0.06f, 1f), 7f, 3.8f, 22.9f),
-		new(new Vector4(0.08f, 0.62f, 0.22f, 1f), 14f, -3.8f, 22.1f),
-		new(new Vector4(0.48f, 0.16f, 0.78f, 1f), 14f, 3.8f, 21.3f),
-		new(new Vector4(0.05f, 0.65f, 0.72f, 1f), 21f, 0f, 20.6f)
+		new(new Vector4(0.06f, 0.24f, 0.82f, 1f), 6f, -3.8f, 23.6f),
+		new(new Vector4(0.92f, 0.68f, 0.06f, 1f), 6f, 3.8f, 22.9f),
+		new(new Vector4(0.08f, 0.62f, 0.22f, 1f), 12f, -3.8f, 22.1f),
+		new(new Vector4(0.48f, 0.16f, 0.78f, 1f), 12f, 3.8f, 21.3f),
+		new(new Vector4(0.05f, 0.65f, 0.72f, 1f), 18f, 0f, 20.6f)
 	];
 
 	private AssetManager? _assetManager;
 	private DrModel? _carModel;
+	private DrModel? _startMarkerModel;
 	private DrModel? _pineTreeModel;
 	private DrModel? _broadleafTreeModel;
 	private Scene? _scene;
@@ -67,6 +69,7 @@ internal sealed class RacingGame : Game
 	private float _countdownRemaining = CountdownDuration;
 	private float _goDisplayRemaining;
 	private bool _raceStarted;
+	private bool _hasStartedLap;
 	private bool _hasLastProgress;
 	private bool _resetWasDown;
 	private long _lastFrameTimestamp;
@@ -105,6 +108,7 @@ internal sealed class RacingGame : Game
 		_assetManager = AssetManager.CreateFileAssetManager(
 			Path.Combine(AppContext.BaseDirectory, "Assets"));
 		_carModel = _assetManager.LoadDrModel(Nrs.GraphicsDevice, "Models/car.glb");
+		_startMarkerModel = _assetManager.LoadDrModel(Nrs.GraphicsDevice, "Models/start_marker.glb");
 		_pineTreeModel = _assetManager.LoadDrModel(Nrs.GraphicsDevice, "Models/tree_pine.glb");
 		_broadleafTreeModel = _assetManager.LoadDrModel(Nrs.GraphicsDevice, "Models/tree_broadleaf.glb");
 
@@ -142,6 +146,10 @@ internal sealed class RacingGame : Game
 			LocalTransform = Matrix.CreateTranslation(0f, Track.WaterLevel, 0f)
 		};
 		_scene.Root.AddChild(_water);
+
+		_startMarkerNode = new ModelNode(new DrModelInstance(_startMarkerModel));
+		_startMarkerNode.LocalTransform = CreateStartMarkerTransform(_track.GetStartLocation());
+		_scene.Root.AddChild(_startMarkerNode);
 
 		CreateTrees();
 
@@ -294,6 +302,9 @@ internal sealed class RacingGame : Game
 		_renderer?.Dispose();
 		_renderer = null;
 
+		_startMarkerNode?.Dispose();
+		_startMarkerNode = null;
+
 		foreach (OpponentCar opponent in _opponents)
 		{
 			opponent.Dispose();
@@ -316,6 +327,8 @@ internal sealed class RacingGame : Game
 
 		DisposeModel(_carModel);
 		_carModel = null;
+		DisposeModel(_startMarkerModel);
+		_startMarkerModel = null;
 		DisposeModel(_pineTreeModel);
 		_pineTreeModel = null;
 		DisposeModel(_broadleafTreeModel);
@@ -356,6 +369,21 @@ internal sealed class RacingGame : Game
 		{
 			_goDisplayRemaining = MathF.Max(0f, _goDisplayRemaining - deltaSeconds);
 		}
+	}
+
+	private static Matrix CreateStartMarkerTransform(TrackLocation location)
+	{
+		Vector3 forward = Vector3.Normalize(location.Tangent);
+		Vector3 right = Vector3.Cross(forward, Vector3.Up);
+		right = right.LengthSquared() > 1e-6f ? Vector3.Normalize(right) : Vector3.Right;
+		Vector3 up = Vector3.Normalize(Vector3.Cross(right, forward));
+
+		var orientation = new Matrix(
+			right.X, right.Y, right.Z, 0f,
+			up.X, up.Y, up.Z, 0f,
+			-forward.X, -forward.Y, -forward.Z, 0f,
+			0f, 0f, 0f, 1f);
+		return orientation * Matrix.CreateTranslation(location.Point);
 	}
 
 	private void CreateOpponents()
@@ -652,18 +680,27 @@ internal sealed class RacingGame : Game
 			float forwardSpeed = Vector3.Dot(_car.LinearVelocity, location.Tangent);
 			if (wrapped && forwardSpeed > 0f)
 			{
-				if (_lapTime < _bestLap)
+				if (_hasStartedLap)
 				{
-					_bestLap = _lapTime;
-				}
+					if (_lapTime < _bestLap)
+					{
+						_bestLap = _lapTime;
+					}
 
-				++_lap;
-				_lapTime = 0f;
+					++_lap;
+					_lapTime = 0f;
+				}
+				else
+				{
+					_hasStartedLap = true;
+				}
 			}
 		}
 
 		_lastProgress = progress;
-		_playerRaceDistance = (_lap - 1) * _track.TotalLength + progress;
+		_playerRaceDistance = _hasStartedLap
+			? (_lap - 1) * _track.TotalLength + progress + Track.StartGridBackDistance
+			: progress - _track.TotalLength + Track.StartGridBackDistance;
 		_hasLastProgress = true;
 	}
 

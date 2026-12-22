@@ -36,7 +36,7 @@ internal sealed class OpponentCar : IDisposable
 		_baseSpeed = baseSpeed;
 		_laneOffset = laneOffset;
 		_phase = index * 1.7f;
-		_distanceAlong = track.StartDistance + startOffset;
+		_distanceAlong = track.StartDistance - Track.StartGridBackDistance + startOffset;
 		RaceDistance = startOffset;
 		_speed = 0f;
 

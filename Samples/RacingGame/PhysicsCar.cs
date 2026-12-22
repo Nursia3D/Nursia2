@@ -179,7 +179,7 @@ internal sealed class PhysicsCar : IDisposable
 
 	public void ResetToStart()
 	{
-		SetOnTrack(_track.GetStartLocation());
+		SetOnTrack(_track.GetStartGridLocation());
 	}
 
 	public void ResetToNearestTrack()
@@ -188,7 +188,7 @@ internal sealed class PhysicsCar : IDisposable
 		TrackLocation location = _track.Nearest(body.Pose.Position.X, body.Pose.Position.Z);
 		if (location.Distance > 48f)
 		{
-			location = _track.GetStartLocation();
+			location = _track.GetStartGridLocation();
 		}
 
 		SetOnTrack(location);

@@ -320,8 +320,79 @@ def build_broadleaf_tree():
     export_gltf([tree], "tree_broadleaf.glb")
 
 
+def build_start_marker():
+    reset_scene()
+
+    white = make_material("StartWhite", (0.93, 0.93, 0.90), metallic=0.0, roughness=0.45)
+    black = make_material("StartBlack", (0.03, 0.035, 0.04), metallic=0.0, roughness=0.55)
+    frame = make_material("StartFrame", (0.66, 0.10, 0.07), metallic=0.35, roughness=0.3)
+
+    parts = []
+
+    line_columns = 16
+    line_rows = 2
+    line_tile_width = 1.0
+    line_tile_depth = 1.15
+    line_tile_height = 0.04
+    line_tile_z = 0.05
+    for row in range(line_rows):
+        for column in range(line_columns):
+            x = (column - (line_columns - 1) * 0.5) * line_tile_width
+            y = (row - (line_rows - 1) * 0.5) * line_tile_depth
+            material = white if ((column + row) % 2 == 0) else black
+            parts.append(add_box(
+                f"Line{column}_{row}",
+                (x, y, line_tile_z),
+                (line_tile_width, line_tile_depth, line_tile_height),
+                material,
+            ))
+
+    post_offset = 9.1
+    post_width = 0.5
+    gantry_height = 6.0
+    for side in (-1.0, 1.0):
+        parts.append(add_box(
+            f"Post{'L' if side < 0 else 'R'}",
+            (side * post_offset, 0.0, gantry_height * 0.5),
+            (post_width, post_width, gantry_height),
+            frame,
+            bevel=0.04,
+        ))
+
+    banner_y = 5.0
+    parts.append(add_box(
+        "BannerFrame",
+        (0.0, 0.0, banner_y),
+        (18.2, 0.16, 1.4),
+        frame,
+        bevel=0.04,
+    ))
+
+    banner_columns = 16
+    banner_rows = 2
+    banner_tile_width = 1.1
+    banner_tile_height = 0.6
+    banner_tile_depth = 0.22
+    for row in range(banner_rows):
+        for column in range(banner_columns):
+            x = (column - (banner_columns - 1) * 0.5) * banner_tile_width
+            z = banner_y + (row - (banner_rows - 1) * 0.5) * banner_tile_height
+            material = white if ((column + row) % 2 == 0) else black
+            parts.append(add_box(
+                f"Banner{column}_{row}",
+                (x, 0.0, z),
+                (banner_tile_width, banner_tile_depth, banner_tile_height),
+                material,
+            ))
+
+    marker = join_objects(parts, "StartMarker")
+    reset_origin_to_world(marker)
+    export_gltf([marker], "start_marker.glb")
+
+
 if __name__ == "__main__":
     build_car()
     build_pine_tree()
     build_broadleaf_tree()
+    build_start_marker()
     print("Done generating racing game assets.")

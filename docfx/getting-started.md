@@ -85,8 +85,9 @@ dotnet run --project Samples/RacingGame/RacingGame.MonoGame.csproj
 
 The Racing sample builds a procedural race track around a lake, renders a dense instanced forest
 of tall pine and broadleaf trees, and races five AI opponents against a BepuPhysics2 vehicle with
-car-to-car collision, a start countdown, chase camera, lap timing, and Myra debug controls. See
-[Racing Sample](samples/racing.md) for controls, command line arguments, and screenshot mode.
+car-to-car collision, a marked start line and countdown, chase camera, lap timing, and Myra debug
+controls. See [Racing Sample](samples/racing.md) for controls, command line arguments, and
+screenshot mode.
 
 ## Global access with Nrs
 

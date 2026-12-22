@@ -20,6 +20,7 @@ internal sealed class Track
 	public const float WaterLevel = 8f;
 	public const float RoadHalfWidth = 8f;
 	public const float RoadShoulderWidth = 30f;
+	public const float StartGridBackDistance = 24f;
 
 	private const float TwoPi = MathF.PI * 2f;
 	private const int SearchRadius = 96;
@@ -90,6 +91,11 @@ internal sealed class Track
 	public TrackLocation GetStartLocation()
 	{
 		return GetLocationAtDistance(StartDistance);
+	}
+
+	public TrackLocation GetStartGridLocation()
+	{
+		return GetLocationAtDistance(StartDistance - StartGridBackDistance);
 	}
 
 	public float NormalizeProgress(float distanceAlong)
