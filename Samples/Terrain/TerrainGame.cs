@@ -48,9 +48,17 @@ internal sealed class TerrainGame : Game
 	private float _fps;
 	private int _drawFrame;
 
-	public TerrainGame(string? screenshotPath, int screenshotFrame)
+	public TerrainGame(string? screenshotPath, int screenshotFrame, CameraOptions? cameraOptions = null)
 	{
 		Nrs.Game = this;
+
+		if (cameraOptions is CameraOptions options)
+		{
+			_camera.Position = options.Position;
+			_camera.Yaw = MathHelper.ToRadians(options.Yaw);
+			_camera.Pitch = MathHelper.ToRadians(options.Pitch);
+			_camera.Roll = MathHelper.ToRadians(options.Roll);
+		}
 
 		_screenshotPath = screenshotPath;
 		_screenshotFrame = screenshotFrame;

@@ -2,6 +2,7 @@ using Terrain;
 
 string? screenshotPath = null;
 int screenshotFrame = 10;
+CameraOptions? cameraOptions = null;
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -26,12 +27,23 @@ for (int i = 0; i < args.Length; i++)
 
 			break;
 
+		case "--camera":
+			if (++i >= args.Length || !CameraOptions.TryParse(args[i], out CameraOptions parsedCamera))
+			{
+				Console.Error.WriteLine(
+					"--camera requires X,Y,Z,Yaw,Pitch,Roll (coordinates in world units, angles in degrees).");
+				return 1;
+			}
+
+			cameraOptions = parsedCamera;
+			break;
+
 		default:
 			Console.Error.WriteLine($"Unknown argument: {args[i]}");
 			return 1;
 	}
 }
 
-using var game = new TerrainGame(screenshotPath, screenshotFrame);
+using var game = new TerrainGame(screenshotPath, screenshotFrame, cameraOptions);
 game.Run();
 return 0;

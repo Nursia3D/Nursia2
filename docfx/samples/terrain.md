@@ -25,6 +25,13 @@ from the `.xmmp` via `FieldsVisibility="Private"`.
 dotnet run --project Samples/Terrain/Terrain.MonoGame.csproj
 ```
 
+## Command line arguments
+
+- `--camera X,Y,Z,Yaw,Pitch,Roll` — set the initial camera position in world units and angles
+  in degrees, for example `--camera 0,880,1900,0,-21.8,0`
+- `--screenshot <path>` — render, save a PNG, and exit
+- `--frame <n>` — choose the zero-based screenshot frame (default `10`)
+
 ## Controls
 
 - `WASD`: move
