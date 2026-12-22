@@ -274,44 +274,12 @@ public sealed class ModelNode : SceneNode, IDisposable
 
 			for (int partIndex = 0; partIndex < parts.Length; ++partIndex)
 			{
-				meshEffects[partIndex] = CreateEffect(parts[partIndex]);
+				meshEffects[partIndex] = ModelEffectFactory.Create(parts[partIndex]);
 			}
 
 			effects[meshIndex] = meshEffects;
 		}
 
 		return effects;
-	}
-
-	private static BaseEffect CreateEffect(DrModelMeshPart part)
-	{
-		DrMaterial? material = part.Material;
-		bool skinned = part.Skin is not null;
-		Vector4 diffuseColor = material?.BaseColorFactor ?? Vector4.One;
-		Texture2D? diffuseTexture = material?.BaseColorTexture?.Texture;
-
-		BaseEffect effect = material?.Unlit == true
-			? new UnlitEffect(skinned)
-			{
-				DiffuseColor = diffuseColor,
-				DiffuseTexture = diffuseTexture
-			}
-			: new BlinnPhongEffect(skinned)
-			{
-				DiffuseColor = diffuseColor,
-				DiffuseTexture = diffuseTexture
-			};
-
-		if (material?.DoubleSided == true)
-		{
-			effect.RasterizerState = RasterizerState.CullNone;
-		}
-
-		if (material?.AlphaMode == DrAlphaMode.Blend)
-		{
-			effect.BlendState = BlendState.AlphaBlend;
-		}
-
-		return effect;
 	}
 }

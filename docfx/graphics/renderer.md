@@ -1,8 +1,9 @@
 # Renderer
 
-`Nursia.Graphics.Renderer` draws `DigitalRiseModel.DrModelMeshPart` objects using any
-`Microsoft.Xna.Framework.Graphics.Effect`. The effect is always provided with the mesh part;
-the renderer has no default effect.
+`Nursia.Graphics.Renderer` draws `DigitalRiseModel.DrModelMeshPart` objects using
+`Nursia.Effects.BaseEffect` instances. The effect is always provided with the mesh part;
+the renderer has no default effect. Mesh parts can be drawn once or instanced at multiple
+transforms.
 
 ## Construction
 
@@ -48,7 +49,13 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
    `EnqueuePart(part, world, effect, skinTransforms)` supplies bone transforms for skinned parts;
    skinned parts require a non-empty transform array of at most
    `Nrs.Constants.MaximumBones` entries and an `IEffectSkinning` effect whose `IsSkinned` is
-   `true`. Static parts cannot use a skinned effect.
+   `true`. Static parts cannot use a skinned effect. Non-instanced parts cannot use an
+   `IEffectInstancing` effect whose `IsInstanced` is `true`.
+   `EnqueueInstancedPart(part, world, effect, instanceTransforms)` queues one instanced draw for
+   a static mesh part and a list of node-local instance transforms. Each instance is transformed
+   by `instance * world` for frustum culling; if any instance is visible, the draw is queued.
+   Instanced draws require an `IEffectInstancing` effect whose `IsInstanced` is `true` and reject
+   skinned parts and non-instanced effects.
 4. `End()` renders the queued draws and finishes the frame. The procedural sky is rendered
    automatically when `RenderEnvironment.SkyEnabled` is true. If the screen-buffer list is
    empty and FXAA is disabled, the sky and opaque list render directly to the current target.
@@ -88,8 +95,13 @@ finally
 Scenes without screen-buffer effects render directly to the current target only when FXAA is
 disabled; the offscreen pipeline is used when the screen-buffer list is non-empty or
 `Nrs.GraphicsSettings.FxaaEnabled` is true. A depth buffer is only created when a queued effect
-implements `IEffectDepthBuffer`. The depth pass uses `Depth_SKINNED.efb` for skinned parts and
-`Depth.efb` for static parts.
+implements `IEffectDepthBuffer`. The depth pass uses `Depth_SKINNED.efb` for skinned parts,
+`Depth_INSTANCED.efb` for instanced parts, and `Depth.efb` for static parts.
+
+Instanced draws upload transposed instance matrices to a renderer-owned dynamic vertex buffer
+and bind it as a second vertex stream with an instance frequency of 1. The per-instance stream
+uses `BLENDWEIGHT` elements 0..3. Instanced draw statistics count the draw call once per pass and
+multiply primitive/triangle or line counts by the instance count.
 
 ## Lighting and fog
 
@@ -103,7 +115,8 @@ applies the direct light and fog values from `RenderEnvironment` to effects that
   When enabled, effect-provided `RasterizerState` values are ignored so wireframe mode cannot be
   overridden.
 - `Nrs.Debug.ShowBoundingSpheres` draws the transformed bounding sphere of each rendered mesh
-  part using a yellow line sphere.
+  part using a yellow line sphere. For instanced draws, a sphere is drawn for every visible
+  instance.
 - `Nrs.Debug.RenderType` selects what the frame visualizes: `Normal` renders the scene,
   `DepthBuffer` shows the scene depth buffer, and `ScreenBuffer` shows the opaque scene buffer
   before the screen-buffer pass.

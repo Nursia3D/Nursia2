@@ -16,6 +16,9 @@ struct VSInput
 	float4 BlendWeights : BLENDWEIGHT;
 	int4 BlendIndices : BLENDINDICES;
 #endif
+#ifdef INSTANCED
+	float4x3 ModelInstance : BLENDWEIGHT;
+#endif
 };
 
 struct VSOutput
@@ -37,6 +40,10 @@ VSOutput MainVS(VSInput input)
 	skinning += Bones[input.BlendIndices.w] * input.BlendWeights.w;
 
 	position = float4(mul(input.Position, skinning), 1.0);
+#endif
+
+#ifdef INSTANCED
+	position = float4(mul(position, input.ModelInstance).xyz, 1.0);
 #endif
 
 	float4 worldPosition = mul(position, World);

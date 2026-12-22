@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Writes projected depth for the opaque scene into the red channel of a render target.
 /// </summary>
-internal sealed class DepthEffect : BaseEffect, IEffectTransforms, IEffectSkinning
+internal sealed class DepthEffect : BaseEffect, IEffectTransforms, IEffectSkinning, IEffectInstancing
 {
 	[Flags]
 	private enum DirtyFlags
@@ -28,16 +28,22 @@ internal sealed class DepthEffect : BaseEffect, IEffectTransforms, IEffectSkinni
 	private Matrix[]? _skinTransforms;
 	private DirtyFlags dirtyFlags = DirtyFlags.All;
 
-	public DepthEffect(bool skinned = false)
-		: base(LoadEffect(skinned))
+	public DepthEffect(EffectVariant variant = EffectVariant.Default)
+		: base(LoadEffect(variant))
 	{
-		IsSkinned = skinned;
+		Variant = variant;
+		IsSkinned = variant == EffectVariant.Skinned;
+		IsInstanced = variant == EffectVariant.Instanced;
 		_worldParam = GetParameter("World");
 		_viewProjectionParam = GetParameter("ViewProjection");
-		_bonesParam = skinned ? GetParameter("Bones") : null;
+		_bonesParam = IsSkinned ? GetParameter("Bones") : null;
 	}
 
+	public EffectVariant Variant { get; }
+
 	public bool IsSkinned { get; }
+
+	public bool IsInstanced { get; }
 
 	public Matrix[]? SkinTransforms
 	{
@@ -130,8 +136,8 @@ internal sealed class DepthEffect : BaseEffect, IEffectTransforms, IEffectSkinni
 			?? throw new InvalidOperationException($"Effect parameter '{name}' was not found.");
 	}
 
-	private static Effect LoadEffect(bool skinned)
+	private static Effect LoadEffect(EffectVariant variant)
 	{
-		return EffectsAssets.LoadEffect("Depth.efb", skinned);
+		return EffectsAssets.LoadEffect("Depth.efb", variant);
 	}
 }

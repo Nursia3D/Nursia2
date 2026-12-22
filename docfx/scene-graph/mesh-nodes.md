@@ -1,4 +1,4 @@
-# Mesh, Model and Primitive Nodes
+# Mesh, Model, Instanced Mesh and Primitive Nodes
 
 `SceneNode` subclasses for visual geometry.
 
@@ -10,7 +10,7 @@
 | Member | Description |
 | --- | --- |
 | `Mesh` | Mesh part drawn for the node |
-| `Effect` | `Effect?` used to draw the node; must be set before rendering |
+| `Effect` | `BaseEffect?` used to draw the node; must be set before rendering |
 | `Flags` | Initialized to `SceneNodeFlags.Renderable` |
 
 `Render(Renderer)` draws `Mesh` with `GlobalTransform` using `Effect`, then renders its
@@ -79,6 +79,40 @@ attachment.LocalTransform = SwordDrawnMount;
 
 `BoneAttachment.Remove()` (or `ModelNode.RemoveBoneAttachment`) removes the attachment and
 detaches the node from the model node.
+
+## InstancedMeshNode
+
+`Nursia.SceneGraph.InstancedMeshNode` renders a single `DrModelMeshPart` at multiple transforms
+using hardware instancing:
+
+| Member | Description |
+| --- | --- |
+| `InstancedMeshNode(DrModelMeshPart part)` | Creates a node for a static mesh part and initializes its instanced effect |
+| `Part` | The `DrModelMeshPart` drawn for every instance |
+| `Instances` | `List<Matrix>` of instance transforms relative to the node's transform |
+| `Effect` | `BaseEffect` initialized automatically from the part's `DrMaterial` using `EffectVariant.Instanced` |
+| `Dispose()` | Disposes the effect created for the node |
+| `Flags` | Initialized to `SceneNodeFlags.Renderable` |
+
+Each instance's transform is combined with `GlobalTransform` when rendering. The renderer culls
+instances against the camera frustum and, if any instance is visible, draws all of them with one
+instanced draw call. `InstancedMeshNode` rejects skinned mesh parts.
+
+The effect is created from the mesh part's `DrMaterial` with the same color, texture,
+double-sided, and alpha-blend rules as `ModelNode`. A `null` `DrMaterial` uses the default
+Blinn-Phong instanced variant.
+
+```csharp
+// Reuse one static model part across many chunked instance nodes.
+var trees = new InstancedMeshNode(treeModel.Meshes[0].MeshParts[0]);
+trees.Instances.Add(Matrix.CreateTranslation(-120f, terrainHeight, 80f));
+trees.Instances.Add(Matrix.CreateTranslation(45f, terrainHeight2, -160f));
+root.AddChild(trees);
+```
+
+`Nrs.Game` must be set when constructing the node because its effect is created immediately.
+`Dispose()` disposes the effect created for the node; the mesh part itself remains owned by its
+model.
 
 ## PrimitiveNodeBase
 

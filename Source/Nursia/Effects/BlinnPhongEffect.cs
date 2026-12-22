@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders with Blinn-Phong lighting.
 /// </summary>
-public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDirectLight, IEffectFog, IEffectSkinning
+public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDirectLight, IEffectFog, IEffectSkinning, IEffectInstancing
 {
 	[Flags]
 	private enum DirtyFlags
@@ -26,7 +26,8 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 	}
 
 	private readonly EffectParameter _worldParam;
-	private readonly EffectParameter _worldViewProjectionParam;
+	private readonly EffectParameter? _worldViewProjectionParam;
+	private readonly EffectParameter? _viewProjectionParam;
 	private readonly EffectParameter _cameraPositionParam;
 	private readonly EffectParameter _diffuseTextureParam;
 	private readonly EffectParameter _diffuseColorParam;
@@ -64,23 +65,29 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 	/// <see cref="Nrs.Game"/> has not been set.
 	/// </exception>
 	public BlinnPhongEffect()
-		: this(false)
+		: this(EffectVariant.Default)
 	{
 	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BlinnPhongEffect"/> class.
 	/// </summary>
-	/// <param name="skinned">Whether the effect renders skinned meshes.</param>
+	/// <param name="variant">The shader variant to load.</param>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// <paramref name="variant"/> is not a valid <see cref="EffectVariant"/> value.
+	/// </exception>
 	/// <exception cref="InvalidOperationException">
 	/// <see cref="Nrs.Game"/> has not been set.
 	/// </exception>
-	public BlinnPhongEffect(bool skinned)
-		: base(LoadEffect(skinned))
+	public BlinnPhongEffect(EffectVariant variant)
+		: base(LoadEffect(variant))
 	{
-		IsSkinned = skinned;
+		Variant = variant;
+		IsSkinned = variant == EffectVariant.Skinned;
+		IsInstanced = variant == EffectVariant.Instanced;
 		_worldParam = GetParameter("World");
-		_worldViewProjectionParam = GetParameter("WorldViewProjection");
+		_worldViewProjectionParam = IsInstanced ? null : GetParameter("WorldViewProjection");
+		_viewProjectionParam = IsInstanced ? GetParameter("ViewProjection") : null;
 		_cameraPositionParam = GetParameter("CameraPosition");
 		_diffuseTextureParam = GetParameter("DiffuseTexture");
 		_diffuseColorParam = GetParameter("DiffuseColor");
@@ -91,11 +98,19 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 		_ambientLightColorParam = GetParameter("AmbientLightColor");
 		_fogVectorParam = GetParameter("FogVector");
 		_fogColorParam = GetParameter("FogColor");
-		_bonesParam = skinned ? GetParameter("Bones") : null;
+		_bonesParam = IsSkinned ? GetParameter("Bones") : null;
 	}
+
+	/// <summary>
+	/// Gets the shader variant loaded by this effect.
+	/// </summary>
+	public EffectVariant Variant { get; }
 
 	/// <inheritdoc/>
 	public bool IsSkinned { get; }
+
+	/// <inheritdoc/>
+	public bool IsInstanced { get; }
 
 	/// <inheritdoc/>
 	/// <exception cref="InvalidOperationException">
@@ -327,7 +342,15 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 
 		if ((dirtyFlags & DirtyFlags.WorldViewProjection) != 0)
 		{
-			_worldViewProjectionParam.SetValue(_world * _view * _projection);
+			if (IsInstanced)
+			{
+				_viewProjectionParam!.SetValue(_view * _projection);
+			}
+			else
+			{
+				_worldViewProjectionParam!.SetValue(_world * _view * _projection);
+			}
+
 			dirtyFlags &= ~DirtyFlags.WorldViewProjection;
 		}
 
@@ -379,7 +402,7 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 		{
 			if ((dirtyFlags & (DirtyFlags.Fog | DirtyFlags.FogEnable)) != 0)
 			{
-				SetFogVector(_world * _view);
+				SetFogVector(IsInstanced ? _view : _world * _view);
 				dirtyFlags &= ~(DirtyFlags.Fog | DirtyFlags.FogEnable);
 			}
 		}
@@ -413,8 +436,8 @@ public sealed class BlinnPhongEffect : BaseEffect, IEffectTransforms2, IEffectDi
 			?? throw new InvalidOperationException($"Effect parameter '{name}' was not found.");
 	}
 
-	private static Effect LoadEffect(bool skinned)
+	private static Effect LoadEffect(EffectVariant variant)
 	{
-		return EffectsAssets.LoadEffect("BlinnPhong.efb", skinned);
+		return EffectsAssets.LoadEffect("BlinnPhong.efb", variant);
 	}
 }

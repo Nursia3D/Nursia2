@@ -14,9 +14,16 @@ public sealed class Renderer : IDisposable
 	private readonly record struct DrawItem(
 		DrModelMeshPart Part,
 		Matrix World,
-		Effect Effect,
+		BaseEffect Effect,
 		BoundingSphere Sphere,
-		Matrix[]? SkinTransforms);
+		Matrix[]? SkinTransforms,
+		IReadOnlyList<Matrix>? InstanceTransforms);
+
+	private static readonly VertexDeclaration InstanceVertexDeclaration = new(
+		new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.BlendWeight, 0),
+		new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.BlendWeight, 1),
+		new VertexElement(32, VertexElementFormat.Vector4, VertexElementUsage.BlendWeight, 2),
+		new VertexElement(48, VertexElementFormat.Vector4, VertexElementUsage.BlendWeight, 3));
 
 	private static readonly RasterizerState WireframeRasterizerState = new()
 	{
@@ -42,6 +49,9 @@ public sealed class Renderer : IDisposable
 	private VertexBuffer? _fullScreenVertexBuffer;
 	private DepthEffect? _depthEffect;
 	private DepthEffect? _skinnedDepthEffect;
+	private DepthEffect? _instancedDepthEffect;
+	private DynamicVertexBuffer? _instanceVertexBuffer;
+	private Matrix[]? _instanceTransformBuffer;
 	private DepthViewEffect? _depthViewEffect;
 	private BlitEffect? _blitEffect;
 	private FxaaEffect? _fxaaEffect;
@@ -130,7 +140,7 @@ public sealed class Renderer : IDisposable
 	/// <exception cref="InvalidOperationException">
 	/// A renderer frame is not open.
 	/// </exception>
-	public void EnqueuePart(DrModelMeshPart part, Matrix world, Effect effect)
+	public void EnqueuePart(DrModelMeshPart part, Matrix world, BaseEffect effect)
 	{
 		EnqueuePart(part, world, effect, skinTransforms: null);
 	}
@@ -156,7 +166,7 @@ public sealed class Renderer : IDisposable
 	/// A renderer frame is not open, the skinning configuration does not match the mesh part,
 	/// or the mesh requires more than <see cref="Nrs.Constants.MaximumBones"/> bone transforms.
 	/// </exception>
-	public void EnqueuePart(DrModelMeshPart part, Matrix world, Effect effect, Matrix[]? skinTransforms)
+	public void EnqueuePart(DrModelMeshPart part, Matrix world, BaseEffect effect, Matrix[]? skinTransforms)
 	{
 		ThrowIfDisposed();
 		ArgumentNullException.ThrowIfNull(part);
@@ -200,6 +210,12 @@ public sealed class Renderer : IDisposable
 			}
 		}
 
+		if (effect is IEffectInstancing { IsInstanced: true })
+		{
+			throw new InvalidOperationException(
+				"An instanced effect can only render instanced mesh parts.");
+		}
+
 		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
 		{
 			return;
@@ -214,7 +230,91 @@ public sealed class Renderer : IDisposable
 			return;
 		}
 
-		var item = new DrawItem(part, world, effect, sphere, skinTransforms);
+		var item = new DrawItem(part, world, effect, sphere, skinTransforms, null);
+		if (effect is IEffectScreenBuffer)
+		{
+			_screenItems.Add(item);
+		}
+		else
+		{
+			_opaqueItems.Add(item);
+		}
+	}
+
+	/// <summary>
+	/// Culls and enqueues the specified mesh part drawn at multiple instance transforms.
+	/// </summary>
+	/// <param name="part">The mesh part to enqueue.</param>
+	/// <param name="world">The world transform applied to the node.</param>
+	/// <param name="effect">The instanced effect used to render the mesh part.</param>
+	/// <param name="instanceTransforms">The instance transforms, in node-local space.</param>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="part"/>, <paramref name="effect"/>, or
+	/// <paramref name="instanceTransforms"/> is <see langword="null"/>.
+	/// </exception>
+	/// <exception cref="ArgumentException">
+	/// <paramref name="part"/> is skinned.
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// A renderer frame is not open, or <paramref name="effect"/> was not created for instanced
+	/// meshes.
+	/// </exception>
+	public void EnqueueInstancedPart(
+		DrModelMeshPart part,
+		Matrix world,
+		BaseEffect effect,
+		IReadOnlyList<Matrix> instanceTransforms)
+	{
+		ThrowIfDisposed();
+		ArgumentNullException.ThrowIfNull(part);
+		ArgumentNullException.ThrowIfNull(effect);
+		ArgumentNullException.ThrowIfNull(instanceTransforms);
+		EnsureFrameOpen();
+
+		if (instanceTransforms.Count == 0)
+		{
+			return;
+		}
+
+		if (part.Skin is not null)
+		{
+			throw new ArgumentException("Instanced mesh parts cannot be skinned.", nameof(part));
+		}
+
+		if (effect is not IEffectInstancing { IsInstanced: true })
+		{
+			throw new InvalidOperationException(
+				"Instanced mesh parts require an effect created for instanced meshes.");
+		}
+
+		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
+		{
+			return;
+		}
+
+		BoundingSphere unionSphere = default;
+		bool hasSphere = false;
+		bool visible = false;
+
+		foreach (Matrix instanceTransform in instanceTransforms)
+		{
+			Matrix cullTransform = instanceTransform * world;
+			BoundingSphere sphere = part.BoundingSphere.TransformSphere(cullTransform);
+			unionSphere = hasSphere ? BoundingSphere.CreateMerged(unionSphere, sphere) : sphere;
+			hasSphere = true;
+
+			if (!visible && sphere.IntersectsFrustum(_frustum))
+			{
+				visible = true;
+			}
+		}
+
+		if (!visible)
+		{
+			return;
+		}
+
+		var item = new DrawItem(part, world, effect, unionSphere, null, instanceTransforms);
 		if (effect is IEffectScreenBuffer)
 		{
 			_screenItems.Add(item);
@@ -257,6 +357,8 @@ public sealed class Renderer : IDisposable
 		_skyEffect?.Dispose();
 		_depthEffect?.Dispose();
 		_skinnedDepthEffect?.Dispose();
+		_instancedDepthEffect?.Dispose();
+		_instanceVertexBuffer?.Dispose();
 		_depthViewEffect?.Dispose();
 		_blitEffect?.Dispose();
 		_fxaaEffect?.Dispose();
@@ -269,6 +371,9 @@ public sealed class Renderer : IDisposable
 		_skyEffect = null;
 		_depthEffect = null;
 		_skinnedDepthEffect = null;
+		_instancedDepthEffect = null;
+		_instanceVertexBuffer = null;
+		_instanceTransformBuffer = null;
 		_depthViewEffect = null;
 		_blitEffect = null;
 		_fxaaEffect = null;
@@ -419,9 +524,14 @@ public sealed class Renderer : IDisposable
 			foreach (DrawItem item in _opaqueItems)
 			{
 				DepthEffect depthEffect;
-				if (item.SkinTransforms is not null)
+				if (item.InstanceTransforms is not null)
 				{
-					_skinnedDepthEffect ??= new DepthEffect(skinned: true);
+					_instancedDepthEffect ??= new DepthEffect(EffectVariant.Instanced);
+					depthEffect = _instancedDepthEffect;
+				}
+				else if (item.SkinTransforms is not null)
+				{
+					_skinnedDepthEffect ??= new DepthEffect(EffectVariant.Skinned);
 					depthEffect = _skinnedDepthEffect;
 				}
 				else
@@ -467,36 +577,35 @@ public sealed class Renderer : IDisposable
 
 	private void RenderItem(
 		DrawItem item,
-		Effect? effectOverride,
+		BaseEffect? effectOverride,
 		Texture2D? screenBuffer,
 		Texture2D? depthBuffer)
 	{
 		DrModelMeshPart part = item.Part;
-		Effect effect = effectOverride ?? item.Effect;
+		BaseEffect effect = effectOverride ?? item.Effect;
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
 
-		BaseEffect? baseEffect = effect as BaseEffect;
 		BlendState? oldBlendState = null;
 		DepthStencilState? oldDepthStencilState = null;
 		RasterizerState? oldRasterizerState = null;
 
-		if (baseEffect?.BlendState != null)
+		if (effect.BlendState != null)
 		{
 			oldBlendState = device.BlendState;
-			device.BlendState = baseEffect.BlendState;
+			device.BlendState = effect.BlendState;
 		}
 
-		if (baseEffect?.DepthStencilState != null)
+		if (effect.DepthStencilState != null)
 		{
 			oldDepthStencilState = device.DepthStencilState;
-			device.DepthStencilState = baseEffect.DepthStencilState;
+			device.DepthStencilState = effect.DepthStencilState;
 		}
 
-		if (baseEffect?.RasterizerState != null && !Nrs.Debug.Wireframe)
+		if (effect.RasterizerState != null && !Nrs.Debug.Wireframe)
 		{
 			oldRasterizerState = device.RasterizerState;
-			device.RasterizerState = baseEffect.RasterizerState;
+			device.RasterizerState = effect.RasterizerState;
 		}
 
 		if (effect is IEffectScreenBuffer screenBufferEffect)
@@ -544,40 +653,90 @@ public sealed class Renderer : IDisposable
 			fog.FogColor = environment.FogColor;
 		}
 
-		device.SetVertexBuffer(part.VertexBuffer);
+		IReadOnlyList<Matrix>? instanceTransforms = item.InstanceTransforms;
+		bool instanced = instanceTransforms is not null;
+
+		if (instanced)
+		{
+			int instanceCount = instanceTransforms!.Count;
+			EnsureInstanceBuffer(instanceCount);
+
+			Matrix[] matrices = _instanceTransformBuffer!;
+			for (int i = 0; i < instanceCount; ++i)
+			{
+				matrices[i] = Matrix.Transpose(instanceTransforms[i]);
+			}
+
+			_instanceVertexBuffer!.SetData(matrices, 0, instanceCount, SetDataOptions.Discard);
+			device.SetVertexBuffers(
+				new VertexBufferBinding(part.VertexBuffer, part.VertexOffset, 0),
+				new VertexBufferBinding(_instanceVertexBuffer, 0, 1));
+		}
+		else
+		{
+			device.SetVertexBuffer(part.VertexBuffer);
+		}
+
 		device.Indices = part.IndexBuffer;
 
 		foreach (EffectPass pass in effect.CurrentTechnique.Passes)
 		{
 			pass.Apply();
 
-			device.DrawIndexedPrimitives(
-				part.PrimitiveType,
-				part.VertexOffset,
-				part.StartIndex,
-				part.PrimitiveCount);
-
-			if (!_auxiliaryPass)
+			if (instanced)
 			{
-				++Statistics.DrawCalls;
+				int instanceCount = instanceTransforms!.Count;
+				device.DrawInstancedPrimitives(
+					part.PrimitiveType,
+					0,
+					part.StartIndex,
+					part.PrimitiveCount,
+					instanceCount);
 
-				if (isLine)
+				if (!_auxiliaryPass)
 				{
-					Statistics.Lines += part.PrimitiveCount;
+					++Statistics.DrawCalls;
+					int primitives = part.PrimitiveCount * instanceCount;
+					if (isLine)
+					{
+						Statistics.Lines += primitives;
+					}
+					else
+					{
+						Statistics.Triangles += primitives;
+					}
 				}
-				else
+			}
+			else
+			{
+				device.DrawIndexedPrimitives(
+					part.PrimitiveType,
+					part.VertexOffset,
+					part.StartIndex,
+					part.PrimitiveCount);
+
+				if (!_auxiliaryPass)
 				{
-					Statistics.Triangles += part.PrimitiveCount;
+					++Statistics.DrawCalls;
+
+					if (isLine)
+					{
+						Statistics.Lines += part.PrimitiveCount;
+					}
+					else
+					{
+						Statistics.Triangles += part.PrimitiveCount;
+					}
 				}
 			}
 		}
 
-		if (baseEffect?.BlendState != null)
+		if (effect.BlendState != null)
 		{
 			device.BlendState = oldBlendState!;
 		}
 
-		if (baseEffect?.DepthStencilState != null)
+		if (effect.DepthStencilState != null)
 		{
 			device.DepthStencilState = oldDepthStencilState!;
 		}
@@ -589,7 +748,37 @@ public sealed class Renderer : IDisposable
 
 		if (!_auxiliaryPass && Nrs.Debug.ShowBoundingSpheres)
 		{
-			DrawBoundingSphere(item.Sphere, Color.Yellow);
+			if (instanced)
+			{
+				foreach (Matrix instanceTransform in instanceTransforms!)
+				{
+					DrawBoundingSphere(
+						part.BoundingSphere.TransformSphere(instanceTransform * item.World),
+						Color.Yellow);
+				}
+			}
+			else
+			{
+				DrawBoundingSphere(item.Sphere, Color.Yellow);
+			}
+		}
+	}
+
+	private void EnsureInstanceBuffer(int count)
+	{
+		if (_instanceVertexBuffer is null || _instanceVertexBuffer.VertexCount < count)
+		{
+			_instanceVertexBuffer?.Dispose();
+			_instanceVertexBuffer = new DynamicVertexBuffer(
+				Nrs.GraphicsDevice,
+				InstanceVertexDeclaration,
+				count,
+				BufferUsage.WriteOnly);
+		}
+
+		if (_instanceTransformBuffer is null || _instanceTransformBuffer.Length < count)
+		{
+			_instanceTransformBuffer = new Matrix[count];
 		}
 	}
 
@@ -704,7 +893,7 @@ public sealed class Renderer : IDisposable
 		DrawFullScreen(_blitEffect);
 	}
 
-	private void DrawFullScreen(Effect effect)
+	private void DrawFullScreen(BaseEffect effect)
 	{
 		GraphicsDevice device = Nrs.GraphicsDevice;
 		EnsureFullScreenVertexBuffer(device);

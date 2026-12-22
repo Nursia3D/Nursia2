@@ -12,12 +12,13 @@ Nursia is a lightweight 3D rendering engine for MonoGame. Its scope is rendering
   (`Nursia.Graphics.RenderEnvironment`, with `RenderEnvironment.Default`)
 - Global graphics settings (`Nrs.GraphicsSettings.FxaaEnabled`)
 - Effects framework with `IEffectTransforms`, `IEffectTransforms2`, `IEffectDirectLight`,
-  `IEffectSkinning`, `BlinnPhongEffect`, `FxaaEffect`, `SkyEffect`, `UnlitEffect`, and
-  `WaterEffect` (`Nursia.Effects`), plus `IEffectFog` support
+  `IEffectSkinning`, `IEffectInstancing`, `EffectVariant`, `BlinnPhongEffect`, `FxaaEffect`,
+  `SkyEffect`, `UnlitEffect`, and `WaterEffect` (`Nursia.Effects`), plus `IEffectFog` support
 - Render statistics (`Nursia.Graphics.RenderStatistics`)
-- Basic scene graph with `Scene`, `SceneNode`, mesh nodes, and model nodes
+- Basic scene graph with `Scene`, `SceneNode`, mesh nodes, model nodes, and instanced mesh nodes
   (`Nursia.SceneGraph`)
 - Model nodes rendering `DrModelInstance` with skinned meshes (`ModelNode`)
+- Instanced rendering with `InstancedMeshNode` and `EffectVariant.Instanced` shader variants
 - Mesh nodes and primitive nodes (`BoxNode`, `SphereNode`, `PlaneNode`, etc.)
 - Skinned Blinn-Phong and unlit rendering with up to `Nrs.Constants.MaximumBones` (72) bones
   per skinned draw

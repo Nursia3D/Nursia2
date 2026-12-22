@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders meshes without lighting.
 /// </summary>
-public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEffectSkinning
+public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEffectSkinning, IEffectInstancing
 {
 	[Flags]
 	private enum DirtyFlags
@@ -22,7 +22,9 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEf
 		All = WorldViewProjection | MaterialColor | Fog | FogColor | FogEnable | DiffuseTexture | Skinning
 	}
 
-	private readonly EffectParameter _worldViewProjectionParam;
+	private readonly EffectParameter? _worldParam;
+	private readonly EffectParameter? _worldViewProjectionParam;
+	private readonly EffectParameter? _viewProjectionParam;
 	private readonly EffectParameter _diffuseTextureParam;
 	private readonly EffectParameter _diffuseColorParam;
 	private readonly EffectParameter _fogVectorParam;
@@ -48,31 +50,46 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEf
 	/// <see cref="Nrs.Game"/> has not been set.
 	/// </exception>
 	public UnlitEffect()
-		: this(false)
+		: this(EffectVariant.Default)
 	{
 	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="UnlitEffect"/> class.
 	/// </summary>
-	/// <param name="skinned">Whether the effect renders skinned meshes.</param>
+	/// <param name="variant">The shader variant to load.</param>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// <paramref name="variant"/> is not a valid <see cref="EffectVariant"/> value.
+	/// </exception>
 	/// <exception cref="InvalidOperationException">
 	/// <see cref="Nrs.Game"/> has not been set.
 	/// </exception>
-	public UnlitEffect(bool skinned)
-		: base(LoadEffect(skinned))
+	public UnlitEffect(EffectVariant variant)
+		: base(LoadEffect(variant))
 	{
-		IsSkinned = skinned;
-		_worldViewProjectionParam = GetParameter("WorldViewProjection");
+		Variant = variant;
+		IsSkinned = variant == EffectVariant.Skinned;
+		IsInstanced = variant == EffectVariant.Instanced;
+		_worldParam = IsInstanced ? GetParameter("World") : null;
+		_worldViewProjectionParam = IsInstanced ? null : GetParameter("WorldViewProjection");
+		_viewProjectionParam = IsInstanced ? GetParameter("ViewProjection") : null;
 		_diffuseTextureParam = GetParameter("DiffuseTexture");
 		_diffuseColorParam = GetParameter("DiffuseColor");
 		_fogVectorParam = GetParameter("FogVector");
 		_fogColorParam = GetParameter("FogColor");
-		_bonesParam = skinned ? GetParameter("Bones") : null;
+		_bonesParam = IsSkinned ? GetParameter("Bones") : null;
 	}
+
+	/// <summary>
+	/// Gets the shader variant loaded by this effect.
+	/// </summary>
+	public EffectVariant Variant { get; }
 
 	/// <inheritdoc/>
 	public bool IsSkinned { get; }
+
+	/// <inheritdoc/>
+	public bool IsInstanced { get; }
 
 	/// <inheritdoc/>
 	/// <exception cref="InvalidOperationException">
@@ -220,7 +237,16 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEf
 
 		if ((dirtyFlags & DirtyFlags.WorldViewProjection) != 0)
 		{
-			_worldViewProjectionParam.SetValue(_world * _view * _projection);
+			if (IsInstanced)
+			{
+				_worldParam!.SetValue(_world);
+				_viewProjectionParam!.SetValue(_view * _projection);
+			}
+			else
+			{
+				_worldViewProjectionParam!.SetValue(_world * _view * _projection);
+			}
+
 			dirtyFlags &= ~DirtyFlags.WorldViewProjection;
 		}
 
@@ -256,7 +282,7 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEf
 		{
 			if ((dirtyFlags & (DirtyFlags.Fog | DirtyFlags.FogEnable)) != 0)
 			{
-				SetFogVector(_world * _view);
+				SetFogVector(IsInstanced ? _view : _world * _view);
 				dirtyFlags &= ~(DirtyFlags.Fog | DirtyFlags.FogEnable);
 			}
 		}
@@ -290,8 +316,8 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEf
 			?? throw new InvalidOperationException($"Effect parameter '{name}' was not found.");
 	}
 
-	private static Effect LoadEffect(bool skinned)
+	private static Effect LoadEffect(EffectVariant variant)
 	{
-		return EffectsAssets.LoadEffect("Unlit.efb", skinned);
+		return EffectsAssets.LoadEffect("Unlit.efb", variant);
 	}
 }

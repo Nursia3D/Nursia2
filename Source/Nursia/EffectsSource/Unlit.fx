@@ -19,6 +19,11 @@ sampler2D DiffuseTextureSampler = sampler_state
 float4x3 Bones[MAX_BONES];
 #endif
 
+#ifdef INSTANCED
+float4x4 World;
+float4x4 ViewProjection;
+#endif
+
 struct VSInput
 {
 	float4 Position : POSITION;
@@ -26,6 +31,9 @@ struct VSInput
 #ifdef SKINNED
 	float4 BlendWeights : BLENDWEIGHT;
 	int4 BlendIndices : BLENDINDICES;
+#endif
+#ifdef INSTANCED
+	float4x3 ModelInstance : BLENDWEIGHT;
 #endif
 };
 
@@ -51,9 +59,16 @@ VSOutput MainVS(VSInput input)
 	position = float4(mul(input.Position, skinning), 1.0);
 #endif
 
+#ifdef INSTANCED
+	float4 worldPosition = float4(mul(position, input.ModelInstance).xyz, 1.0);
+	worldPosition = mul(worldPosition, World);
+	output.Position = mul(worldPosition, ViewProjection);
+	output.FogFactor = saturate(dot(worldPosition, FogVector));
+#else
 	output.Position = mul(position, WorldViewProjection);
-	output.TextureCoordinate = input.TextureCoordinate;
 	output.FogFactor = saturate(dot(position, FogVector));
+#endif
+	output.TextureCoordinate = input.TextureCoordinate;
 
 	return output;
 }

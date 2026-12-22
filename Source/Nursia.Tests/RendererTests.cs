@@ -1,5 +1,7 @@
+using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Nursia.Effects;
 using Nursia.Graphics;
 using Nursia.Utility;
 using Xunit;
@@ -37,6 +39,19 @@ public sealed class RendererTests
 
 		Assert.Throws<ArgumentNullException>(() =>
 			renderer.EnqueuePart(null!, Matrix.Identity, null!));
+	}
+
+	[Fact]
+	public void EnqueuePart_AcceptsBaseEffect()
+	{
+		MethodInfo[] methods = typeof(Renderer)
+			.GetMethods()
+			.Where(method => method.Name == nameof(Renderer.EnqueuePart))
+			.ToArray();
+
+		Assert.NotEmpty(methods);
+		Assert.All(methods, method =>
+			Assert.Equal(typeof(BaseEffect), method.GetParameters()[2].ParameterType));
 	}
 
 	[Fact]

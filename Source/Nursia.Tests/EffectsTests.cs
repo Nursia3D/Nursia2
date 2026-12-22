@@ -126,9 +126,49 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
+	public void InstancedEffectResourcesAreEmbedded()
+	{
+		var assembly = typeof(BlinnPhongEffect).Assembly;
+		string[] resources = assembly.GetManifestResourceNames();
+
+		Assert.Contains("Resources.Effects.BlinnPhong_INSTANCED.efb", resources);
+		Assert.Contains("Resources.Effects.Unlit_INSTANCED.efb", resources);
+		Assert.Contains("Resources.Effects.Depth_INSTANCED.efb", resources);
+	}
+
+	[Fact]
+	public void EffectVariant_HasThreeValues()
+	{
+		Assert.Equal(
+			new[] { EffectVariant.Default, EffectVariant.Skinned, EffectVariant.Instanced },
+			Enum.GetValues<EffectVariant>());
+	}
+
+	[Fact]
+	public void IEffectInstancing_HasIsInstancedProperty()
+	{
+		Assert.Equal(
+			typeof(bool),
+			typeof(IEffectInstancing).GetProperty(nameof(IEffectInstancing.IsInstanced))!.PropertyType);
+	}
+
+	[Fact]
+	public void BlinnPhongAndUnlit_ImplementIEffectInstancing()
+	{
+		Assert.True(typeof(IEffectInstancing).IsAssignableFrom(typeof(BlinnPhongEffect)));
+		Assert.True(typeof(IEffectInstancing).IsAssignableFrom(typeof(UnlitEffect)));
+		Assert.Equal(
+			typeof(EffectVariant),
+			typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.Variant))!.PropertyType);
+		Assert.Equal(
+			typeof(EffectVariant),
+			typeof(UnlitEffect).GetProperty(nameof(UnlitEffect.Variant))!.PropertyType);
+	}
+
+	[Fact]
 	public void MeshNodeBase_ExposesEffectProperty()
 	{
-		Assert.Equal(typeof(Effect), typeof(MeshNodeBase).GetProperty(nameof(MeshNodeBase.Effect))!.PropertyType);
+		Assert.Equal(typeof(BaseEffect), typeof(MeshNodeBase).GetProperty(nameof(MeshNodeBase.Effect))!.PropertyType);
 	}
 
 	[Fact]
