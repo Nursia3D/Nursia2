@@ -1,19 +1,20 @@
 # Renderer
 
-`Nursia.Graphics.Renderer` draws `DigitalRiseModel.DrModelInstance` objects using MonoGame's
-`BasicEffect`. It manages graphics device state for the duration of a frame.
+`Nursia.Graphics.Renderer` draws `DigitalRiseModel.DrModelMeshPart` objects using a
+`BaseEffect`. The effect is always provided with the mesh part; the renderer has no default
+effect.
 
 ## Construction
 
-Create the renderer with `new Renderer()`. It uses `Nrs.GraphicsDevice`, so `Nrs.Game` must be
-set before constructing the renderer.
+Create the renderer with `new Renderer()`. Rendering uses `Nrs.GraphicsDevice`, so `Nrs.Game`
+must be set before clearing or drawing.
 
 ## Frame lifecycle
 
-1. `Begin(Camera)` or `Begin(view, projection)` saves the current blend, depth-stencil and
-   rasterizer states, resets `Statistics` and starts a frame.
+1. `Begin(Camera)` saves the current blend, depth-stencil and rasterizer states, resets
+   `Statistics` and starts a frame.
 2. `Clear(color)` clears the color and depth buffers.
-3. `Draw(instance)` or `Draw(instance, world)` draws a model instance.
+3. `Draw(part, world, effect)` draws a mesh part with the given effect.
 4. `End()` restores the saved graphics device states.
 
 The frame must be ended even if drawing throws:
@@ -23,7 +24,7 @@ renderer.Begin(camera);
 try
 {
 	renderer.Clear(new Color(24, 28, 36));
-	renderer.Draw(instance, Matrix.CreateRotationY(angle));
+	scene.Render(renderer);
 }
 finally
 {
@@ -33,20 +34,14 @@ finally
 
 ## Lighting
 
-| Property | Description |
-| --- | --- |
-| `LightingEnabled` | Enables or disables lighting for lit materials |
-| `AmbientLightColor` | Ambient light color |
-| `LightDirection` | Direction the directional light travels (normalized automatically) |
-| `LightColor` | Diffuse color of the directional light |
+Lighting and material parameters belong to the effect attached to the mesh node; the renderer
+does not modify effect lighting.
 
-## Materials and primitives
+## States
 
-- `DrMaterial.BaseColorFactor` sets the part color.
-- `DrMaterial.Unlit` disables lighting for the part.
-- `DrMaterial.DoubleSided` disables backface culling.
-- A `RasterizerState` stored in `DrModelMeshPart.Tag` overrides the rasterizer state.
-- Line primitives are drawn without lighting and with culling disabled.
+For each mesh part, the renderer applies any non-null optional state from the effect
+(`BlendState`, `DepthStencilState`, `RasterizerState`, `SamplerState`) and restores the
+previous device state afterward. Null states are left unchanged.
 
 ## Statistics
 
@@ -54,4 +49,4 @@ finally
 
 ## Disposal
 
-Call `Dispose()` when the renderer is no longer needed to release its effect.
+Call `Dispose()` when the renderer is no longer needed.

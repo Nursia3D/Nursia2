@@ -1,9 +1,11 @@
-using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Nursia;
+using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.SceneGraph;
+using Nursia.SceneGraph.Primitives;
 
 namespace Cube;
 
@@ -24,8 +26,8 @@ internal sealed class CubeGame : Game
 	private readonly int _screenshotFrame;
 
 	private Renderer? _renderer;
-	private DrModel? _model;
-	private DrModelInstance? _instance;
+	private Scene? _scene;
+	private BoxNode? _boxNode;
 	private MouseState _previousMouse;
 	private float _rotation;
 	private int _drawFrame;
@@ -54,22 +56,16 @@ internal sealed class CubeGame : Game
 	{
 		_renderer = new Renderer();
 
-		var part = MeshPrimitives.CreateBox(GraphicsDevice, new Vector3(2f));
-		part.Material = new DrMaterial
+		_boxNode = new BoxNode(new Vector3(2f))
 		{
-			Name = "Cube",
-			BaseColorFactor = new Color(230, 140, 60).ToVector4(),
-			MetallicFactor = 0f,
-			RoughnessFactor = 0.65f
+			Effect = new BlinnPhongEffect
+			{
+				DiffuseColor = new Color(230, 140, 60).ToVector4()
+			}
 		};
 
-		var root = new DrModelBone("Root")
-		{
-			Mesh = new DrModelMesh([part]) { Name = "CubeMesh" }
-		};
-
-		_model = new DrModel(root);
-		_instance = new DrModelInstance(_model);
+		_scene = new Scene();
+		_scene.Root.AddChild(_boxNode);
 
 		_previousMouse = Mouse.GetState();
 		_camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
@@ -87,6 +83,11 @@ internal sealed class CubeGame : Game
 		float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
 		_rotation += elapsed * 0.8f;
 
+		if (_boxNode is not null)
+		{
+			_boxNode.LocalTransform = Matrix.CreateRotationY(_rotation) * Matrix.CreateRotationX(_rotation * 0.5f);
+		}
+
 		UpdateCameraMovement(keyboard, elapsed);
 		UpdateMouseCamera();
 
@@ -95,7 +96,7 @@ internal sealed class CubeGame : Game
 
 	protected override void Draw(GameTime gameTime)
 	{
-		if (_renderer is not null && _instance is not null)
+		if (_renderer is not null && _scene is not null)
 		{
 			_camera.AspectRatio = GraphicsDevice.Viewport.AspectRatio;
 
@@ -103,8 +104,7 @@ internal sealed class CubeGame : Game
 			try
 			{
 				_renderer.Clear(new Color(24, 28, 36));
-				Matrix world = Matrix.CreateRotationY(_rotation) * Matrix.CreateRotationX(_rotation * 0.5f);
-				_renderer.Draw(_instance, world);
+				_scene.Render(_renderer);
 			}
 			finally
 			{
@@ -126,16 +126,10 @@ internal sealed class CubeGame : Game
 		_renderer?.Dispose();
 		_renderer = null;
 
-		if (_model is not null)
-		{
-			foreach (DrModelMesh mesh in _model.Meshes)
-			{
-				mesh.Dispose();
-			}
-		}
-
-		_model = null;
-		_instance = null;
+		_boxNode?.Effect?.Dispose();
+		_boxNode?.Mesh.Dispose();
+		_boxNode = null;
+		_scene = null;
 
 		base.UnloadContent();
 	}

@@ -13,7 +13,13 @@
 
   <ItemGroup>
     <PackageReference Include="DigitalRiseModel.MonoGame" Version="0.8.0" />
-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" PrivateAssets="all" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="EffectsSource\MonoGameOGL\bin\*.efb">
+      <LogicalName>Resources.Effects.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,6 @@
 using DigitalRiseModel;
+using Nursia.Effects;
+using Nursia.Graphics;
 
 namespace Nursia.SceneGraph;
 
@@ -19,4 +21,23 @@ public abstract class MeshNodeBase : SceneNode
 	/// Gets the mesh part drawn for this node.
 	/// </summary>
 	public abstract DrModelMeshPart Mesh { get; }
+
+	/// <summary>
+	/// Gets or sets the effect used to render this node. It must be set before rendering.
+	/// </summary>
+	public BaseEffect? Effect { get; set; }
+
+	/// <inheritdoc/>
+	public override void Render(Renderer renderer)
+	{
+		ArgumentNullException.ThrowIfNull(renderer);
+
+		if (Effect is null)
+		{
+			throw new InvalidOperationException("The node effect must be set before rendering.");
+		}
+
+		renderer.Draw(Mesh, GlobalTransform, Effect);
+		base.Render(renderer);
+	}
 }

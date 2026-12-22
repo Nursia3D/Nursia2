@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Nursia.Graphics;
 
 namespace Nursia.SceneGraph;
 
@@ -63,6 +64,23 @@ public class SceneNode
 			}
 
 			return _globalTransform;
+		}
+	}
+
+	/// <summary>
+	/// Renders this node and its children using the specified renderer.
+	/// </summary>
+	/// <param name="renderer">The renderer to draw with.</param>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="renderer"/> is <see langword="null"/>.
+	/// </exception>
+	public virtual void Render(Renderer renderer)
+	{
+		ArgumentNullException.ThrowIfNull(renderer);
+
+		foreach (SceneNode child in _children)
+		{
+			child.Render(renderer);
 		}
 	}
 

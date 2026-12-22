@@ -25,6 +25,12 @@ adding the node would create a cycle.
 `LocalTransform * Parent.GlobalTransform`. It is cached and invalidated when a transform changes
 or the hierarchy changes.
 
+## Rendering
+
+`Render(Renderer)` is virtual. The base implementation renders all children. `MeshNodeBase`
+overrides it to draw its mesh part with `GlobalTransform`, then renders its children. See
+[Scene](scene.md) for the scene-level render entry point.
+
 ## Flags
 
 `SceneNodeFlags` is a flags enum describing node properties:

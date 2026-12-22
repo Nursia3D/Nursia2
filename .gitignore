@@ -1,8 +1,11 @@
 bin/
 obj/
 .vs/
+.commandcode/
 *.user
 *.suo
 docfx/_site/
 docfx/api/
 docfx/obj/
+!Source/Nursia/EffectsSource/**/bin/
+!Source/Nursia/EffectsSource/**/bin/**

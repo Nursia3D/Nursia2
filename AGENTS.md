@@ -24,6 +24,8 @@ Licenses/               third-party software and asset licenses (*.md)
 Source/
   Nursia/               engine source + Nursia.MonoGame.csproj
     Graphics/           low-level rendering (namespace Nursia.Graphics)
+    Effects/            effect classes (namespace Nursia.Effects)
+    EffectsSource/      effect shader sources and efscriptgen build scripts
     SceneGraph/         scene graph hierarchy (namespace Nursia.SceneGraph)
       Primitives/       built-in primitive nodes (namespace Nursia.SceneGraph.Primitives)
   Nursia.Tests/         xUnit tests
@@ -55,6 +57,14 @@ AGENTS.md
 - Use `Nrs.GraphicsDevice` instead of accepting or storing a `GraphicsDevice` parameter.
 - Add xUnit tests in `Source/Nursia.Tests/` for testable engine logic.
 - Do not leave the build or tests broken.
+
+### Effects
+
+- Effect source code lives in `Source/Nursia/EffectsSource/`.
+- Generate build scripts with `efscriptgen Source/Nursia/EffectsSource`, then compile with
+  `mgfxc` matching the MonoGame runtime version.
+- Compiled effect binaries under `EffectsSource/MonoGameOGL/bin/` are committed and embedded as
+  resources in `Nursia.MonoGame.csproj`, then loaded through XNAssets.
 
 ## Build and test
 

@@ -25,6 +25,11 @@ public sealed class Camera
 	private Matrix _projection;
 
 	/// <summary>
+	/// Gets the version number, incremented whenever the camera is invalidated.
+	/// </summary>
+	public int Version { get; private set; }
+
+	/// <summary>
 	/// Gets or sets the world-space position of the camera.
 	/// </summary>
 	public Vector3 Position
@@ -33,7 +38,7 @@ public sealed class Camera
 		set
 		{
 			_position = value;
-			_isDirty = true;
+			Invalidate();
 		}
 	}
 
@@ -46,7 +51,7 @@ public sealed class Camera
 		set
 		{
 			_yaw = value;
-			_isDirty = true;
+			Invalidate();
 		}
 	}
 
@@ -59,7 +64,7 @@ public sealed class Camera
 		set
 		{
 			_pitch = value;
-			_isDirty = true;
+			Invalidate();
 		}
 	}
 
@@ -72,7 +77,7 @@ public sealed class Camera
 		set
 		{
 			_roll = value;
-			_isDirty = true;
+			Invalidate();
 		}
 	}
 
@@ -85,7 +90,7 @@ public sealed class Camera
 		set
 		{
 			_aspectRatio = value;
-			_isDirty = true;
+			Invalidate();
 		}
 	}
 
@@ -98,7 +103,7 @@ public sealed class Camera
 		set
 		{
 			_fieldOfView = value;
-			_isDirty = true;
+			Invalidate();
 		}
 	}
 
@@ -111,7 +116,7 @@ public sealed class Camera
 		set
 		{
 			_nearPlane = value;
-			_isDirty = true;
+			Invalidate();
 		}
 	}
 
@@ -124,7 +129,7 @@ public sealed class Camera
 		set
 		{
 			_farPlane = value;
-			_isDirty = true;
+			Invalidate();
 		}
 	}
 
@@ -186,6 +191,12 @@ public sealed class Camera
 			EnsureCalculated();
 			return _projection;
 		}
+	}
+
+	private void Invalidate()
+	{
+		_isDirty = true;
+		++Version;
 	}
 
 	private void EnsureCalculated()

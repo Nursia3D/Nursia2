@@ -4,10 +4,17 @@
 
 ## MeshNodeBase
 
-`Nursia.SceneGraph.MeshNodeBase` is an abstract `SceneNode` with:
+`Nursia.SceneGraph.MeshNodeBase` is an abstract `SceneNode` backed by a
+`DigitalRiseModel.DrModelMeshPart`:
 
-- `abstract DrModelMeshPart Mesh { get; }` — the mesh part drawn for the node.
-- `Flags` initialized to `SceneNodeFlags.Renderable`.
+| Member | Description |
+| --- | --- |
+| `Mesh` | Mesh part drawn for the node |
+| `Effect` | `BaseEffect?` used to draw the node; must be set before rendering |
+| `Flags` | Initialized to `SceneNodeFlags.Renderable` |
+
+`Render(Renderer)` draws `Mesh` with `GlobalTransform` using `Effect`, then renders its
+children. It throws `InvalidOperationException` if `Effect` is not set.
 
 ## PrimitiveNodeBase
 

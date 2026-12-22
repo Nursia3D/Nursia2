@@ -6,8 +6,10 @@ namespace Nursia.Tests;
 public sealed class RendererTests
 {
 	[Fact]
-	public void Constructor_WithoutGame_Throws()
+	public void Begin_WithNullCamera_Throws()
 	{
-		Assert.Throws<InvalidOperationException>(() => new Renderer());
+		using var renderer = new Renderer();
+
+		Assert.Throws<ArgumentNullException>(() => renderer.Begin(null!));
 	}
 }

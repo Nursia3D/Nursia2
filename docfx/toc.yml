@@ -8,8 +8,12 @@
       href: graphics/camera.md
     - name: Renderer
       href: graphics/renderer.md
+    - name: Effects
+      href: graphics/effects.md
 - name: Scene Graph
   items:
+    - name: Scene
+      href: scene-graph/scene.md
     - name: SceneNode
       href: scene-graph/scene-node.md
     - name: Mesh and Primitive Nodes
