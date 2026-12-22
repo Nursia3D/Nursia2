@@ -15,6 +15,12 @@
       <CheckButton Id="_terrainLodsCheck" CheckContentSpacing="4" Margin="0,6,0,0">
         <Label Text="Terrain LODs" />
       </CheckButton>
+      <CheckButton Id="_wireframeCheck" CheckContentSpacing="4" Margin="0,2,0,0">
+        <Label Text="Wireframe" />
+      </CheckButton>
+      <CheckButton Id="_showBoundingSpheresCheck" CheckContentSpacing="4" Margin="0,2,0,0">
+        <Label Text="Show Bounding Spheres" />
+      </CheckButton>
     </VerticalStackPanel>
   </Panel>
 </Project>

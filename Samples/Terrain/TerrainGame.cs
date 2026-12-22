@@ -39,6 +39,8 @@ internal sealed class TerrainGame : Game
 	private readonly string? _screenshotPath;
 	private readonly int _screenshotFrame;
 	private readonly bool _showTerrainLods;
+	private readonly bool _wireframe;
+	private readonly bool _showBoundingSpheres;
 
 	private Renderer? _renderer;
 	private Scene? _scene;
@@ -53,7 +55,9 @@ internal sealed class TerrainGame : Game
 		string? screenshotPath,
 		int screenshotFrame,
 		CameraOptions? cameraOptions = null,
-		bool showTerrainLods = false)
+		bool showTerrainLods = false,
+		bool wireframe = false,
+		bool showBoundingSpheres = false)
 	{
 		Nrs.Game = this;
 
@@ -68,6 +72,8 @@ internal sealed class TerrainGame : Game
 		_screenshotPath = screenshotPath;
 		_screenshotFrame = screenshotFrame;
 		_showTerrainLods = showTerrainLods;
+		_wireframe = wireframe;
+		_showBoundingSpheres = showBoundingSpheres;
 
 		_graphics = new GraphicsDeviceManager(this)
 		{
@@ -180,7 +186,9 @@ internal sealed class TerrainGame : Game
 		Stylesheet.Current = DefaultAssets.DefaultStylesheet;
 		_debugOverlay = new DebugOverlay
 		{
-			ShowTerrainLods = _showTerrainLods
+			ShowTerrainLods = _showTerrainLods,
+			Wireframe = _wireframe,
+			ShowBoundingSpheres = _showBoundingSpheres
 		};
 		_desktop = new Desktop { Root = _debugOverlay };
 

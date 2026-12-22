@@ -36,6 +36,7 @@ public sealed class RendererTests
 		var frustum = new BoundingFrustum(camera.View * camera.Projection);
 		var sphere = new BoundingSphere(Vector3.Zero, 1f);
 
+		Assert.True(sphere.IntersectsFrustum(frustum));
 		Assert.True(sphere.IntersectsFrustum(frustum, Matrix.Identity));
 		Assert.False(sphere.IntersectsFrustum(frustum, Matrix.CreateTranslation(0f, 0f, 1000f)));
 	}

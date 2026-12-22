@@ -4,6 +4,8 @@ string? screenshotPath = null;
 int screenshotFrame = 10;
 CameraOptions? cameraOptions = null;
 bool showTerrainLods = false;
+bool wireframe = false;
+bool showBoundingSpheres = false;
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -43,12 +45,26 @@ for (int i = 0; i < args.Length; i++)
 			showTerrainLods = true;
 			break;
 
+		case "--wireframe":
+			wireframe = true;
+			break;
+
+		case "--show-bounding-spheres":
+			showBoundingSpheres = true;
+			break;
+
 		default:
 			Console.Error.WriteLine($"Unknown argument: {args[i]}");
 			return 1;
 	}
 }
 
-using var game = new TerrainGame(screenshotPath, screenshotFrame, cameraOptions, showTerrainLods);
+using var game = new TerrainGame(
+	screenshotPath,
+	screenshotFrame,
+	cameraOptions,
+	showTerrainLods,
+	wireframe,
+	showBoundingSpheres);
 game.Run();
 return 0;

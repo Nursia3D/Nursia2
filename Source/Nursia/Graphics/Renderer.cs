@@ -11,6 +11,12 @@ namespace Nursia.Graphics;
 /// </summary>
 public sealed class Renderer : IDisposable
 {
+	private static readonly RasterizerState WireframeRasterizerState = new()
+	{
+		CullMode = CullMode.CullCounterClockwiseFace,
+		FillMode = FillMode.WireFrame
+	};
+
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
 
 	private bool _frameOpen;
@@ -18,6 +24,8 @@ public sealed class Renderer : IDisposable
 
 	private Camera? _camera;
 	private RenderEnvironment? _environment;
+	private BasicEffect? _boundingSphereEffect;
+	private DrModelMeshPart? _boundingSphereMesh;
 
 	/// <summary>
 	/// Gets the statistics for the current or last frame.
@@ -57,7 +65,9 @@ public sealed class Renderer : IDisposable
 		GraphicsDevice device = Nrs.GraphicsDevice;
 		device.BlendState = BlendState.Opaque;
 		device.DepthStencilState = DepthStencilState.Default;
-		device.RasterizerState = RasterizerState.CullCounterClockwise;
+		device.RasterizerState = Nrs.Debug.Wireframe
+			? WireframeRasterizerState
+			: RasterizerState.CullCounterClockwise;
 
 		_frameOpen = true;
 		Statistics.Reset();
@@ -114,6 +124,10 @@ public sealed class Renderer : IDisposable
 	/// </summary>
 	public void Dispose()
 	{
+		_boundingSphereMesh?.Dispose();
+		_boundingSphereEffect?.Dispose();
+		_boundingSphereMesh = null;
+		_boundingSphereEffect = null;
 		_disposed = true;
 	}
 
@@ -124,7 +138,8 @@ public sealed class Renderer : IDisposable
 			return;
 		}
 
-		if (!part.BoundingSphere.IntersectsFrustum(_frustum, world))
+		BoundingSphere sphere = part.BoundingSphere.TransformSphere(world);
+		if (!sphere.IntersectsFrustum(_frustum))
 		{
 			return;
 		}
@@ -224,6 +239,63 @@ public sealed class Renderer : IDisposable
 		{
 			device.RasterizerState = oldRasterizerState!;
 		}
+
+		if (Nrs.Debug.ShowBoundingSpheres)
+		{
+			DrawBoundingSphere(sphere, Color.Yellow);
+		}
+	}
+
+	private void DrawBoundingSphere(BoundingSphere sphere, Color color)
+	{
+		if (sphere.Radius <= 0f)
+		{
+			return;
+		}
+
+		GraphicsDevice device = Nrs.GraphicsDevice;
+		EnsureBoundingSphereResources(device);
+
+		Camera camera = _camera!;
+		BasicEffect effect = _boundingSphereEffect!;
+		effect.World = Matrix.CreateScale(sphere.Radius) * Matrix.CreateTranslation(sphere.Center);
+		effect.View = camera.View;
+		effect.Projection = camera.Projection;
+		effect.DiffuseColor = color.ToVector3();
+		effect.Alpha = color.A / 255f;
+
+		foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+		{
+			pass.Apply();
+		}
+
+		DrModelMeshPart mesh = _boundingSphereMesh!;
+		device.SetVertexBuffer(mesh.VertexBuffer);
+		device.Indices = mesh.IndexBuffer;
+		device.DrawIndexedPrimitives(
+			mesh.PrimitiveType,
+			mesh.VertexOffset,
+			mesh.StartIndex,
+			mesh.PrimitiveCount);
+
+		++Statistics.DrawCalls;
+		Statistics.Lines += mesh.PrimitiveCount;
+	}
+
+	private void EnsureBoundingSphereResources(GraphicsDevice device)
+	{
+		if (_boundingSphereMesh is not null)
+		{
+			return;
+		}
+
+		_boundingSphereEffect = new BasicEffect(device)
+		{
+			LightingEnabled = false,
+			TextureEnabled = false,
+			VertexColorEnabled = false
+		};
+		_boundingSphereMesh = MeshPrimitives.CreateSphereLines(device, 1f, 16, 8);
 	}
 
 	private void EnsureFrameOpen()

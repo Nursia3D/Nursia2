@@ -65,6 +65,12 @@ Lighting, fog, and material parameters belong to the effect attached to the mesh
 applies the direct light and fog values from `RenderEnvironment` to effects that implement
 `IEffectDirectLight` and `IEffectFog`.
 
+## Debug rendering
+
+- `Nrs.Debug.Wireframe` switches the frame's default rasterizer state to wireframe fill mode.
+- `Nrs.Debug.ShowBoundingSpheres` draws the transformed bounding sphere of each rendered mesh
+  part using a yellow line sphere.
+
 ## Statistics
 
 `Statistics` reports `DrawCalls`, `Triangles` and `Lines` for the current or last frame.

@@ -18,10 +18,15 @@ internal static class GeometryUtils
 		return new BoundingSphere(center, sphere.Radius * scale);
 	}
 
-	public static bool IntersectsFrustum(this BoundingSphere sphere, BoundingFrustum frustum, Matrix world)
+	public static bool IntersectsFrustum(this BoundingSphere sphere, BoundingFrustum frustum)
 	{
 		ArgumentNullException.ThrowIfNull(frustum);
-		return frustum.Intersects(sphere.TransformSphere(world));
+		return frustum.Intersects(sphere);
+	}
+
+	public static bool IntersectsFrustum(this BoundingSphere sphere, BoundingFrustum frustum, Matrix world)
+	{
+		return sphere.TransformSphere(world).IntersectsFrustum(frustum);
 	}
 
 	public static int SelectLod(

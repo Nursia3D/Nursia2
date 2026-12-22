@@ -13,6 +13,14 @@ namespace Terrain
 			_terrainLodsCheck.IsCheckedChanged += (_, _) =>
 				Nrs.Debug.ShowTerrainLods = _terrainLodsCheck.IsChecked;
 			Nrs.Debug.ShowTerrainLods = _terrainLodsCheck.IsChecked;
+
+			_wireframeCheck.IsCheckedChanged += (_, _) =>
+				Nrs.Debug.Wireframe = _wireframeCheck.IsChecked;
+			Nrs.Debug.Wireframe = _wireframeCheck.IsChecked;
+
+			_showBoundingSpheresCheck.IsCheckedChanged += (_, _) =>
+				Nrs.Debug.ShowBoundingSpheres = _showBoundingSpheresCheck.IsChecked;
+			Nrs.Debug.ShowBoundingSpheres = _showBoundingSpheresCheck.IsChecked;
 		}
 
 		public bool ShowTerrainLods
@@ -22,6 +30,26 @@ namespace Terrain
 			{
 				_terrainLodsCheck.IsChecked = value;
 				Nrs.Debug.ShowTerrainLods = value;
+			}
+		}
+
+		public bool Wireframe
+		{
+			get => _wireframeCheck.IsChecked;
+			set
+			{
+				_wireframeCheck.IsChecked = value;
+				Nrs.Debug.Wireframe = value;
+			}
+		}
+
+		public bool ShowBoundingSpheres
+		{
+			get => _showBoundingSpheresCheck.IsChecked;
+			set
+			{
+				_showBoundingSpheresCheck.IsChecked = value;
+				Nrs.Debug.ShowBoundingSpheres = value;
 			}
 		}
 
