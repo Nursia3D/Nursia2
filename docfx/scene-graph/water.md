@@ -50,7 +50,7 @@ scene.Root.AddChild(water);
 When a scene contains a `WaterNode`, `Scene.Render` queues the scene graph draws and
 `Renderer.End` renders the sky, opaque scene, and depth into offscreen targets, copies the
 opaque color into the screen map, draws the water with depth testing and alpha blending through
-`IEffectScreenBuffer`/`IEffectDepthBuffer`, and presents the composed result.
+its screen-buffer/depth-buffer requirements, and presents the composed result.
 
 See `WaterEffect` in [Effects](../graphics/effects.md#watereffect) and the
 [Terrain sample](../samples/terrain.md) for a working lake.

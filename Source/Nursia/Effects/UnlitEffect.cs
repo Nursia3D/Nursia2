@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders meshes without lighting.
 /// </summary>
-public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEffectSkinning, IEffectInstancing
+public sealed class UnlitEffect : BaseEffect
 {
 	[Flags]
 	private enum DirtyFlags
@@ -68,42 +68,25 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEf
 		: base(LoadEffect(variant))
 	{
 		Variant = variant;
-		IsSkinned = variant == EffectVariant.Skinned;
-		IsInstanced = variant == EffectVariant.Instanced;
-		_worldParam = IsInstanced ? GetParameter("World") : null;
-		_worldViewProjectionParam = IsInstanced ? null : GetParameter("WorldViewProjection");
-		_viewProjectionParam = IsInstanced ? GetParameter("ViewProjection") : null;
+		_worldParam = Variant == EffectVariant.Instanced ? GetParameter("World") : null;
+		_worldViewProjectionParam = Variant == EffectVariant.Instanced ? null : GetParameter("WorldViewProjection");
+		_viewProjectionParam = Variant == EffectVariant.Instanced ? GetParameter("ViewProjection") : null;
 		_diffuseTextureParam = GetParameter("DiffuseTexture");
 		_diffuseColorParam = GetParameter("DiffuseColor");
 		_fogVectorParam = GetParameter("FogVector");
 		_fogColorParam = GetParameter("FogColor");
-		_bonesParam = IsSkinned ? GetParameter("Bones") : null;
+		_bonesParam = Variant == EffectVariant.Skinned ? GetParameter("Bones") : null;
 	}
 
 	/// <summary>
-	/// Gets the shader variant loaded by this effect.
+	/// Gets or sets the bone transforms used to skin the mesh.
 	/// </summary>
-	public EffectVariant Variant { get; }
-
-	/// <inheritdoc/>
-	public bool IsSkinned { get; }
-
-	/// <inheritdoc/>
-	public bool IsInstanced { get; }
-
-	/// <inheritdoc/>
-	/// <exception cref="InvalidOperationException">
-	/// The effect was not created for skinned meshes.
-	/// </exception>
-	/// <exception cref="ArgumentOutOfRangeException">
-	/// The array has more than <see cref="Nrs.Constants.MaximumBones"/> elements.
-	/// </exception>
 	public Matrix[]? SkinTransforms
 	{
 		get => _skinTransforms;
 		set
 		{
-			if (value is not null && !IsSkinned)
+			if (value is not null && Variant != EffectVariant.Skinned)
 			{
 				throw new InvalidOperationException(
 					"Skin transforms can only be assigned to an effect created with skinned: true.");
@@ -231,13 +214,28 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEf
 	}
 
 	/// <inheritdoc/>
+	public override void SetParameters(RenderParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		World = parameters.World;
+		View = parameters.View;
+		Projection = parameters.Projection;
+		SkinTransforms = parameters.SkinTransforms;
+		FogEnabled = parameters.FogEnabled;
+		FogStart = parameters.FogStart;
+		FogEnd = parameters.FogEnd;
+		FogColor = parameters.FogColor;
+	}
+
+	/// <inheritdoc/>
 	protected override void OnApply()
 	{
 		base.OnApply();
 
 		if ((dirtyFlags & DirtyFlags.WorldViewProjection) != 0)
 		{
-			if (IsInstanced)
+			if (Variant == EffectVariant.Instanced)
 			{
 				_worldParam!.SetValue(_world);
 				_viewProjectionParam!.SetValue(_view * _projection);
@@ -282,7 +280,7 @@ public sealed class UnlitEffect : BaseEffect, IEffectTransforms, IEffectFog, IEf
 		{
 			if ((dirtyFlags & (DirtyFlags.Fog | DirtyFlags.FogEnable)) != 0)
 			{
-				SetFogVector(IsInstanced ? _view : _world * _view);
+				SetFogVector(Variant == EffectVariant.Instanced ? _view : _world * _view);
 				dirtyFlags &= ~(DirtyFlags.Fog | DirtyFlags.FogEnable);
 			}
 		}

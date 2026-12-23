@@ -44,36 +44,35 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
 2. `Clear(color)` clears the color and depth buffers.
 3. `EnqueuePart(part, world, effect)` culls the mesh part against the camera frustum using
    `part.BoundingSphere` transformed by `world` and queues the visible draw. Draws whose effect
-   implements `IEffectScreenBuffer` go to the secondary screen-buffer list; all other draws go
+   sets `RequiresScreenBuffer` go to the secondary screen-buffer list; all other draws go
    to the opaque list. Culled parts are skipped without affecting `Statistics`. The overload
    `EnqueuePart(part, world, effect, skinTransforms)` supplies bone transforms for skinned parts;
    skinned parts require a non-empty transform array of at most
-   `Nrs.Constants.MaximumBones` entries and an `IEffectSkinning` effect whose `IsSkinned` is
-   `true`. Static parts cannot use a skinned effect. Non-instanced parts cannot use an
-   `IEffectInstancing` effect whose `IsInstanced` is `true`.
+   `Nrs.Constants.MaximumBones` entries and an effect whose `Variant` is
+   `EffectVariant.Skinned`. Static parts cannot use a skinned effect. Non-instanced parts cannot
+   use an effect whose `Variant` is `EffectVariant.Instanced`.
    `EnqueueInstancedPart(part, world, effect, instanceTransforms)` queues one instanced draw for
    a static mesh part and a list of node-local instance transforms. Each instance is transformed
    by `instance * world` for frustum culling; if any instance is visible, the draw is queued.
-   Instanced draws require an `IEffectInstancing` effect whose `IsInstanced` is `true` and reject
+   Instanced draws require an effect whose `Variant` is `EffectVariant.Instanced` and reject
    skinned parts and non-instanced effects.
 4. `End()` renders the queued draws and finishes the frame. The procedural sky is rendered
    automatically when `RenderEnvironment.SkyEnabled` is true. If the screen-buffer list is
    empty and FXAA is disabled, the sky and opaque list render directly to the current target.
    Otherwise `End()`:
-   - renders a depth pass for the opaque list when any queued effect implements
-     `IEffectDepthBuffer`;
+   - renders a depth pass for the opaque list when any queued effect sets
+     `RequiresDepthBuffer`;
    - renders the sky and opaque list into an offscreen color target;
    - copies the opaque color into the screen map and renders the screen-buffer list into the
-     preserved target with depth testing, passing `ScreenBuffer` to `IEffectScreenBuffer`
-     effects and `DepthBuffer` to `IEffectDepthBuffer` effects;
+     preserved target with depth testing, passing `ScreenBuffer` and `DepthBuffer` through
+     `RenderParameters`;
    - presents the composed result to the current target, through `FxaaEffect` when
      `Nrs.GraphicsSettings.FxaaEnabled` is true or a plain blit otherwise.
 
-During rendering the renderer sets `World`, `View`, and `Projection` on effects implementing
-`IEffectTransforms`, `CameraPosition` on effects implementing `IEffectTransforms2`, direct light
-properties from the environment on effects implementing `IEffectDirectLight`, fog properties
-from the environment on effects implementing `IEffectFog`, and skinning transforms on effects
-implementing `IEffectSkinning`. Optional `BlendState`, `DepthStencilState`, and
+During rendering the renderer fills a reusable `RenderParameters` object with the draw's
+`World`, `View`, `Projection`, `CameraPosition`, direct light and fog values from
+`RenderEnvironment`, `SkinTransforms`, and buffer textures, then calls
+`effect.SetParameters(parameters)`. Optional `BlendState`, `DepthStencilState`, and
 `RasterizerState` values from a `BaseEffect` override the frame's default states for the draw and
 are restored afterward.
 
@@ -95,7 +94,7 @@ finally
 Scenes without screen-buffer effects render directly to the current target only when FXAA is
 disabled; the offscreen pipeline is used when the screen-buffer list is non-empty or
 `Nrs.GraphicsSettings.FxaaEnabled` is true. A depth buffer is only created when a queued effect
-implements `IEffectDepthBuffer`. The depth pass uses `Depth_SKINNED.efb` for skinned parts,
+sets `RequiresDepthBuffer`. The depth pass uses `Depth_SKINNED.efb` for skinned parts,
 `Depth_INSTANCED.efb` for instanced parts, and `Depth.efb` for static parts.
 
 Instanced draws upload transposed instance matrices to a renderer-owned dynamic vertex buffer
@@ -106,8 +105,8 @@ multiply primitive/triangle or line counts by the instance count.
 ## Lighting and fog
 
 Lighting, fog, and material parameters belong to the effect attached to the mesh node. `Renderer`
-applies the direct light and fog values from `RenderEnvironment` to effects that implement
-`IEffectDirectLight` and `IEffectFog`.
+passes the direct light and fog values from `RenderEnvironment` to effects through
+`RenderParameters`.
 
 ## Debug rendering
 

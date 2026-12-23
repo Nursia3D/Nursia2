@@ -87,10 +87,10 @@ space, interpolates the height field, and applies the terrain scale and world sc
 
 ## TerrainEffect
 
-`TerrainEffect` implements `IEffectTransforms`, `IEffectDirectLight`, and `IEffectFog`.
-It supports up to 4 paint textures with 4 repeats, 4 blend masks, and 4 color tints,
+`TerrainEffect` supports up to 4 paint textures with 4 repeats, 4 blend masks, and 4 color tints,
 configured through `SetLayer`, plus one splat texture, directional lighting, and linear fog
-from `RenderEnvironment`. See [Effects](../graphics/effects.md#terraineffect).
+from `RenderEnvironment`. It copies transforms, lighting, and fog from `RenderParameters` in
+`SetParameters`. See [Effects](../graphics/effects.md#terraineffect).
 
 ## Debug LOD coloring
 

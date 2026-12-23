@@ -1,91 +1,77 @@
 # Effects
 
 Effects derive from `Nursia.Effects.BaseEffect`, which derives from
-`Microsoft.Xna.Framework.Graphics.Effect` and exposes optional graphics state overrides. Optional
-engine interfaces let the renderer configure effects without requiring specific properties on
-each implementation.
+`Microsoft.Xna.Framework.Graphics.Effect` and exposes optional graphics state overrides.
+`Renderer` passes a shared `RenderParameters` object to each effect before drawing through
+`BaseEffect.SetParameters`.
 
 ## BaseEffect
 
-`Nursia.Effects.BaseEffect` is the abstract base class for Nursia effects. It adds nullable
-graphics state properties; `Renderer` applies a state for the draw when non-null and restores
-the previous state afterward:
+`Nursia.Effects.BaseEffect` is the abstract base class for Nursia effects. It adds graphics state
+properties and render feature flags:
 
 | Property | Description |
 | --- | --- |
 | `BlendState? BlendState` | Optional blend state |
 | `DepthStencilState? DepthStencilState` | Optional depth-stencil state |
 | `RasterizerState? RasterizerState` | Optional rasterizer state |
+| `EffectVariant Variant` | Shader variant loaded by the effect (`Default`, `Skinned`, or `Instanced`) |
+| `bool RequiresScreenBuffer` | Whether the effect renders after the opaque scene with the scene color copy |
+| `bool RequiresDepthBuffer` | Whether the effect requires the scene depth buffer |
 
-## IEffectTransforms
+`Renderer` applies a non-null graphics state for the draw and restores the previous state
+afterward.
 
-`Nursia.Effects.IEffectTransforms` exposes transform matrices that `Renderer` sets before
-drawing, if the effect implements the interface:
+### SetParameters
 
-| Member | Description |
+`BaseEffect.SetParameters(RenderParameters parameters)` is abstract. Each effect override copies
+the renderer-provided values it uses into its own properties or fields before drawing. Effects
+track dirty state with their own flags enum and update shader parameters lazily in `OnApply`,
+following the pattern used by MonoGame stock effects such as `BasicEffect`.
+
+## RenderParameters
+
+`Nursia.Effects.RenderParameters` is a reusable snapshot of the values `Renderer` supplies for a
+draw call:
+
+| Property | Description |
 | --- | --- |
 | `Matrix World` | World transform applied to geometry |
-| `Matrix View` | View matrix |
-| `Matrix Projection` | Projection matrix |
-
-## IEffectTransforms2
-
-`Nursia.Effects.IEffectTransforms2` extends `IEffectTransforms` with additional transform
-properties:
-
-| Member | Description |
-| --- | --- |
+| `Matrix View` | Camera view matrix |
+| `Matrix Projection` | Camera projection matrix |
 | `Vector3 CameraPosition` | World-space position of the camera |
-
-Implementing effects track dirty state with their own flags enum and update shader parameters
-lazily in `OnApply`, following the pattern used by MonoGame stock effects such as
-`BasicEffect`.
-
-## IEffectDirectLight
-
-`Nursia.Effects.IEffectDirectLight` exposes directional light properties for effects that
-support direct lighting. `Renderer` sets these properties from `RenderEnvironment` on effects
-implementing the interface:
-
-| Member | Description |
-| --- | --- |
+| `Vector3 LightDirection` | Direction the direct light travels |
+| `Vector3 LightColor` | Diffuse color of the direct light |
 | `Vector3 AmbientLightColor` | Ambient light color |
-| `Vector3 LightDirection` | Direction the directional light travels; normalized automatically |
-| `Vector3 LightColor` | Diffuse color of the directional light |
-
-## IEffectFog
-
-Effects that support fog implement `Microsoft.Xna.Framework.Graphics.IEffectFog`. `Renderer`
-sets these properties from `RenderEnvironment`:
-
-| Member | Description |
-| --- | --- |
-| `Vector3 FogColor` | Color of the fog |
 | `bool FogEnabled` | Whether fog is enabled |
-| `float FogEnd` | Distance from the camera at which fogging is fully applied |
 | `float FogStart` | Distance from the camera at which fogging begins |
+| `float FogEnd` | Distance from the camera at which fogging is fully applied |
+| `Vector3 FogColor` | Color of the fog |
+| `Matrix[]? SkinTransforms` | Bone transforms for a skinned mesh part, or `null` for static parts |
+| `Texture2D? ScreenBuffer` | Opaque scene color copy for screen-buffer effects |
+| `Texture2D? DepthBuffer` | Projected-depth texture for depth-buffer effects |
 
 Fog is linear based on camera distance and blends toward `FogColor` between `FogStart` and
 `FogEnd`. If `FogStart` equals `FogEnd`, everything is fully fogged.
 
-## IEffectScreenBuffer
+## Skinning and instancing
 
-`Nursia.Effects.IEffectScreenBuffer` marks an effect that needs the opaque scene color copy.
-The renderer queues these effects in the screen-buffer list and renders them after the opaque
-scene has been rendered and copied:
+Skinned effects accept up to `Nrs.Constants.MaximumBones` (72) bone transforms. The renderer
+requires `BaseEffect.Variant` to be `EffectVariant.Skinned` for skinned mesh parts and passes the
+current bone transforms in `RenderParameters.SkinTransforms`. Instanced effects set
+`BaseEffect.Variant` to `EffectVariant.Instanced`; the renderer requires it for
+`EnqueueInstancedPart` and rejects it in non-instanced `EnqueuePart`. Instanced shaders read a
+per-instance transform from the `BLENDWEIGHT` vertex stream and apply it before the effect's
+`World` transform; fog for instanced variants is computed from the world-space position using
+the view matrix.
 
-| Member | Description |
-| --- | --- |
-| `Texture2D? ScreenBuffer` | Screen-space copy of the opaque scene |
+## Screen and depth buffers
 
-## IEffectDepthBuffer
-
-`Nursia.Effects.IEffectDepthBuffer` signals that the renderer must produce the scene depth buffer
-for the effect:
-
-| Member | Description |
-| --- | --- |
-| `Texture2D? DepthBuffer` | Projected-depth texture of the opaque scene |
+Effects that set `BaseEffect.RequiresScreenBuffer` are queued in the screen-buffer list and
+rendered after the opaque scene has been rendered and copied. Effects that set
+`BaseEffect.RequiresDepthBuffer` cause the renderer to produce the opaque scene depth pass. Both
+textures are supplied through `RenderParameters.ScreenBuffer` and
+`RenderParameters.DepthBuffer`.
 
 ## EffectVariant
 
@@ -97,38 +83,10 @@ for the effect:
 | `Skinned` | Skinned meshes with bone matrices |
 | `Instanced` | Instanced meshes with per-instance transform stream |
 
-## IEffectSkinning
-
-`Nursia.Effects.IEffectSkinning` exposes skinning support for effects that can render skinned
-meshes:
-
-| Member | Description |
-| --- | --- |
-| `bool IsSkinned` | Whether the effect was loaded for skinned meshes |
-| `Matrix[]? SkinTransforms` | Bone transforms used to skin the mesh |
-
-Skinned effects accept up to `Nrs.Constants.MaximumBones` (72) bone transforms. The renderer sets
-`SkinTransforms` for skinned mesh parts and requires the effect's `IsSkinned` to match whether
-the part has skinning data.
-
-## IEffectInstancing
-
-`Nursia.Effects.IEffectInstancing` exposes instancing support for effects that can render
-instanced mesh parts:
-
-| Member | Description |
-| --- | --- |
-| `bool IsInstanced` | Whether the effect was loaded for instanced meshes |
-
-The renderer requires `IsInstanced` to be `true` for `EnqueueInstancedPart` and rejects instanced
-effects in non-instanced `EnqueuePart`. Instanced shaders read a per-instance transform from the
-`BLENDWEIGHT` vertex stream and apply it before the effect's `World` transform; fog for instanced
-variants is computed from the world-space position using the view matrix.
-
 ## BlinnPhongEffect
 
-`Nursia.Effects.BlinnPhongEffect` implements `IEffectTransforms2`, `IEffectDirectLight`,
-`IEffectFog`, `IEffectSkinning`, and `IEffectInstancing`. It is a Blinn-Phong effect for meshes
+`Nursia.Effects.BlinnPhongEffect` is a Blinn-Phong effect for meshes. It copies transforms,
+camera position, skin transforms, lighting, and fog from `RenderParameters` in `SetParameters`
 and tracks dirty flags so parameter values are pushed to the shader only when changed. Use
 `new BlinnPhongEffect()` for static meshes, `new BlinnPhongEffect(EffectVariant.Skinned)` for
 skinned meshes, and `new BlinnPhongEffect(EffectVariant.Instanced)` for instanced meshes.
@@ -136,8 +94,6 @@ skinned meshes, and `new BlinnPhongEffect(EffectVariant.Instanced)` for instance
 | Property | Description |
 | --- | --- |
 | `Variant` | `EffectVariant` loaded by the effect |
-| `IsSkinned` | Whether the effect was loaded for skinned meshes |
-| `IsInstanced` | Whether the effect was loaded for instanced meshes |
 | `SkinTransforms` | Bone transforms uploaded to the skinned shader |
 | `DiffuseTexture` | Diffuse texture; multiplied with `DiffuseColor`, white when `null` |
 | `DiffuseColor` | Diffuse color of the rendered geometry |
@@ -158,16 +114,14 @@ world transform. The instanced variant adds a per-instance `float4x3` `BLENDWEIG
 
 ## UnlitEffect
 
-`Nursia.Effects.UnlitEffect` implements `IEffectTransforms`, `IEffectFog`, `IEffectSkinning`, and
-`IEffectInstancing` and renders meshes without lighting. Use `new UnlitEffect()` for static
-meshes, `new UnlitEffect(EffectVariant.Skinned)` for skinned meshes, and
+`Nursia.Effects.UnlitEffect` renders meshes without lighting. It copies transforms, skin
+transforms, and fog from `RenderParameters` in `SetParameters`. Use `new UnlitEffect()` for
+static meshes, `new UnlitEffect(EffectVariant.Skinned)` for skinned meshes, and
 `new UnlitEffect(EffectVariant.Instanced)` for instanced meshes.
 
 | Property | Description |
 | --- | --- |
 | `Variant` | `EffectVariant` loaded by the effect |
-| `IsSkinned` | Whether the effect was loaded for skinned meshes |
-| `IsInstanced` | Whether the effect was loaded for instanced meshes |
 | `SkinTransforms` | Bone transforms uploaded to the skinned shader |
 | `DiffuseTexture` | Diffuse texture; multiplied with `DiffuseColor`, white when `null` |
 | `DiffuseColor` | Diffuse color of the rendered geometry |
@@ -178,9 +132,9 @@ meshes, `new UnlitEffect(EffectVariant.Skinned)` for skinned meshes, and
 
 ## TerrainEffect
 
-`Nursia.Effects.TerrainEffect` implements `IEffectTransforms`, `IEffectDirectLight`, and
-`IEffectFog`. It renders terrain with up to `TerrainEffect.MaxLayers` (4) paint textures
-weighted by a single splat texture, plus directional lighting and fog.
+`Nursia.Effects.TerrainEffect` renders terrain with up to `TerrainEffect.MaxLayers` (4) paint
+textures weighted by a single splat texture, plus directional lighting and fog. It copies
+transforms, lighting, and fog from `RenderParameters` in `SetParameters`.
 
 The effect accepts 5 textures: 4 paint textures (`SetLayer`) and `SplatTexture`. Each paint
 layer also has a `Vector2` repeat, a `Vector4` blend mask, and a `Vector4` color tint; the layer
@@ -233,10 +187,11 @@ effect:
 
 ## WaterEffect
 
-`Nursia.Effects.WaterEffect` implements `IEffectTransforms2`, `IEffectDirectLight`,
-`IEffectScreenBuffer`, and `IEffectDepthBuffer`. It renders water with animated normal-map
-ripple normals, Schlick Fresnel sky reflection, sun specular highlighting, depth-based shoreline
-alpha, murkiness, and screen-map refraction.
+`Nursia.Effects.WaterEffect` renders water with animated normal-map ripple normals, Schlick
+Fresnel sky reflection, sun specular highlighting, depth-based shoreline alpha, murkiness, and
+screen-map refraction. It sets `RequiresScreenBuffer` and `RequiresDepthBuffer`, and copies
+transforms, camera position, lighting, and screen/depth buffers from `RenderParameters` in
+`SetParameters`.
 
 `WaterEffect` uses two embedded normal maps (`Lake` and `Ocean`) selected through
 `WaterSettings`. The effect is configured by `WaterNode` using the node's `WaterSettings`, the

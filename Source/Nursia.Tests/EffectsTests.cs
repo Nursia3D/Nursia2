@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
@@ -40,78 +41,59 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void Effects_ImplementInterfaces()
+	public void RenderParameters_HasExpectedProperties()
 	{
-		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(BlinnPhongEffect)));
-		Assert.True(typeof(IEffectTransforms2).IsAssignableFrom(typeof(BlinnPhongEffect)));
-		Assert.True(typeof(IEffectDirectLight).IsAssignableFrom(typeof(BlinnPhongEffect)));
-		Assert.True(typeof(IEffectFog).IsAssignableFrom(typeof(BlinnPhongEffect)));
-		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(UnlitEffect)));
-		Assert.True(typeof(IEffectFog).IsAssignableFrom(typeof(UnlitEffect)));
-		Assert.False(typeof(IEffectTransforms2).IsAssignableFrom(typeof(UnlitEffect)));
-		Assert.False(typeof(IEffectDirectLight).IsAssignableFrom(typeof(UnlitEffect)));
-		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(TerrainEffect)));
-		Assert.True(typeof(IEffectDirectLight).IsAssignableFrom(typeof(TerrainEffect)));
-		Assert.True(typeof(IEffectFog).IsAssignableFrom(typeof(TerrainEffect)));
-		Assert.False(typeof(IEffectTransforms2).IsAssignableFrom(typeof(TerrainEffect)));
+		Assert.Equal(typeof(Matrix), typeof(RenderParameters).GetProperty(nameof(RenderParameters.World))!.PropertyType);
+		Assert.Equal(typeof(Matrix), typeof(RenderParameters).GetProperty(nameof(RenderParameters.View))!.PropertyType);
+		Assert.Equal(typeof(Matrix), typeof(RenderParameters).GetProperty(nameof(RenderParameters.Projection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.CameraPosition))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.LightDirection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.LightColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.AmbientLightColor))!.PropertyType);
+		Assert.Equal(typeof(bool), typeof(RenderParameters).GetProperty(nameof(RenderParameters.FogEnabled))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(RenderParameters).GetProperty(nameof(RenderParameters.FogStart))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(RenderParameters).GetProperty(nameof(RenderParameters.FogEnd))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.FogColor))!.PropertyType);
+		Assert.Equal(typeof(Matrix[]), typeof(RenderParameters).GetProperty(nameof(RenderParameters.SkinTransforms))!.PropertyType);
+		Assert.Equal(typeof(Texture2D), typeof(RenderParameters).GetProperty(nameof(RenderParameters.ScreenBuffer))!.PropertyType);
+		Assert.Equal(typeof(Texture2D), typeof(RenderParameters).GetProperty(nameof(RenderParameters.DepthBuffer))!.PropertyType);
 	}
 
 	[Fact]
-	public void IEffectTransforms_HasTransformMatrices()
+	public void RenderParameters_HasExpectedDefaults()
 	{
-		Assert.Equal(typeof(Matrix), typeof(IEffectTransforms).GetProperty(nameof(IEffectTransforms.World))!.PropertyType);
-		Assert.Equal(typeof(Matrix), typeof(IEffectTransforms).GetProperty(nameof(IEffectTransforms.View))!.PropertyType);
-		Assert.Equal(typeof(Matrix), typeof(IEffectTransforms).GetProperty(nameof(IEffectTransforms.Projection))!.PropertyType);
+		var parameters = new RenderParameters();
+
+		Assert.Equal(Matrix.Identity, parameters.World);
+		Assert.Equal(Matrix.Identity, parameters.View);
+		Assert.Equal(Matrix.Identity, parameters.Projection);
+		Assert.Equal(Vector3.Zero, parameters.CameraPosition);
+		Assert.Equal(Vector3.One, parameters.LightColor);
+		Assert.False(parameters.FogEnabled);
+		Assert.Equal(0f, parameters.FogStart);
+		Assert.Equal(1f, parameters.FogEnd);
+		Assert.Null(parameters.SkinTransforms);
+		Assert.Null(parameters.ScreenBuffer);
+		Assert.Null(parameters.DepthBuffer);
 	}
 
 	[Fact]
-	public void IEffectTransforms2_ExtendsIEffectTransformsWithCameraPosition()
+	public void BaseEffect_HasAbstractSetParameters()
 	{
-		Assert.True(typeof(IEffectTransforms).IsAssignableFrom(typeof(IEffectTransforms2)));
-		Assert.Equal(typeof(Vector3), typeof(IEffectTransforms2).GetProperty(nameof(IEffectTransforms2.CameraPosition))!.PropertyType);
+		MethodInfo? method = typeof(BaseEffect).GetMethod(nameof(BaseEffect.SetParameters));
+
+		Assert.NotNull(method);
+		Assert.True(method.IsAbstract);
+		Assert.Equal(typeof(void), method.ReturnType);
+		Assert.Equal(typeof(RenderParameters), method.GetParameters()[0].ParameterType);
 	}
 
 	[Fact]
-	public void IEffectDirectLight_HasLightProperties()
+	public void BaseEffect_HasVariantAndBufferFlags()
 	{
-		Assert.Equal(typeof(Vector3), typeof(IEffectDirectLight).GetProperty(nameof(IEffectDirectLight.AmbientLightColor))!.PropertyType);
-		Assert.Equal(typeof(Vector3), typeof(IEffectDirectLight).GetProperty(nameof(IEffectDirectLight.LightDirection))!.PropertyType);
-		Assert.Equal(typeof(Vector3), typeof(IEffectDirectLight).GetProperty(nameof(IEffectDirectLight.LightColor))!.PropertyType);
-	}
-
-	[Fact]
-	public void IEffectFog_HasFogProperties()
-	{
-		Assert.Equal(typeof(Vector3), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogColor))!.PropertyType);
-		Assert.Equal(typeof(bool), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogEnabled))!.PropertyType);
-		Assert.Equal(typeof(float), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogEnd))!.PropertyType);
-		Assert.Equal(typeof(float), typeof(IEffectFog).GetProperty(nameof(IEffectFog.FogStart))!.PropertyType);
-	}
-
-	[Fact]
-	public void IEffectScreenBuffer_HasScreenBufferProperty()
-	{
-		Assert.Equal(typeof(Texture2D), typeof(IEffectScreenBuffer).GetProperty(nameof(IEffectScreenBuffer.ScreenBuffer))!.PropertyType);
-	}
-
-	[Fact]
-	public void IEffectDepthBuffer_HasDepthBufferProperty()
-	{
-		Assert.Equal(typeof(Texture2D), typeof(IEffectDepthBuffer).GetProperty(nameof(IEffectDepthBuffer.DepthBuffer))!.PropertyType);
-	}
-
-	[Fact]
-	public void IEffectSkinning_HasSkinningProperties()
-	{
-		Assert.Equal(typeof(bool), typeof(IEffectSkinning).GetProperty(nameof(IEffectSkinning.IsSkinned))!.PropertyType);
-		Assert.Equal(typeof(Matrix[]), typeof(IEffectSkinning).GetProperty(nameof(IEffectSkinning.SkinTransforms))!.PropertyType);
-	}
-
-	[Fact]
-	public void BlinnPhongAndUnlit_ImplementIEffectSkinning()
-	{
-		Assert.True(typeof(IEffectSkinning).IsAssignableFrom(typeof(BlinnPhongEffect)));
-		Assert.True(typeof(IEffectSkinning).IsAssignableFrom(typeof(UnlitEffect)));
+		Assert.Equal(typeof(EffectVariant), typeof(BaseEffect).GetProperty(nameof(BaseEffect.Variant))!.PropertyType);
+		Assert.Equal(typeof(bool), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RequiresScreenBuffer))!.PropertyType);
+		Assert.Equal(typeof(bool), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RequiresDepthBuffer))!.PropertyType);
 	}
 
 	[Fact]
@@ -145,18 +127,8 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void IEffectInstancing_HasIsInstancedProperty()
+	public void BlinnPhongAndUnlit_ExposeVariantProperties()
 	{
-		Assert.Equal(
-			typeof(bool),
-			typeof(IEffectInstancing).GetProperty(nameof(IEffectInstancing.IsInstanced))!.PropertyType);
-	}
-
-	[Fact]
-	public void BlinnPhongAndUnlit_ImplementIEffectInstancing()
-	{
-		Assert.True(typeof(IEffectInstancing).IsAssignableFrom(typeof(BlinnPhongEffect)));
-		Assert.True(typeof(IEffectInstancing).IsAssignableFrom(typeof(UnlitEffect)));
 		Assert.Equal(
 			typeof(EffectVariant),
 			typeof(BlinnPhongEffect).GetProperty(nameof(BlinnPhongEffect.Variant))!.PropertyType);
@@ -227,7 +199,7 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void TerrainEffect_ExposesLayerApiAndInterfaces()
+	public void TerrainEffect_ExposesLayerApi()
 	{
 		Assert.Equal(4, TerrainEffect.MaxLayers);
 		Assert.NotNull(typeof(TerrainEffect).GetMethod(nameof(TerrainEffect.SetLayer)));
@@ -280,12 +252,8 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void WaterEffect_ExposesPropertiesAndInterfaces()
+	public void WaterEffect_ExposesPropertiesAndBufferRequirements()
 	{
-		Assert.True(typeof(IEffectTransforms2).IsAssignableFrom(typeof(WaterEffect)));
-		Assert.True(typeof(IEffectDirectLight).IsAssignableFrom(typeof(WaterEffect)));
-		Assert.True(typeof(IEffectScreenBuffer).IsAssignableFrom(typeof(WaterEffect)));
-		Assert.True(typeof(IEffectDepthBuffer).IsAssignableFrom(typeof(WaterEffect)));
 		Assert.Equal(typeof(Matrix), typeof(WaterEffect).GetProperty(nameof(WaterEffect.World))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(WaterEffect).GetProperty(nameof(WaterEffect.CameraPosition))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(WaterEffect).GetProperty(nameof(WaterEffect.LightDirection))!.PropertyType);
@@ -298,6 +266,8 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(float), typeof(WaterEffect).GetProperty(nameof(WaterEffect.FarPlane))!.PropertyType);
 		Assert.Equal(typeof(Texture2D), typeof(WaterEffect).GetProperty(nameof(WaterEffect.ScreenBuffer))!.PropertyType);
 		Assert.Equal(typeof(Texture2D), typeof(WaterEffect).GetProperty(nameof(WaterEffect.DepthBuffer))!.PropertyType);
+		Assert.NotNull(typeof(WaterEffect).GetProperty(nameof(WaterEffect.RequiresScreenBuffer)));
+		Assert.NotNull(typeof(WaterEffect).GetProperty(nameof(WaterEffect.RequiresDepthBuffer)));
 	}
 
 	[Fact]

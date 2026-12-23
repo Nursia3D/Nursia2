@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Writes projected depth for the opaque scene into the red channel of a render target.
 /// </summary>
-internal sealed class DepthEffect : BaseEffect, IEffectTransforms, IEffectSkinning, IEffectInstancing
+internal sealed class DepthEffect : BaseEffect
 {
 	[Flags]
 	private enum DirtyFlags
@@ -32,25 +32,17 @@ internal sealed class DepthEffect : BaseEffect, IEffectTransforms, IEffectSkinni
 		: base(LoadEffect(variant))
 	{
 		Variant = variant;
-		IsSkinned = variant == EffectVariant.Skinned;
-		IsInstanced = variant == EffectVariant.Instanced;
 		_worldParam = GetParameter("World");
 		_viewProjectionParam = GetParameter("ViewProjection");
-		_bonesParam = IsSkinned ? GetParameter("Bones") : null;
+		_bonesParam = Variant == EffectVariant.Skinned ? GetParameter("Bones") : null;
 	}
-
-	public EffectVariant Variant { get; }
-
-	public bool IsSkinned { get; }
-
-	public bool IsInstanced { get; }
 
 	public Matrix[]? SkinTransforms
 	{
 		get => _skinTransforms;
 		set
 		{
-			if (value is not null && !IsSkinned)
+			if (value is not null && Variant != EffectVariant.Skinned)
 			{
 				throw new InvalidOperationException(
 					"Skin transforms can only be assigned to an effect created with skinned: true.");
@@ -100,6 +92,16 @@ internal sealed class DepthEffect : BaseEffect, IEffectTransforms, IEffectSkinni
 			_projection = value;
 			dirtyFlags |= DirtyFlags.ViewProjection;
 		}
+	}
+
+	public override void SetParameters(RenderParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		World = parameters.World;
+		View = parameters.View;
+		Projection = parameters.Projection;
+		SkinTransforms = parameters.SkinTransforms;
 	}
 
 	/// <inheritdoc/>

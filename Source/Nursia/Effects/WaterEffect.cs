@@ -8,7 +8,7 @@ namespace Nursia.Effects;
 /// Water surface effect with animated normal-map ripples, Fresnel sky reflection, sun specular,
 /// depth-based shoreline blending, and screen-map refraction.
 /// </summary>
-public sealed class WaterEffect : BaseEffect, IEffectTransforms2, IEffectDirectLight, IEffectScreenBuffer, IEffectDepthBuffer
+public sealed class WaterEffect : BaseEffect
 {
 	[Flags]
 	private enum DirtyFlags
@@ -91,6 +91,8 @@ public sealed class WaterEffect : BaseEffect, IEffectTransforms2, IEffectDirectL
 		_oceanNormalTexture = LoadTexture("water_ocean_normal.png");
 
 		BlendState = BlendState.NonPremultiplied;
+		RequiresScreenBuffer = true;
+		RequiresDepthBuffer = true;
 		_worldParam = GetParameter("World");
 		_viewProjectionParam = GetParameter("ViewProjection");
 		_cameraPositionParam = GetParameter("CameraPosition");
@@ -324,6 +326,22 @@ public sealed class WaterEffect : BaseEffect, IEffectTransforms2, IEffectDirectL
 		_specularPower = settings.SpecularPower;
 		_normalTiling = settings.NormalTiling;
 		dirtyFlags |= DirtyFlags.Settings;
+	}
+
+	/// <inheritdoc/>
+	public override void SetParameters(RenderParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		World = parameters.World;
+		View = parameters.View;
+		Projection = parameters.Projection;
+		CameraPosition = parameters.CameraPosition;
+		LightDirection = parameters.LightDirection;
+		LightColor = parameters.LightColor;
+		AmbientLightColor = parameters.AmbientLightColor;
+		DepthBuffer = parameters.DepthBuffer;
+		ScreenBuffer = parameters.ScreenBuffer;
 	}
 
 	/// <inheritdoc/>

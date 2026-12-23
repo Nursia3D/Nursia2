@@ -9,7 +9,7 @@ Lightweight 3D rendering engine for MonoGame. Rendering only.
 ## Features
 
 - Scene graph with `Scene`, `SceneNode`, `MeshNodeBase`, `ModelNode`, `InstancedMeshNode`, and built-in primitive nodes
-- Explicit-effect renderer with deferred draw queueing, frustum culling, instanced draws, and effect interfaces for transforms, direct light, fog, screen buffers, depth buffers, skinning, and instancing
+- Explicit-effect renderer with deferred draw queueing, frustum culling, instanced draws, and a shared `RenderParameters` snapshot passed to each effect through `BaseEffect.SetParameters`
 - Render environment with direct light, fog, and procedural sky settings
 - Global graphics settings (`Nrs.GraphicsSettings.FxaaEnabled`)
 - Effects: Blinn-Phong and unlit effects with skinned and instanced variants selected by `EffectVariant`, sky, terrain, water, and FXAA
@@ -31,10 +31,10 @@ See [docfx/](docfx/).
 
 | Project | Size | LoC |
 | --- | ---: | ---: |
-| Nursia.MonoGame | 163.9 KB | 6790 |
-| Nursia.Tests | 60.9 KB | 2009 |
-| Samples | 174.0 KB | 6550 |
-| **Total** | **398.8 KB** | **15349** |
+| Nursia.MonoGame | 166.6 KB | 6810 |
+| Nursia.Tests | 60.2 KB | 1979 |
+| Samples | 174.2 KB | 6550 |
+| **Total** | **401.0 KB** | **15339** |
 
 ## License
 

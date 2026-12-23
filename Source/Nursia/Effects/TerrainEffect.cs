@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Effect that renders lit, fogged terrain with blended texture layers.
 /// </summary>
-public sealed class TerrainEffect : BaseEffect, IEffectTransforms, IEffectDirectLight, IEffectFog
+public sealed class TerrainEffect : BaseEffect
 {
 	[Flags]
 	private enum DirtyFlags
@@ -306,6 +306,23 @@ public sealed class TerrainEffect : BaseEffect, IEffectTransforms, IEffectDirect
 			_debugTint = value;
 			dirtyFlags |= DirtyFlags.DebugTint;
 		}
+	}
+
+	/// <inheritdoc/>
+	public override void SetParameters(RenderParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		World = parameters.World;
+		View = parameters.View;
+		Projection = parameters.Projection;
+		LightDirection = parameters.LightDirection;
+		LightColor = parameters.LightColor;
+		AmbientLightColor = parameters.AmbientLightColor;
+		FogEnabled = parameters.FogEnabled;
+		FogStart = parameters.FogStart;
+		FogEnd = parameters.FogEnd;
+		FogColor = parameters.FogColor;
 	}
 
 	/// <inheritdoc/>

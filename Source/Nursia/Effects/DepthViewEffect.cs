@@ -83,6 +83,12 @@ internal sealed class DepthViewEffect : BaseEffect
 	}
 
 	/// <inheritdoc/>
+	public override void SetParameters(RenderParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+	}
+
+	/// <inheritdoc/>
 	protected override void OnApply()
 	{
 		base.OnApply();

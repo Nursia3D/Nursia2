@@ -34,6 +34,7 @@ public sealed class Renderer : IDisposable
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
 	private readonly List<DrawItem> _opaqueItems = [];
 	private readonly List<DrawItem> _screenItems = [];
+	private readonly RenderParameters _renderParameters = new();
 
 	private bool _frameOpen;
 	private bool _disposed;
@@ -188,7 +189,7 @@ public sealed class Renderer : IDisposable
 					$"Skinned mesh parts support at most {Nrs.Constants.MaximumBones} bone transforms.");
 			}
 
-			if (effect is not IEffectSkinning { IsSkinned: true })
+			if (effect.Variant != EffectVariant.Skinned)
 			{
 				throw new InvalidOperationException(
 					"Skinned mesh parts require an effect created for skinned meshes.");
@@ -203,14 +204,14 @@ public sealed class Renderer : IDisposable
 					nameof(skinTransforms));
 			}
 
-			if (effect is IEffectSkinning { IsSkinned: true })
+			if (effect.Variant == EffectVariant.Skinned)
 			{
 				throw new InvalidOperationException(
 					"A skinned effect can only render skinned mesh parts.");
 			}
 		}
 
-		if (effect is IEffectInstancing { IsInstanced: true })
+		if (effect.Variant == EffectVariant.Instanced)
 		{
 			throw new InvalidOperationException(
 				"An instanced effect can only render instanced mesh parts.");
@@ -231,7 +232,7 @@ public sealed class Renderer : IDisposable
 		}
 
 		var item = new DrawItem(part, world, effect, sphere, skinTransforms, null);
-		if (effect is IEffectScreenBuffer)
+		if (effect.RequiresScreenBuffer)
 		{
 			_screenItems.Add(item);
 		}
@@ -281,7 +282,7 @@ public sealed class Renderer : IDisposable
 			throw new ArgumentException("Instanced mesh parts cannot be skinned.", nameof(part));
 		}
 
-		if (effect is not IEffectInstancing { IsInstanced: true })
+		if (effect.Variant != EffectVariant.Instanced)
 		{
 			throw new InvalidOperationException(
 				"Instanced mesh parts require an effect created for instanced meshes.");
@@ -315,7 +316,7 @@ public sealed class Renderer : IDisposable
 		}
 
 		var item = new DrawItem(part, world, effect, unionSphere, null, instanceTransforms);
-		if (effect is IEffectScreenBuffer)
+		if (effect.RequiresScreenBuffer)
 		{
 			_screenItems.Add(item);
 		}
@@ -470,7 +471,7 @@ public sealed class Renderer : IDisposable
 	{
 		foreach (DrawItem item in _opaqueItems)
 		{
-			if (item.Effect is IEffectDepthBuffer)
+			if (item.Effect.RequiresDepthBuffer)
 			{
 				return true;
 			}
@@ -478,7 +479,7 @@ public sealed class Renderer : IDisposable
 
 		foreach (DrawItem item in _screenItems)
 		{
-			if (item.Effect is IEffectDepthBuffer)
+			if (item.Effect.RequiresDepthBuffer)
 			{
 				return true;
 			}
@@ -608,50 +609,23 @@ public sealed class Renderer : IDisposable
 			device.RasterizerState = effect.RasterizerState;
 		}
 
-		if (effect is IEffectScreenBuffer screenBufferEffect)
-		{
-			screenBufferEffect.ScreenBuffer = screenBuffer;
-		}
-
-		if (effect is IEffectDepthBuffer depthBufferEffect)
-		{
-			depthBufferEffect.DepthBuffer = depthBuffer;
-		}
-
-		if (effect is IEffectSkinning skinningEffect)
-		{
-			skinningEffect.SkinTransforms = item.SkinTransforms;
-		}
-
 		Camera camera = _camera!;
 		RenderEnvironment environment = _environment!;
-
-		if (effect is IEffectTransforms transforms)
-		{
-			transforms.World = item.World;
-			transforms.View = camera.View;
-			transforms.Projection = camera.Projection;
-		}
-
-		if (effect is IEffectTransforms2 transforms2)
-		{
-			transforms2.CameraPosition = camera.Position;
-		}
-
-		if (effect is IEffectDirectLight directLight)
-		{
-			directLight.LightDirection = environment.LightDirection;
-			directLight.LightColor = environment.LightColor;
-			directLight.AmbientLightColor = environment.AmbientLightColor;
-		}
-
-		if (effect is IEffectFog fog)
-		{
-			fog.FogEnabled = environment.FogEnabled;
-			fog.FogStart = environment.FogStart;
-			fog.FogEnd = environment.FogEnd;
-			fog.FogColor = environment.FogColor;
-		}
+		_renderParameters.World = item.World;
+		_renderParameters.View = camera.View;
+		_renderParameters.Projection = camera.Projection;
+		_renderParameters.CameraPosition = camera.Position;
+		_renderParameters.LightDirection = environment.LightDirection;
+		_renderParameters.LightColor = environment.LightColor;
+		_renderParameters.AmbientLightColor = environment.AmbientLightColor;
+		_renderParameters.FogEnabled = environment.FogEnabled;
+		_renderParameters.FogStart = environment.FogStart;
+		_renderParameters.FogEnd = environment.FogEnd;
+		_renderParameters.FogColor = environment.FogColor;
+		_renderParameters.SkinTransforms = item.SkinTransforms;
+		_renderParameters.ScreenBuffer = screenBuffer;
+		_renderParameters.DepthBuffer = depthBuffer;
+		effect.SetParameters(_renderParameters);
 
 		IReadOnlyList<Matrix>? instanceTransforms = item.InstanceTransforms;
 		bool instanced = instanceTransforms is not null;
