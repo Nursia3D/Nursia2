@@ -329,11 +329,10 @@ public sealed class WaterEffect : BaseEffect
 	}
 
 	/// <inheritdoc/>
-	public override void SetParameters(RenderParameters parameters)
+	public override void SetEffectParameters(EffectParameters parameters)
 	{
 		ArgumentNullException.ThrowIfNull(parameters);
 
-		World = parameters.World;
 		View = parameters.View;
 		Projection = parameters.Projection;
 		CameraPosition = parameters.CameraPosition;
@@ -342,6 +341,14 @@ public sealed class WaterEffect : BaseEffect
 		AmbientLightColor = parameters.AmbientLightColor;
 		DepthBuffer = parameters.DepthBuffer;
 		ScreenBuffer = parameters.ScreenBuffer;
+	}
+
+	/// <inheritdoc/>
+	public override void SetInstanceParameters(InstanceParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		World = parameters.World;
 	}
 
 	/// <inheritdoc/>

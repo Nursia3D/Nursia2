@@ -7,6 +7,8 @@ namespace Nursia.Effects;
 /// </summary>
 public abstract class BaseEffect : Effect
 {
+	private static int s_nextId;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BaseEffect"/> class by cloning the specified effect.
 	/// </summary>
@@ -17,7 +19,13 @@ public abstract class BaseEffect : Effect
 	protected BaseEffect(Effect cloneSource)
 		: base(cloneSource ?? throw new ArgumentNullException(nameof(cloneSource)))
 	{
+		Id = ++s_nextId;
 	}
+
+	/// <summary>
+	/// Gets the unique identifier of this effect.
+	/// </summary>
+	public int Id { get; }
 
 	/// <summary>
 	/// Gets or sets the optional blend state used when drawing with this effect.
@@ -51,11 +59,20 @@ public abstract class BaseEffect : Effect
 	public bool RequiresDepthBuffer { get; protected set; }
 
 	/// <summary>
-	/// Copies the renderer-provided parameters used by this effect before drawing.
+	/// Applies effect-level renderer parameters used by this effect for a pass.
 	/// </summary>
-	/// <param name="parameters">The renderer parameters for the current draw call.</param>
+	/// <param name="parameters">The effect-level parameters for the current pass.</param>
 	/// <exception cref="ArgumentNullException">
 	/// <paramref name="parameters"/> is <see langword="null"/>.
 	/// </exception>
-	public abstract void SetParameters(RenderParameters parameters);
+	public abstract void SetEffectParameters(EffectParameters parameters);
+
+	/// <summary>
+	/// Applies per-instance renderer parameters used by this effect for a draw call.
+	/// </summary>
+	/// <param name="parameters">The instance-level parameters for the current draw.</param>
+	/// <exception cref="ArgumentNullException">
+	/// <paramref name="parameters"/> is <see langword="null"/>.
+	/// </exception>
+	public abstract void SetInstanceParameters(InstanceParameters parameters);
 }

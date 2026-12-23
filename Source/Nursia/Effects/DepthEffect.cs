@@ -94,13 +94,21 @@ internal sealed class DepthEffect : BaseEffect
 		}
 	}
 
-	public override void SetParameters(RenderParameters parameters)
+	/// <inheritdoc/>
+	public override void SetEffectParameters(EffectParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		View = parameters.View;
+		Projection = parameters.Projection;
+	}
+
+	/// <inheritdoc/>
+	public override void SetInstanceParameters(InstanceParameters parameters)
 	{
 		ArgumentNullException.ThrowIfNull(parameters);
 
 		World = parameters.World;
-		View = parameters.View;
-		Projection = parameters.Projection;
 		SkinTransforms = parameters.SkinTransforms;
 	}
 

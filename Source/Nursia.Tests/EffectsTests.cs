@@ -40,30 +40,27 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void RenderParameters_HasExpectedProperties()
+	public void EffectParameters_HasExpectedProperties()
 	{
-		Assert.Equal(typeof(Matrix), typeof(RenderParameters).GetProperty(nameof(RenderParameters.World))!.PropertyType);
-		Assert.Equal(typeof(Matrix), typeof(RenderParameters).GetProperty(nameof(RenderParameters.View))!.PropertyType);
-		Assert.Equal(typeof(Matrix), typeof(RenderParameters).GetProperty(nameof(RenderParameters.Projection))!.PropertyType);
-		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.CameraPosition))!.PropertyType);
-		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.LightDirection))!.PropertyType);
-		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.LightColor))!.PropertyType);
-		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.AmbientLightColor))!.PropertyType);
-		Assert.Equal(typeof(bool), typeof(RenderParameters).GetProperty(nameof(RenderParameters.FogEnabled))!.PropertyType);
-		Assert.Equal(typeof(float), typeof(RenderParameters).GetProperty(nameof(RenderParameters.FogStart))!.PropertyType);
-		Assert.Equal(typeof(float), typeof(RenderParameters).GetProperty(nameof(RenderParameters.FogEnd))!.PropertyType);
-		Assert.Equal(typeof(Vector3), typeof(RenderParameters).GetProperty(nameof(RenderParameters.FogColor))!.PropertyType);
-		Assert.Equal(typeof(Matrix[]), typeof(RenderParameters).GetProperty(nameof(RenderParameters.SkinTransforms))!.PropertyType);
-		Assert.Equal(typeof(Texture2D), typeof(RenderParameters).GetProperty(nameof(RenderParameters.ScreenBuffer))!.PropertyType);
-		Assert.Equal(typeof(Texture2D), typeof(RenderParameters).GetProperty(nameof(RenderParameters.DepthBuffer))!.PropertyType);
+		Assert.Equal(typeof(Matrix), typeof(EffectParameters).GetProperty(nameof(EffectParameters.View))!.PropertyType);
+		Assert.Equal(typeof(Matrix), typeof(EffectParameters).GetProperty(nameof(EffectParameters.Projection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(EffectParameters).GetProperty(nameof(EffectParameters.CameraPosition))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(EffectParameters).GetProperty(nameof(EffectParameters.LightDirection))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(EffectParameters).GetProperty(nameof(EffectParameters.LightColor))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(EffectParameters).GetProperty(nameof(EffectParameters.AmbientLightColor))!.PropertyType);
+		Assert.Equal(typeof(bool), typeof(EffectParameters).GetProperty(nameof(EffectParameters.FogEnabled))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(EffectParameters).GetProperty(nameof(EffectParameters.FogStart))!.PropertyType);
+		Assert.Equal(typeof(float), typeof(EffectParameters).GetProperty(nameof(EffectParameters.FogEnd))!.PropertyType);
+		Assert.Equal(typeof(Vector3), typeof(EffectParameters).GetProperty(nameof(EffectParameters.FogColor))!.PropertyType);
+		Assert.Equal(typeof(Texture2D), typeof(EffectParameters).GetProperty(nameof(EffectParameters.ScreenBuffer))!.PropertyType);
+		Assert.Equal(typeof(Texture2D), typeof(EffectParameters).GetProperty(nameof(EffectParameters.DepthBuffer))!.PropertyType);
 	}
 
 	[Fact]
-	public void RenderParameters_HasExpectedDefaults()
+	public void EffectParameters_HasExpectedDefaults()
 	{
-		var parameters = new RenderParameters();
+		var parameters = new EffectParameters();
 
-		Assert.Equal(Matrix.Identity, parameters.World);
 		Assert.Equal(Matrix.Identity, parameters.View);
 		Assert.Equal(Matrix.Identity, parameters.Projection);
 		Assert.Equal(Vector3.Zero, parameters.CameraPosition);
@@ -71,20 +68,41 @@ public sealed class EffectsTests
 		Assert.False(parameters.FogEnabled);
 		Assert.Equal(0f, parameters.FogStart);
 		Assert.Equal(1f, parameters.FogEnd);
-		Assert.Null(parameters.SkinTransforms);
 		Assert.Null(parameters.ScreenBuffer);
 		Assert.Null(parameters.DepthBuffer);
 	}
 
 	[Fact]
-	public void BaseEffect_HasAbstractSetParameters()
+	public void InstanceParameters_HasExpectedProperties()
 	{
-		MethodInfo? method = typeof(BaseEffect).GetMethod(nameof(BaseEffect.SetParameters));
+		Assert.Equal(typeof(Matrix), typeof(InstanceParameters).GetProperty(nameof(InstanceParameters.World))!.PropertyType);
+		Assert.Equal(typeof(Matrix[]), typeof(InstanceParameters).GetProperty(nameof(InstanceParameters.SkinTransforms))!.PropertyType);
+	}
 
-		Assert.NotNull(method);
-		Assert.True(method.IsAbstract);
-		Assert.Equal(typeof(void), method.ReturnType);
-		Assert.Equal(typeof(RenderParameters), method.GetParameters()[0].ParameterType);
+	[Fact]
+	public void InstanceParameters_HasExpectedDefaults()
+	{
+		var parameters = new InstanceParameters();
+
+		Assert.Equal(Matrix.Identity, parameters.World);
+		Assert.Null(parameters.SkinTransforms);
+	}
+
+	[Fact]
+	public void BaseEffect_HasAbstractParameterMethods()
+	{
+		MethodInfo? effectMethod = typeof(BaseEffect).GetMethod(nameof(BaseEffect.SetEffectParameters));
+		MethodInfo? instanceMethod = typeof(BaseEffect).GetMethod(nameof(BaseEffect.SetInstanceParameters));
+
+		Assert.NotNull(effectMethod);
+		Assert.True(effectMethod.IsAbstract);
+		Assert.Equal(typeof(void), effectMethod.ReturnType);
+		Assert.Equal(typeof(EffectParameters), effectMethod.GetParameters()[0].ParameterType);
+
+		Assert.NotNull(instanceMethod);
+		Assert.True(instanceMethod.IsAbstract);
+		Assert.Equal(typeof(void), instanceMethod.ReturnType);
+		Assert.Equal(typeof(InstanceParameters), instanceMethod.GetParameters()[0].ParameterType);
 	}
 
 	[Fact]
@@ -93,6 +111,16 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(EffectVariant), typeof(BaseEffect).GetProperty(nameof(BaseEffect.Variant))!.PropertyType);
 		Assert.Equal(typeof(bool), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RequiresScreenBuffer))!.PropertyType);
 		Assert.Equal(typeof(bool), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RequiresDepthBuffer))!.PropertyType);
+	}
+
+	[Fact]
+	public void BaseEffect_HasAutoIncrementingId()
+	{
+		PropertyInfo? property = typeof(BaseEffect).GetProperty(nameof(BaseEffect.Id));
+
+		Assert.NotNull(property);
+		Assert.Equal(typeof(int), property.PropertyType);
+		Assert.False(property.CanWrite);
 	}
 
 	[Fact]

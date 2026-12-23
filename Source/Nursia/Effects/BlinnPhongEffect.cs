@@ -313,15 +313,13 @@ public sealed class BlinnPhongEffect : BaseEffect
 	}
 
 	/// <inheritdoc/>
-	public override void SetParameters(RenderParameters parameters)
+	public override void SetEffectParameters(EffectParameters parameters)
 	{
 		ArgumentNullException.ThrowIfNull(parameters);
 
-		World = parameters.World;
 		View = parameters.View;
 		Projection = parameters.Projection;
 		CameraPosition = parameters.CameraPosition;
-		SkinTransforms = parameters.SkinTransforms;
 		LightDirection = parameters.LightDirection;
 		LightColor = parameters.LightColor;
 		AmbientLightColor = parameters.AmbientLightColor;
@@ -329,6 +327,15 @@ public sealed class BlinnPhongEffect : BaseEffect
 		FogStart = parameters.FogStart;
 		FogEnd = parameters.FogEnd;
 		FogColor = parameters.FogColor;
+	}
+
+	/// <inheritdoc/>
+	public override void SetInstanceParameters(InstanceParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		World = parameters.World;
+		SkinTransforms = parameters.SkinTransforms;
 	}
 
 	/// <inheritdoc/>

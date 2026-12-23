@@ -309,11 +309,10 @@ public sealed class TerrainEffect : BaseEffect
 	}
 
 	/// <inheritdoc/>
-	public override void SetParameters(RenderParameters parameters)
+	public override void SetEffectParameters(EffectParameters parameters)
 	{
 		ArgumentNullException.ThrowIfNull(parameters);
 
-		World = parameters.World;
 		View = parameters.View;
 		Projection = parameters.Projection;
 		LightDirection = parameters.LightDirection;
@@ -323,6 +322,14 @@ public sealed class TerrainEffect : BaseEffect
 		FogStart = parameters.FogStart;
 		FogEnd = parameters.FogEnd;
 		FogColor = parameters.FogColor;
+	}
+
+	/// <inheritdoc/>
+	public override void SetInstanceParameters(InstanceParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		World = parameters.World;
 	}
 
 	/// <inheritdoc/>

@@ -2,8 +2,9 @@
 
 Effects derive from `Nursia.Effects.BaseEffect`, which derives from
 `Microsoft.Xna.Framework.Graphics.Effect` and exposes optional graphics state overrides.
-`Renderer` passes a shared `RenderParameters` object to each effect before drawing through
-`BaseEffect.SetParameters`.
+`Renderer` passes effect-level `EffectParameters` and instance-level `InstanceParameters` to
+effects before drawing through `BaseEffect.SetEffectParameters` and
+`BaseEffect.SetInstanceParameters`.
 
 ## BaseEffect
 
@@ -12,6 +13,7 @@ properties and render feature flags:
 
 | Property | Description |
 | --- | --- |
+| `int Id` | Auto-incrementing unique identifier assigned when the effect is created |
 | `BlendState? BlendState` | Optional blend state |
 | `DepthStencilState? DepthStencilState` | Optional depth-stencil state |
 | `RasterizerState? RasterizerState` | Optional rasterizer state |
@@ -22,22 +24,26 @@ properties and render feature flags:
 `Renderer` applies a non-null graphics state for the draw and restores the previous state
 afterward.
 
-### SetParameters
+### Parameter methods
 
-`BaseEffect.SetParameters(RenderParameters parameters)` is abstract. Each effect override copies
-the renderer-provided values it uses into its own properties or fields before drawing. Effects
-track dirty state with their own flags enum and update shader parameters lazily in `OnApply`,
-following the pattern used by MonoGame stock effects such as `BasicEffect`.
+Before a pass, the renderer assigns each draw item's `ActualEffect` and sorts the list in place,
+without allocations, by `ActualEffect.Id` to group draws that use the same effect.
 
-## RenderParameters
+`BaseEffect.SetEffectParameters(EffectParameters parameters)` is abstract and is called when the
+active effect id changes within a pass. `BaseEffect.SetInstanceParameters(InstanceParameters
+parameters)` is abstract and is called before every draw. Each effect copies the values it uses
+into its own properties or fields before drawing. Effects track dirty state with their own flags
+enum and update shader parameters lazily in `OnApply`, following the pattern used by MonoGame
+stock effects such as `BasicEffect`.
 
-`Nursia.Effects.RenderParameters` is a reusable snapshot of the values `Renderer` supplies for a
-draw call. Frame-wide values are filled once in `Renderer.Begin`; per-draw values are updated
-before each draw:
+## EffectParameters
+
+`Nursia.Effects.EffectParameters` holds the values shared by all draws using an effect during a
+pass. Frame-wide values are filled once in `Renderer.Begin`; screen and depth buffers are set per
+pass:
 
 | Property | Description |
 | --- | --- |
-| `Matrix World` | World transform applied to geometry |
 | `Matrix View` | Camera view matrix |
 | `Matrix Projection` | Camera projection matrix |
 | `Vector3 CameraPosition` | World-space position of the camera |
@@ -48,18 +54,26 @@ before each draw:
 | `float FogStart` | Distance from the camera at which fogging begins |
 | `float FogEnd` | Distance from the camera at which fogging is fully applied |
 | `Vector3 FogColor` | Color of the fog |
-| `Matrix[]? SkinTransforms` | Bone transforms for a skinned mesh part, or `null` for static parts |
 | `Texture2D? ScreenBuffer` | Opaque scene color copy for screen-buffer effects |
 | `Texture2D? DepthBuffer` | Projected-depth texture for depth-buffer effects |
 
 Fog is linear based on camera distance and blends toward `FogColor` between `FogStart` and
 `FogEnd`. If `FogStart` equals `FogEnd`, everything is fully fogged.
 
+## InstanceParameters
+
+`Nursia.Effects.InstanceParameters` holds the values that can change for every draw call:
+
+| Property | Description |
+| --- | --- |
+| `Matrix World` | World transform applied to geometry |
+| `Matrix[]? SkinTransforms` | Bone transforms for a skinned mesh part, or `null` for static parts |
+
 ## Skinning and instancing
 
 Skinned effects accept up to `Nrs.Constants.MaximumBones` (72) bone transforms. The renderer
 requires `BaseEffect.Variant` to be `EffectVariant.Skinned` for skinned mesh parts and passes the
-current bone transforms in `RenderParameters.SkinTransforms`. Instanced effects set
+current bone transforms in `InstanceParameters.SkinTransforms`. Instanced effects set
 `BaseEffect.Variant` to `EffectVariant.Instanced`; the renderer requires it for
 `EnqueueInstancedPart` and rejects it in non-instanced `EnqueuePart`. Instanced shaders read a
 per-instance transform from the `BLENDWEIGHT` vertex stream and apply it before the effect's
@@ -71,8 +85,8 @@ the view matrix.
 Effects that set `BaseEffect.RequiresScreenBuffer` are queued in the screen-buffer list and
 rendered after the opaque scene has been rendered and copied. Effects that set
 `BaseEffect.RequiresDepthBuffer` cause the renderer to produce the opaque scene depth pass. Both
-textures are supplied through `RenderParameters.ScreenBuffer` and
-`RenderParameters.DepthBuffer`.
+textures are supplied through `EffectParameters.ScreenBuffer` and
+`EffectParameters.DepthBuffer`.
 
 ## EffectVariant
 
@@ -86,9 +100,9 @@ textures are supplied through `RenderParameters.ScreenBuffer` and
 
 ## BlinnPhongEffect
 
-`Nursia.Effects.BlinnPhongEffect` is a Blinn-Phong effect for meshes. It copies transforms,
-camera position, skin transforms, lighting, and fog from `RenderParameters` in `SetParameters`
-and tracks dirty flags so parameter values are pushed to the shader only when changed. Use
+`Nursia.Effects.BlinnPhongEffect` is a Blinn-Phong effect for meshes. It copies effect-level
+values from `EffectParameters` and transform/skinning values from `InstanceParameters` and tracks
+dirty flags so parameter values are pushed to the shader only when changed. Use
 `new BlinnPhongEffect()` for static meshes, `new BlinnPhongEffect(EffectVariant.Skinned)` for
 skinned meshes, and `new BlinnPhongEffect(EffectVariant.Instanced)` for instanced meshes.
 
@@ -115,10 +129,10 @@ world transform. The instanced variant adds a per-instance `float4x3` `BLENDWEIG
 
 ## UnlitEffect
 
-`Nursia.Effects.UnlitEffect` renders meshes without lighting. It copies transforms, skin
-transforms, and fog from `RenderParameters` in `SetParameters`. Use `new UnlitEffect()` for
-static meshes, `new UnlitEffect(EffectVariant.Skinned)` for skinned meshes, and
-`new UnlitEffect(EffectVariant.Instanced)` for instanced meshes.
+`Nursia.Effects.UnlitEffect` renders meshes without lighting. It reads effect-level values from
+`EffectParameters` and transform/skinning values from `InstanceParameters`. Use
+`new UnlitEffect()` for static meshes, `new UnlitEffect(EffectVariant.Skinned)` for skinned
+meshes, and `new UnlitEffect(EffectVariant.Instanced)` for instanced meshes.
 
 | Property | Description |
 | --- | --- |
@@ -134,8 +148,8 @@ static meshes, `new UnlitEffect(EffectVariant.Skinned)` for skinned meshes, and
 ## TerrainEffect
 
 `Nursia.Effects.TerrainEffect` renders terrain with up to `TerrainEffect.MaxLayers` (4) paint
-textures weighted by a single splat texture, plus directional lighting and fog. It copies
-transforms, lighting, and fog from `RenderParameters` in `SetParameters`.
+textures weighted by a single splat texture, plus directional lighting and fog. It reads
+effect-level values from `EffectParameters` and the world transform from `InstanceParameters`.
 
 The effect accepts 5 textures: 4 paint textures (`SetLayer`) and `SplatTexture`. Each paint
 layer also has a `Vector2` repeat, a `Vector4` blend mask, and a `Vector4` color tint; the layer
@@ -191,9 +205,9 @@ effect:
 
 `Nursia.Effects.WaterEffect` renders water with animated normal-map ripple normals, Schlick
 Fresnel sky reflection, sun specular highlighting, depth-based shoreline alpha, murkiness, and
-screen-map refraction. It sets `RequiresScreenBuffer` and `RequiresDepthBuffer`, and copies
-transforms, camera position, lighting, and screen/depth buffers from `RenderParameters` in
-`SetParameters`.
+screen-map refraction. It sets `RequiresScreenBuffer` and `RequiresDepthBuffer`, reading
+effect-level values (including screen/depth buffers) from `EffectParameters` and the world
+transform from `InstanceParameters`.
 
 `WaterEffect` uses two embedded normal maps (`Lake` and `Ocean`) selected through
 `WaterSettings`. The effect is configured by `WaterNode` using the node's `WaterSettings`, the

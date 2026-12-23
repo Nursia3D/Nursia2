@@ -65,14 +65,18 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
    - renders the sky and opaque list into an offscreen color target;
    - copies the opaque color into the screen map and renders the screen-buffer list into the
      preserved target with depth testing, passing `ScreenBuffer` and `DepthBuffer` through
-     `RenderParameters`;
+     `EffectParameters`;
    - presents the composed result to the current target, through `FxaaEffect` when
      `Nrs.GraphicsSettings.FxaaEnabled` is true or a plain blit otherwise.
 
-During `Begin`, the renderer fills frame-wide `RenderParameters` (`View`, `Projection`,
-`CameraPosition`, direct light and fog values from `RenderEnvironment`). Before each draw it
-updates per-draw values (`World`, `SkinTransforms`, `ScreenBuffer`, and `DepthBuffer`) and calls
-`effect.SetParameters(parameters)`. Optional `BlendState`, `DepthStencilState`, and
+During `Begin`, the renderer fills frame-wide `EffectParameters` (`View`, `Projection`,
+`CameraPosition`, direct light and fog values from `RenderEnvironment`). Before each pass it
+updates every draw item's `ActualEffect` (the matching depth effect for the depth pass, or the
+item's `Effect` for visual passes) and sorts the list in place, without allocations, by
+`ActualEffect.Id`. It calls
+`SetEffectParameters(EffectParameters)` only when the effect id changes, sets the pass's screen
+and depth buffers, and calls `SetInstanceParameters(InstanceParameters)` with the draw's
+`World` and `SkinTransforms` before every draw. Optional `BlendState`, `DepthStencilState`, and
 `RasterizerState` values from a `BaseEffect` override the frame's default states for the draw and
 are restored afterward.
 
@@ -106,7 +110,7 @@ multiply primitive/triangle or line counts by the instance count.
 
 Lighting, fog, and material parameters belong to the effect attached to the mesh node. `Renderer`
 passes the direct light and fog values from `RenderEnvironment` to effects through
-`RenderParameters`.
+`EffectParameters`.
 
 ## Debug rendering
 

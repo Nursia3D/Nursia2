@@ -214,18 +214,25 @@ public sealed class UnlitEffect : BaseEffect
 	}
 
 	/// <inheritdoc/>
-	public override void SetParameters(RenderParameters parameters)
+	public override void SetEffectParameters(EffectParameters parameters)
 	{
 		ArgumentNullException.ThrowIfNull(parameters);
 
-		World = parameters.World;
 		View = parameters.View;
 		Projection = parameters.Projection;
-		SkinTransforms = parameters.SkinTransforms;
 		FogEnabled = parameters.FogEnabled;
 		FogStart = parameters.FogStart;
 		FogEnd = parameters.FogEnd;
 		FogColor = parameters.FogColor;
+	}
+
+	/// <inheritdoc/>
+	public override void SetInstanceParameters(InstanceParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+
+		World = parameters.World;
+		SkinTransforms = parameters.SkinTransforms;
 	}
 
 	/// <inheritdoc/>

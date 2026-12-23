@@ -15,9 +15,24 @@ public sealed class Renderer : IDisposable
 		DrModelMeshPart Part,
 		Matrix World,
 		BaseEffect Effect,
+		BaseEffect ActualEffect,
 		BoundingSphere Sphere,
 		Matrix[]? SkinTransforms,
 		IReadOnlyList<Matrix>? InstanceTransforms);
+
+	private sealed class DrawItemComparer : IComparer<DrawItem>
+	{
+		public static readonly DrawItemComparer Instance = new();
+
+		private DrawItemComparer()
+		{
+		}
+
+		public int Compare(DrawItem x, DrawItem y)
+		{
+			return x.ActualEffect.Id.CompareTo(y.ActualEffect.Id);
+		}
+	}
 
 	private static readonly VertexDeclaration InstanceVertexDeclaration = new(
 		new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.BlendWeight, 0),
@@ -34,7 +49,9 @@ public sealed class Renderer : IDisposable
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
 	private readonly List<DrawItem> _opaqueItems = [];
 	private readonly List<DrawItem> _screenItems = [];
-	private readonly RenderParameters _renderParameters = new();
+	private readonly EffectParameters _effectParameters = new();
+	private readonly InstanceParameters _instanceParameters = new();
+	private readonly VertexBufferBinding[] _instancedVertexBindings = new VertexBufferBinding[2];
 
 	private bool _frameOpen;
 	private bool _disposed;
@@ -113,16 +130,16 @@ public sealed class Renderer : IDisposable
 		_camera = camera;
 		_environment = environment;
 		_frustum.Matrix = camera.View * camera.Projection;
-		_renderParameters.View = camera.View;
-		_renderParameters.Projection = camera.Projection;
-		_renderParameters.CameraPosition = camera.Position;
-		_renderParameters.LightDirection = environment.LightDirection;
-		_renderParameters.LightColor = environment.LightColor;
-		_renderParameters.AmbientLightColor = environment.AmbientLightColor;
-		_renderParameters.FogEnabled = environment.FogEnabled;
-		_renderParameters.FogStart = environment.FogStart;
-		_renderParameters.FogEnd = environment.FogEnd;
-		_renderParameters.FogColor = environment.FogColor;
+		_effectParameters.View = camera.View;
+		_effectParameters.Projection = camera.Projection;
+		_effectParameters.CameraPosition = camera.Position;
+		_effectParameters.LightDirection = environment.LightDirection;
+		_effectParameters.LightColor = environment.LightColor;
+		_effectParameters.AmbientLightColor = environment.AmbientLightColor;
+		_effectParameters.FogEnabled = environment.FogEnabled;
+		_effectParameters.FogStart = environment.FogStart;
+		_effectParameters.FogEnd = environment.FogEnd;
+		_effectParameters.FogColor = environment.FogColor;
 	}
 
 	/// <summary>
@@ -241,7 +258,7 @@ public sealed class Renderer : IDisposable
 			return;
 		}
 
-		var item = new DrawItem(part, world, effect, sphere, skinTransforms, null);
+		var item = new DrawItem(part, world, effect, effect, sphere, skinTransforms, null);
 		if (effect.RequiresScreenBuffer)
 		{
 			_screenItems.Add(item);
@@ -307,9 +324,9 @@ public sealed class Renderer : IDisposable
 		bool hasSphere = false;
 		bool visible = false;
 
-		foreach (Matrix instanceTransform in instanceTransforms)
+		for (int i = 0; i < instanceTransforms.Count; ++i)
 		{
-			Matrix cullTransform = instanceTransform * world;
+			Matrix cullTransform = instanceTransforms[i] * world;
 			BoundingSphere sphere = part.BoundingSphere.TransformSphere(cullTransform);
 			unionSphere = hasSphere ? BoundingSphere.CreateMerged(unionSphere, sphere) : sphere;
 			hasSphere = true;
@@ -325,7 +342,7 @@ public sealed class Renderer : IDisposable
 			return;
 		}
 
-		var item = new DrawItem(part, world, effect, unionSphere, null, instanceTransforms);
+		var item = new DrawItem(part, world, effect, effect, unionSphere, null, instanceTransforms);
 		if (effect.RequiresScreenBuffer)
 		{
 			_screenItems.Add(item);
@@ -431,12 +448,9 @@ public sealed class Renderer : IDisposable
 		{
 			if (!Nrs.GraphicsSettings.FxaaEnabled)
 			{
+				PrepareDrawItems(_opaqueItems, depthPass: false);
 				RenderSky();
-				foreach (DrawItem item in _opaqueItems)
-				{
-					RenderItem(item, effectOverride: null, screenBuffer: null, depthBuffer);
-				}
-
+				DrawItems(_opaqueItems, screenBuffer: null, depthBuffer);
 				return;
 			}
 
@@ -461,13 +475,11 @@ public sealed class Renderer : IDisposable
 			EndRenderTargetPass();
 		}
 
+		PrepareDrawItems(_screenItems, depthPass: false);
 		BeginRenderTargetPass(_screenTarget!, Color.Black, false, false);
 		try
 		{
-			foreach (DrawItem item in _screenItems)
-			{
-				RenderItem(item, effectOverride: null, _screenMap, depthBuffer);
-			}
+			DrawItems(_screenItems, _screenMap, depthBuffer);
 		}
 		finally
 		{
@@ -500,14 +512,12 @@ public sealed class Renderer : IDisposable
 
 	private void RenderOpaquePass(Texture2D? depthBuffer)
 	{
+		PrepareDrawItems(_opaqueItems, depthPass: false);
 		BeginRenderTargetPass(_screenTarget!, _clearColor, true, false);
 		try
 		{
 			RenderSky();
-			foreach (DrawItem item in _opaqueItems)
-			{
-				RenderItem(item, effectOverride: null, screenBuffer: null, depthBuffer);
-			}
+			DrawItems(_opaqueItems, screenBuffer: null, depthBuffer);
 		}
 		finally
 		{
@@ -529,30 +539,11 @@ public sealed class Renderer : IDisposable
 
 	private void RenderDepthPass()
 	{
+		PrepareDrawItems(_opaqueItems, depthPass: true);
 		BeginRenderTargetPass(_sceneDepthTarget!, Color.White, true, true);
 		try
 		{
-			foreach (DrawItem item in _opaqueItems)
-			{
-				DepthEffect depthEffect;
-				if (item.InstanceTransforms is not null)
-				{
-					_instancedDepthEffect ??= new DepthEffect(EffectVariant.Instanced);
-					depthEffect = _instancedDepthEffect;
-				}
-				else if (item.SkinTransforms is not null)
-				{
-					_skinnedDepthEffect ??= new DepthEffect(EffectVariant.Skinned);
-					depthEffect = _skinnedDepthEffect;
-				}
-				else
-				{
-					_depthEffect ??= new DepthEffect();
-					depthEffect = _depthEffect;
-				}
-
-				RenderItem(item, depthEffect, screenBuffer: null, depthBuffer: null);
-			}
+			DrawItems(_opaqueItems, screenBuffer: null, depthBuffer: null);
 		}
 		finally
 		{
@@ -586,14 +577,59 @@ public sealed class Renderer : IDisposable
 		DrawFullScreen(effect);
 	}
 
-	private void RenderItem(
-		DrawItem item,
-		BaseEffect? effectOverride,
-		Texture2D? screenBuffer,
-		Texture2D? depthBuffer)
+	private void PrepareDrawItems(List<DrawItem> items, bool depthPass)
+	{
+		for (int i = 0; i < items.Count; ++i)
+		{
+			DrawItem item = items[i];
+			BaseEffect actualEffect = depthPass ? GetDepthEffect(item) : item.Effect;
+			items[i] = item with { ActualEffect = actualEffect };
+		}
+
+		items.Sort(DrawItemComparer.Instance);
+	}
+
+	private BaseEffect GetDepthEffect(DrawItem item)
+	{
+		if (item.InstanceTransforms is not null)
+		{
+			return _instancedDepthEffect ??= new DepthEffect(EffectVariant.Instanced);
+		}
+
+		if (item.SkinTransforms is not null)
+		{
+			return _skinnedDepthEffect ??= new DepthEffect(EffectVariant.Skinned);
+		}
+
+		return _depthEffect ??= new DepthEffect();
+	}
+
+	private void DrawItems(List<DrawItem> items, Texture2D? screenBuffer, Texture2D? depthBuffer)
+	{
+		_effectParameters.ScreenBuffer = screenBuffer;
+		_effectParameters.DepthBuffer = depthBuffer;
+
+		int currentEffectId = -1;
+		foreach (DrawItem item in items)
+		{
+			BaseEffect effect = item.ActualEffect;
+			if (effect.Id != currentEffectId)
+			{
+				effect.SetEffectParameters(_effectParameters);
+				currentEffectId = effect.Id;
+			}
+
+			_instanceParameters.World = item.World;
+			_instanceParameters.SkinTransforms = item.SkinTransforms;
+			effect.SetInstanceParameters(_instanceParameters);
+			RenderItem(item);
+		}
+	}
+
+	private void RenderItem(DrawItem item)
 	{
 		DrModelMeshPart part = item.Part;
-		BaseEffect effect = effectOverride ?? item.Effect;
+		BaseEffect effect = item.ActualEffect;
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
 
@@ -619,12 +655,6 @@ public sealed class Renderer : IDisposable
 			device.RasterizerState = effect.RasterizerState;
 		}
 
-		_renderParameters.World = item.World;
-		_renderParameters.SkinTransforms = item.SkinTransforms;
-		_renderParameters.ScreenBuffer = screenBuffer;
-		_renderParameters.DepthBuffer = depthBuffer;
-		effect.SetParameters(_renderParameters);
-
 		IReadOnlyList<Matrix>? instanceTransforms = item.InstanceTransforms;
 		bool instanced = instanceTransforms is not null;
 
@@ -640,9 +670,9 @@ public sealed class Renderer : IDisposable
 			}
 
 			_instanceVertexBuffer!.SetData(matrices, 0, instanceCount, SetDataOptions.Discard);
-			device.SetVertexBuffers(
-				new VertexBufferBinding(part.VertexBuffer, part.VertexOffset, 0),
-				new VertexBufferBinding(_instanceVertexBuffer, 0, 1));
+			_instancedVertexBindings[0] = new VertexBufferBinding(part.VertexBuffer, part.VertexOffset, 0);
+			_instancedVertexBindings[1] = new VertexBufferBinding(_instanceVertexBuffer, 0, 1);
+			device.SetVertexBuffers(_instancedVertexBindings);
 		}
 		else
 		{
@@ -722,8 +752,10 @@ public sealed class Renderer : IDisposable
 		{
 			if (instanced)
 			{
-				foreach (Matrix instanceTransform in instanceTransforms!)
+				int instanceCount = instanceTransforms!.Count;
+				for (int i = 0; i < instanceCount; ++i)
 				{
+					Matrix instanceTransform = instanceTransforms[i];
 					DrawBoundingSphere(
 						part.BoundingSphere.TransformSphere(instanceTransform * item.World),
 						Color.Yellow);

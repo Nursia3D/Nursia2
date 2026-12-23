@@ -187,7 +187,13 @@ public sealed class SkyEffect : BaseEffect
 	}
 
 	/// <inheritdoc/>
-	public override void SetParameters(RenderParameters parameters)
+	public override void SetEffectParameters(EffectParameters parameters)
+	{
+		ArgumentNullException.ThrowIfNull(parameters);
+	}
+
+	/// <inheritdoc/>
+	public override void SetInstanceParameters(InstanceParameters parameters)
 	{
 		ArgumentNullException.ThrowIfNull(parameters);
 	}

@@ -4,15 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Nursia.Effects;
 
 /// <summary>
-/// Holds the renderer-provided parameters for a single draw call.
+/// Holds effect-level renderer parameters shared by all draws using the same effect.
 /// </summary>
-public sealed class RenderParameters
+public sealed class EffectParameters
 {
-	/// <summary>
-	/// Gets or sets the world transform applied to geometry.
-	/// </summary>
-	public Matrix World { get; set; } = Matrix.Identity;
-
 	/// <summary>
 	/// Gets or sets the camera view matrix.
 	/// </summary>
@@ -62,12 +57,6 @@ public sealed class RenderParameters
 	/// Gets or sets the color of the fog.
 	/// </summary>
 	public Vector3 FogColor { get; set; }
-
-	/// <summary>
-	/// Gets or sets the bone transforms for the skinned mesh being drawn, or
-	/// <see langword="null"/> for a static mesh.
-	/// </summary>
-	public Matrix[]? SkinTransforms { get; set; }
 
 	/// <summary>
 	/// Gets or sets the screen-space copy of the opaque scene for screen-buffer effects.
