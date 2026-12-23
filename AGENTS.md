@@ -37,6 +37,7 @@ Source/
   Nursia.MonoGame.sln   solution
 README.md
 AGENTS.md
+Directory.Packages.props  central NuGet package versions
 ```
 
 ## Rules
@@ -61,6 +62,8 @@ AGENTS.md
 ### Code
 
 - Follow C# 12 and .NET 8 idioms; match existing patterns and naming conventions.
+- Centralize NuGet package versions in `Directory.Packages.props`; do not put `Version` attributes
+  on `PackageReference` items.
 - Keep the engine rendering-only.
 - Low-level rendering code belongs in `Source/Nursia/Graphics/` (namespace `Nursia.Graphics`).
 - Use `Nrs.GraphicsDevice` instead of accepting or storing a `GraphicsDevice` parameter.

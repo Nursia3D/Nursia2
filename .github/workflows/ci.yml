@@ -30,8 +30,10 @@ jobs:
 
       - name: Install effect tools
         run: |
+          [xml]$packages = Get-Content -Raw Directory.Packages.props
+          $monoGameVersion = ($packages.Project.ItemGroup.PackageVersion | Where-Object { $_.Include -eq 'MonoGame.Framework.DesktopGL' }).Version
           dotnet tool install --global efscriptgen
-          dotnet tool install --global dotnet-mgfxc --version 3.8.6.1
+          dotnet tool install --global dotnet-mgfxc --version $monoGameVersion
           Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.dotnet\tools"
 
       - name: Generate effect build scripts

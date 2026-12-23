@@ -6,7 +6,8 @@ Nursia compiles its shaders from source. Install the effect tools once:
 
 ```sh
 dotnet tool install --global efscriptgen
-dotnet tool install --global dotnet-mgfxc --version 3.8.6.1
+# Use the MonoGame.Framework.DesktopGL version from Directory.Packages.props.
+dotnet tool install --global dotnet-mgfxc --version <monoGameVersion>
 ```
 
 ## Build and test

@@ -16,9 +16,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="BepuPhysics" Version="2.4.0" />
-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
-    <PackageReference Include="Myra" Version="1.6.8" />
+    <PackageReference Include="BepuPhysics" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" />
+    <PackageReference Include="Myra" />
   </ItemGroup>
 
   <ItemGroup>

@@ -302,10 +302,12 @@ Install the effect tools (once):
 
 ```sh
 dotnet tool install --global efscriptgen
-dotnet tool install --global dotnet-mgfxc --version 3.8.6.1
+# Use the MonoGame.Framework.DesktopGL version from Directory.Packages.props.
+dotnet tool install --global dotnet-mgfxc --version <monoGameVersion>
 ```
 
-Use an `mgfxc` version matching the MonoGame runtime package version (`3.8.6.1` here).
+Use an `mgfxc` version matching the MonoGame runtime package version recorded in
+`Directory.Packages.props`.
 
 ### Build
 
