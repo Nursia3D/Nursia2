@@ -69,9 +69,9 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
    - presents the composed result to the current target, through `FxaaEffect` when
      `Nrs.GraphicsSettings.FxaaEnabled` is true or a plain blit otherwise.
 
-During rendering the renderer fills a reusable `RenderParameters` object with the draw's
-`World`, `View`, `Projection`, `CameraPosition`, direct light and fog values from
-`RenderEnvironment`, `SkinTransforms`, and buffer textures, then calls
+During `Begin`, the renderer fills frame-wide `RenderParameters` (`View`, `Projection`,
+`CameraPosition`, direct light and fog values from `RenderEnvironment`). Before each draw it
+updates per-draw values (`World`, `SkinTransforms`, `ScreenBuffer`, and `DepthBuffer`) and calls
 `effect.SetParameters(parameters)`. Optional `BlendState`, `DepthStencilState`, and
 `RasterizerState` values from a `BaseEffect` override the frame's default states for the draw and
 are restored afterward.

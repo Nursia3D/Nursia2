@@ -32,7 +32,8 @@ following the pattern used by MonoGame stock effects such as `BasicEffect`.
 ## RenderParameters
 
 `Nursia.Effects.RenderParameters` is a reusable snapshot of the values `Renderer` supplies for a
-draw call:
+draw call. Frame-wide values are filled once in `Renderer.Begin`; per-draw values are updated
+before each draw:
 
 | Property | Description |
 | --- | --- |

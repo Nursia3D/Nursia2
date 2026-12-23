@@ -113,6 +113,16 @@ public sealed class Renderer : IDisposable
 		_camera = camera;
 		_environment = environment;
 		_frustum.Matrix = camera.View * camera.Projection;
+		_renderParameters.View = camera.View;
+		_renderParameters.Projection = camera.Projection;
+		_renderParameters.CameraPosition = camera.Position;
+		_renderParameters.LightDirection = environment.LightDirection;
+		_renderParameters.LightColor = environment.LightColor;
+		_renderParameters.AmbientLightColor = environment.AmbientLightColor;
+		_renderParameters.FogEnabled = environment.FogEnabled;
+		_renderParameters.FogStart = environment.FogStart;
+		_renderParameters.FogEnd = environment.FogEnd;
+		_renderParameters.FogColor = environment.FogColor;
 	}
 
 	/// <summary>
@@ -609,19 +619,7 @@ public sealed class Renderer : IDisposable
 			device.RasterizerState = effect.RasterizerState;
 		}
 
-		Camera camera = _camera!;
-		RenderEnvironment environment = _environment!;
 		_renderParameters.World = item.World;
-		_renderParameters.View = camera.View;
-		_renderParameters.Projection = camera.Projection;
-		_renderParameters.CameraPosition = camera.Position;
-		_renderParameters.LightDirection = environment.LightDirection;
-		_renderParameters.LightColor = environment.LightColor;
-		_renderParameters.AmbientLightColor = environment.AmbientLightColor;
-		_renderParameters.FogEnabled = environment.FogEnabled;
-		_renderParameters.FogStart = environment.FogStart;
-		_renderParameters.FogEnd = environment.FogEnd;
-		_renderParameters.FogColor = environment.FogColor;
 		_renderParameters.SkinTransforms = item.SkinTransforms;
 		_renderParameters.ScreenBuffer = screenBuffer;
 		_renderParameters.DepthBuffer = depthBuffer;
