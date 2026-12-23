@@ -17,7 +17,7 @@ env:
 jobs:
   build-and-test:
     name: Build and test
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
 
     steps:
       - name: Checkout
@@ -32,41 +32,14 @@ jobs:
         run: |
           dotnet tool install --global efscriptgen
           dotnet tool install --global dotnet-mgfxc --version 3.8.6.1
-          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.dotnet\tools"
 
       - name: Generate effect build scripts
         run: efscriptgen Source/Nursia/EffectsSource
 
       - name: Compile effects
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p Source/Nursia/EffectsSource/MonoGameOGL/bin
-
-          compile() {
-            local source="$1"
-            local output="$2"
-            shift 2
-            mgfxc "Source/Nursia/EffectsSource/$source" \
-              "Source/Nursia/EffectsSource/MonoGameOGL/bin/$output.efb" \
-              /Profile:OpenGL "$@"
-          }
-
-          compile BlinnPhong.fx BlinnPhong
-          compile BlinnPhong.fx BlinnPhong_SKINNED /Defines:SKINNED
-          compile BlinnPhong.fx BlinnPhong_INSTANCED /Defines:INSTANCED
-          compile Blit.fx Blit
-          compile Depth.fx Depth
-          compile Depth.fx Depth_SKINNED /Defines:SKINNED
-          compile Depth.fx Depth_INSTANCED /Defines:INSTANCED
-          compile DepthView.fx DepthView
-          compile Fxaa.fx Fxaa
-          compile Sky.fx Sky
-          compile Terrain.fx Terrain
-          compile Unlit.fx Unlit
-          compile Unlit.fx Unlit_SKINNED /Defines:SKINNED
-          compile Unlit.fx Unlit_INSTANCED /Defines:INSTANCED
-          compile Water.fx Water
+        shell: cmd
+        run: Source\Nursia\EffectsSource\MonoGameOGL\compile_all.bat
 
       - name: Restore
         run: dotnet restore Source/Nursia.MonoGame.sln
