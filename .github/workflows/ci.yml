@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install effect tools
+        run: |
+          dotnet tool install --global efscriptgen
+          dotnet tool install --global dotnet-mgfxc --version 3.8.6.1
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Generate effect build scripts
+        run: efscriptgen Source/Nursia/EffectsSource
+
+      - name: Compile effects
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p Source/Nursia/EffectsSource/MonoGameOGL/bin
+
+          compile() {
+            local source="$1"
+            local output="$2"
+            shift 2
+            mgfxc "Source/Nursia/EffectsSource/$source" \
+              "Source/Nursia/EffectsSource/MonoGameOGL/bin/$output.efb" \
+              /Profile:OpenGL "$@"
+          }
+
+          compile BlinnPhong.fx BlinnPhong
+          compile BlinnPhong.fx BlinnPhong_SKINNED /Defines:SKINNED
+          compile BlinnPhong.fx BlinnPhong_INSTANCED /Defines:INSTANCED
+          compile Blit.fx Blit
+          compile Depth.fx Depth
+          compile Depth.fx Depth_SKINNED /Defines:SKINNED
+          compile Depth.fx Depth_INSTANCED /Defines:INSTANCED
+          compile DepthView.fx DepthView
+          compile Fxaa.fx Fxaa
+          compile Sky.fx Sky
+          compile Terrain.fx Terrain
+          compile Unlit.fx Unlit
+          compile Unlit.fx Unlit_SKINNED /Defines:SKINNED
+          compile Unlit.fx Unlit_INSTANCED /Defines:INSTANCED
+          compile Water.fx Water
+
+      - name: Restore
+        run: dotnet restore Source/Nursia.MonoGame.sln
+
+      - name: Build
+        run: dotnet build Source/Nursia.MonoGame.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Source/Nursia.MonoGame.sln --configuration Release --no-build --no-restore --logger "console;verbosity=normal"
