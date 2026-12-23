@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
+using Nursia.Materials;
 using Nursia.SceneGraph;
 using Xunit;
 
@@ -165,9 +166,9 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void MeshNodeBase_ExposesEffectProperty()
+	public void MeshNodeBase_ExposesMaterialProperty()
 	{
-		Assert.Equal(typeof(BaseEffect), typeof(MeshNodeBase).GetProperty(nameof(MeshNodeBase.Effect))!.PropertyType);
+		Assert.Equal(typeof(IMaterial), typeof(MeshNodeBase).GetProperty(nameof(MeshNodeBase.Material))!.PropertyType);
 	}
 
 	[Fact]

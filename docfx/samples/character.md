@@ -12,9 +12,9 @@ drawn sword.
 
 - Loading a skinned glTF character and a static sword model with
   `AssetManager.LoadDrModel`
-- Rendering the skinned character with `ModelNode`, automatically creating skinned effects from
+- Rendering the skinned character with `ModelNode`, automatically creating skinned materials from
   its glTF materials
-- Rendering the wireframe field with `ModelNode` and an automatically created unlit effect
+- Rendering the wireframe field with `ModelNode` and an automatically created unlit material
 - Mounting the sword on `mixamorig:Spine` while sheathed and `mixamorig:RightHand` while drawn
   using `ModelNode` bone attachments, with its material texture applied automatically
 - Driving `Idle`, `Run`, `JumpStart`, `JumpEnd`, `IdleGreatSword`, `RunGreatSword`,

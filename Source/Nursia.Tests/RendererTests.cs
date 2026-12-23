@@ -1,8 +1,8 @@
 using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 using Nursia.Utility;
 using Xunit;
 
@@ -42,7 +42,7 @@ public sealed class RendererTests
 	}
 
 	[Fact]
-	public void EnqueuePart_AcceptsBaseEffect()
+	public void EnqueuePart_AcceptsMaterial()
 	{
 		MethodInfo[] methods = typeof(Renderer)
 			.GetMethods()
@@ -51,7 +51,7 @@ public sealed class RendererTests
 
 		Assert.NotEmpty(methods);
 		Assert.All(methods, method =>
-			Assert.Equal(typeof(BaseEffect), method.GetParameters()[2].ParameterType));
+			Assert.Equal(typeof(IMaterial), method.GetParameters()[2].ParameterType));
 	}
 
 	[Fact]

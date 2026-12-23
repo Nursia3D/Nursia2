@@ -2,8 +2,8 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Nursia;
-using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 using Nursia.SceneGraph;
 using Nursia.SceneGraph.Primitives;
 
@@ -160,7 +160,6 @@ internal sealed class PrimitivesGame : Game
 
 		foreach (MeshNodeBase node in _nodes)
 		{
-			node.Effect?.Dispose();
 			node.Mesh.Dispose();
 		}
 
@@ -172,7 +171,7 @@ internal sealed class PrimitivesGame : Game
 
 	private void AddPrimitive(Scene scene, PrimitiveNodeBase node, Vector3 position, Random random)
 	{
-		node.Effect = new BlinnPhongEffect
+		node.Material = new BlinnPhongMaterial
 		{
 			DiffuseColor = new Vector4(
 				NextFloat(random, 0.35f, 1f),

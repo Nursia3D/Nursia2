@@ -22,7 +22,16 @@ public static partial class Nrs
 	public static Game Game
 	{
 		get => _game ?? throw new InvalidOperationException("Nrs.Game must be set before using Nursia.");
-		set => _game = value ?? throw new ArgumentNullException(nameof(value));
+		set
+		{
+			ArgumentNullException.ThrowIfNull(value);
+
+			if (!ReferenceEquals(_game, value))
+			{
+				Effects.EffectCache.DisposeAll();
+				_game = value;
+			}
+		}
 	}
 
 	/// <summary>

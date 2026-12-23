@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 
 namespace Nursia.SceneGraph.Landscape;
 
@@ -40,9 +41,8 @@ public sealed class TerrainNode : SceneNode, IDisposable
 	private readonly int _detailLevels;
 	private readonly float _skirtScale;
 	private readonly List<TerrainPatch> _patches = [];
-	private TerrainEffect? _effect;
-	private TerrainEffect?[]? _lodEffects;
-	private bool _ownsEffect;
+	private TerrainMaterial? _material;
+	private TerrainMaterial?[]? _lodMaterials;
 	private bool _disposed;
 
 	/// <summary>
@@ -174,46 +174,45 @@ public sealed class TerrainNode : SceneNode, IDisposable
 	public BoundingBox Bounds { get; }
 
 	/// <summary>
+	/// Gets or sets the material used to render the terrain. A new
+	/// <see cref="TerrainMaterial"/> is created on first access when no material is assigned.
+	/// </summary>
+	/// <exception cref="ArgumentNullException">
+	/// The assigned value is <see langword="null"/>.
+	/// </exception>
+	public TerrainMaterial Material
+	{
+		get
+		{
+			if (_material is null)
+			{
+				_material = new TerrainMaterial();
+			}
+
+			return _material;
+		}
+		set
+		{
+			ArgumentNullException.ThrowIfNull(value);
+			_material = value;
+		}
+	}
+
+	/// <summary>
 	/// Gets or sets the splat texture whose RGBA channels determine the weights of the paint
 	/// layers.
 	/// </summary>
-	public Texture2D? SplatTexture { get; set; }
+	public Texture2D? SplatTexture
+	{
+		get => Material.SplatTexture;
+		set => Material.SplatTexture = value;
+	}
 
 	/// <summary>
 	/// Gets the texture layers blended across the terrain. Up to
 	/// <see cref="TerrainEffect.MaxLayers"/> layers are supported.
 	/// </summary>
-	public IList<TerrainLayer> Layers { get; } = new List<TerrainLayer>();
-
-	/// <summary>
-	/// Gets or sets the effect used to render the terrain. A new
-	/// <see cref="TerrainEffect"/> is created on first access when no effect is assigned.
-	/// </summary>
-	/// <exception cref="ArgumentNullException">
-	/// The assigned value is <see langword="null"/>.
-	/// </exception>
-	/// <exception cref="InvalidOperationException">
-	/// <see cref="Nrs.Game"/> has not been set when creating the default effect.
-	/// </exception>
-	public TerrainEffect Effect
-	{
-		get
-		{
-			if (_effect is null)
-			{
-				_effect = new TerrainEffect();
-				_ownsEffect = true;
-			}
-
-			return _effect;
-		}
-		set
-		{
-			ArgumentNullException.ThrowIfNull(value);
-			_effect = value;
-			_ownsEffect = false;
-		}
-	}
+	public IList<TerrainLayer> Layers => Material.Layers;
 
 	/// <summary>
 	/// Generates every patch's LOD mesh parts. This is called automatically on the first
@@ -268,7 +267,8 @@ public sealed class TerrainNode : SceneNode, IDisposable
 		ArgumentNullException.ThrowIfNull(renderer);
 		ObjectDisposedException.ThrowIf(_disposed, this);
 
-		if (Layers.Count > TerrainEffect.MaxLayers)
+		TerrainMaterial material = Material;
+		if (material.Layers.Count > TerrainEffect.MaxLayers)
 		{
 			throw new InvalidOperationException(
 				$"Terrain supports at most {TerrainEffect.MaxLayers} layers.");
@@ -279,33 +279,34 @@ public sealed class TerrainNode : SceneNode, IDisposable
 			GenerateLods();
 		}
 
-		TerrainEffect effect = Effect;
-		ApplyLayers(effect);
-
 		Camera? camera = renderer.Camera;
 		Matrix world = GlobalTransform;
 		bool showLods = Nrs.Debug.ShowTerrainLods;
 
 		if (!showLods)
 		{
-			effect.DebugTint = Vector4.Zero;
+			material.DebugTint = Vector4.Zero;
 		}
 
 		foreach (TerrainPatch patch in _patches)
 		{
 			int level = camera is null ? 0 : patch.SelectLod(camera, world);
-			TerrainEffect patchEffect = showLods
-				? GetLodEffect(level % LodTintColors.Length)
-				: effect;
+			TerrainMaterial patchMaterial = showLods
+				? GetLodMaterial(level % LodTintColors.Length)
+				: material;
+			if (showLods)
+			{
+				CopyAppearance(material, patchMaterial);
+			}
 
-			renderer.EnqueuePart(patch.GetMeshPart(level), world, patchEffect);
+			renderer.EnqueuePart(patch.GetMeshPart(level), world, patchMaterial);
 		}
 
 		base.Render(renderer);
 	}
 
 	/// <summary>
-	/// Releases the GPU resources used by the terrain and its default effect.
+	/// Releases the GPU resources used by the terrain.
 	/// </summary>
 	public void Dispose()
 	{
@@ -321,60 +322,35 @@ public sealed class TerrainNode : SceneNode, IDisposable
 			patch.Dispose();
 		}
 
-		if (_ownsEffect)
-		{
-			_effect?.Dispose();
-		}
-
-		if (_lodEffects is not null)
-		{
-			foreach (TerrainEffect? lodEffect in _lodEffects)
-			{
-				lodEffect?.Dispose();
-			}
-		}
-
-		_lodEffects = null;
-		_effect = null;
+		_lodMaterials = null;
+		_material = null;
 	}
 
-	private TerrainEffect GetLodEffect(int tintIndex)
+	private TerrainMaterial GetLodMaterial(int tintIndex)
 	{
-		_lodEffects ??= new TerrainEffect?[LodTintColors.Length];
+		_lodMaterials ??= new TerrainMaterial?[LodTintColors.Length];
 
-		TerrainEffect? effect = _lodEffects[tintIndex];
-		if (effect is null)
+		TerrainMaterial? material = _lodMaterials[tintIndex];
+		if (material is null)
 		{
-			effect = new TerrainEffect
+			material = new TerrainMaterial
 			{
 				DebugTint = LodTintColors[tintIndex]
 			};
-			_lodEffects[tintIndex] = effect;
+			_lodMaterials[tintIndex] = material;
 		}
 
-		ApplyLayers(effect);
-		return effect;
+		return material;
 	}
 
-	private void ApplyLayers(TerrainEffect effect)
+	private static void CopyAppearance(TerrainMaterial source, TerrainMaterial target)
 	{
-		effect.SplatTexture = SplatTexture;
+		target.SplatTexture = source.SplatTexture;
+		target.Layers.Clear();
 
-		for (int i = 0; i < TerrainEffect.MaxLayers; ++i)
+		foreach (TerrainLayer layer in source.Layers)
 		{
-			if (i < Layers.Count)
-			{
-				TerrainLayer layer = Layers[i]
-					?? throw new InvalidOperationException("Terrain layers cannot be null.");
-				effect.SetLayer(i, layer.Texture, layer.Repeat, layer.BlendMask, layer.Tint);
-			}
-			else
-			{
-				Vector4 blendMask = i == 0 && Layers.Count == 0
-					? new Vector4(1f, 0f, 0f, 0f)
-					: Vector4.Zero;
-				effect.SetLayer(i, null, Vector2.One, blendMask, Vector4.One);
-			}
+			target.Layers.Add(layer);
 		}
 	}
 }

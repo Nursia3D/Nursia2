@@ -1,8 +1,8 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 using Nursia.SceneGraph;
 using Xunit;
 
@@ -46,20 +46,20 @@ public sealed class ModelNodeTests
 	}
 
 	[Fact]
-	public void Effects_PropertyHasExpectedType()
+	public void Materials_PropertyHasExpectedType()
 	{
 		Assert.Equal(
-			typeof(BaseEffect[][]),
-			typeof(ModelNode).GetProperty(nameof(ModelNode.Effects))!.PropertyType);
+			typeof(IMaterial[][]),
+			typeof(ModelNode).GetProperty(nameof(ModelNode.Materials))!.PropertyType);
 	}
 
 	[Fact]
-	public void Constructor_InitializesEffectsForMeshes()
+	public void Constructor_InitializesMaterialsForMeshes()
 	{
 		var node = new ModelNode(new DrModelInstance(CreateModel()));
 
-		Assert.NotNull(node.Effects);
-		Assert.Empty(node.Effects);
+		Assert.NotNull(node.Materials);
+		Assert.Empty(node.Materials);
 	}
 
 	[Fact]

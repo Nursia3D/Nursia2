@@ -2,38 +2,16 @@ using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
+using Nursia.Materials;
 using Nursia.Utility;
 
 namespace Nursia.Graphics;
 
 /// <summary>
-/// Renders mesh parts using provided effects.
+/// Renders mesh parts using provided materials.
 /// </summary>
 public sealed class Renderer : IDisposable
 {
-	private readonly record struct DrawItem(
-		DrModelMeshPart Part,
-		Matrix World,
-		BaseEffect Effect,
-		BaseEffect ActualEffect,
-		BoundingSphere Sphere,
-		Matrix[]? SkinTransforms,
-		IReadOnlyList<Matrix>? InstanceTransforms);
-
-	private sealed class DrawItemComparer : IComparer<DrawItem>
-	{
-		public static readonly DrawItemComparer Instance = new();
-
-		private DrawItemComparer()
-		{
-		}
-
-		public int Compare(DrawItem x, DrawItem y)
-		{
-			return x.ActualEffect.Id.CompareTo(y.ActualEffect.Id);
-		}
-	}
-
 	private static readonly VertexDeclaration InstanceVertexDeclaration = new(
 		new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.BlendWeight, 0),
 		new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.BlendWeight, 1),
@@ -47,8 +25,8 @@ public sealed class Renderer : IDisposable
 	};
 
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
-	private readonly List<DrawItem> _opaqueItems = [];
-	private readonly List<DrawItem> _screenItems = [];
+	private readonly DrawItemList _opaqueItems = new();
+	private readonly DrawItemList _screenItems = new();
 	private readonly EffectParameters _effectParameters = new();
 	private readonly InstanceParameters _instanceParameters = new();
 	private readonly VertexBufferBinding[] _instancedVertexBindings = new VertexBufferBinding[2];
@@ -65,9 +43,6 @@ public sealed class Renderer : IDisposable
 	private DrModelMeshPart? _boundingSphereMesh;
 	private SkyEffect? _skyEffect;
 	private VertexBuffer? _fullScreenVertexBuffer;
-	private DepthEffect? _depthEffect;
-	private DepthEffect? _skinnedDepthEffect;
-	private DepthEffect? _instancedDepthEffect;
 	private DynamicVertexBuffer? _instanceVertexBuffer;
 	private Matrix[]? _instanceTransformBuffer;
 	private DepthViewEffect? _depthViewEffect;
@@ -157,50 +132,56 @@ public sealed class Renderer : IDisposable
 	}
 
 	/// <summary>
-	/// Culls and enqueues the specified mesh part using the specified effect.
+	/// Culls and enqueues the specified mesh part using the specified material.
 	/// </summary>
 	/// <param name="part">The mesh part to enqueue.</param>
 	/// <param name="world">The world transform applied to the mesh part.</param>
-	/// <param name="effect">The effect used to render the mesh part.</param>
+	/// <param name="material">The material used to render the mesh part.</param>
 	/// <exception cref="ArgumentNullException">
-	/// <paramref name="part"/> or <paramref name="effect"/> is <see langword="null"/>.
+	/// <paramref name="part"/> or <paramref name="material"/> is <see langword="null"/>.
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
 	/// A renderer frame is not open.
 	/// </exception>
-	public void EnqueuePart(DrModelMeshPart part, Matrix world, BaseEffect effect)
+	public void EnqueuePart(DrModelMeshPart part, Matrix world, IMaterial material)
 	{
-		EnqueuePart(part, world, effect, skinTransforms: null);
+		EnqueuePart(part, world, material, skinTransforms: null);
 	}
 
 	/// <summary>
-	/// Culls and enqueues the specified mesh part using the specified effect and skinning
+	/// Culls and enqueues the specified mesh part using the specified material and skinning
 	/// transforms.
 	/// </summary>
 	/// <param name="part">The mesh part to enqueue.</param>
 	/// <param name="world">The world transform applied to the mesh part.</param>
-	/// <param name="effect">The effect used to render the mesh part.</param>
+	/// <param name="material">The material used to render the mesh part.</param>
 	/// <param name="skinTransforms">
 	/// The skinning transforms for a skinned mesh part in its current pose, or
 	/// <see langword="null"/> for a static mesh part.
 	/// </param>
 	/// <exception cref="ArgumentNullException">
-	/// <paramref name="part"/> or <paramref name="effect"/> is <see langword="null"/>.
+	/// <paramref name="part"/> or <paramref name="material"/> is <see langword="null"/>.
 	/// </exception>
 	/// <exception cref="ArgumentException">
 	/// <paramref name="skinTransforms"/> is supplied for a static mesh part.
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
 	/// A renderer frame is not open, the skinning configuration does not match the mesh part,
-	/// or the mesh requires more than <see cref="Nrs.Constants.MaximumBones"/> bone transforms.
+	/// the material does not provide a matching effect, or the mesh requires more than
+	/// <see cref="Nrs.Constants.MaximumBones"/> bone transforms.
 	/// </exception>
-	public void EnqueuePart(DrModelMeshPart part, Matrix world, BaseEffect effect, Matrix[]? skinTransforms)
+	public void EnqueuePart(
+		DrModelMeshPart part,
+		Matrix world,
+		IMaterial material,
+		Matrix[]? skinTransforms)
 	{
 		ThrowIfDisposed();
 		ArgumentNullException.ThrowIfNull(part);
-		ArgumentNullException.ThrowIfNull(effect);
+		ArgumentNullException.ThrowIfNull(material);
 		EnsureFrameOpen();
 
+		EffectVariant variant;
 		bool isSkinned = part.Skin is not null;
 		if (isSkinned)
 		{
@@ -216,11 +197,7 @@ public sealed class Renderer : IDisposable
 					$"Skinned mesh parts support at most {Nrs.Constants.MaximumBones} bone transforms.");
 			}
 
-			if (effect.Variant != EffectVariant.Skinned)
-			{
-				throw new InvalidOperationException(
-					"Skinned mesh parts require an effect created for skinned meshes.");
-			}
+			variant = EffectVariant.Skinned;
 		}
 		else
 		{
@@ -231,17 +208,7 @@ public sealed class Renderer : IDisposable
 					nameof(skinTransforms));
 			}
 
-			if (effect.Variant == EffectVariant.Skinned)
-			{
-				throw new InvalidOperationException(
-					"A skinned effect can only render skinned mesh parts.");
-			}
-		}
-
-		if (effect.Variant == EffectVariant.Instanced)
-		{
-			throw new InvalidOperationException(
-				"An instanced effect can only render instanced mesh parts.");
+			variant = EffectVariant.Default;
 		}
 
 		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
@@ -258,7 +225,8 @@ public sealed class Renderer : IDisposable
 			return;
 		}
 
-		var item = new DrawItem(part, world, effect, effect, sphere, skinTransforms, null);
+		BaseEffect effect = DrawItemList.GetMaterialEffect(material, variant);
+		var item = new DrawItem(part, world, material, variant, effect, sphere, skinTransforms, null);
 		if (effect.RequiresScreenBuffer)
 		{
 			_screenItems.Add(item);
@@ -274,28 +242,28 @@ public sealed class Renderer : IDisposable
 	/// </summary>
 	/// <param name="part">The mesh part to enqueue.</param>
 	/// <param name="world">The world transform applied to the node.</param>
-	/// <param name="effect">The instanced effect used to render the mesh part.</param>
+	/// <param name="material">The material used to render the mesh part.</param>
 	/// <param name="instanceTransforms">The instance transforms, in node-local space.</param>
 	/// <exception cref="ArgumentNullException">
-	/// <paramref name="part"/>, <paramref name="effect"/>, or
+	/// <paramref name="part"/>, <paramref name="material"/>, or
 	/// <paramref name="instanceTransforms"/> is <see langword="null"/>.
 	/// </exception>
 	/// <exception cref="ArgumentException">
 	/// <paramref name="part"/> is skinned.
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
-	/// A renderer frame is not open, or <paramref name="effect"/> was not created for instanced
-	/// meshes.
+	/// A renderer frame is not open, or <paramref name="material"/> does not provide an effect
+	/// created for instanced meshes.
 	/// </exception>
 	public void EnqueueInstancedPart(
 		DrModelMeshPart part,
 		Matrix world,
-		BaseEffect effect,
+		IMaterial material,
 		IReadOnlyList<Matrix> instanceTransforms)
 	{
 		ThrowIfDisposed();
 		ArgumentNullException.ThrowIfNull(part);
-		ArgumentNullException.ThrowIfNull(effect);
+		ArgumentNullException.ThrowIfNull(material);
 		ArgumentNullException.ThrowIfNull(instanceTransforms);
 		EnsureFrameOpen();
 
@@ -307,12 +275,6 @@ public sealed class Renderer : IDisposable
 		if (part.Skin is not null)
 		{
 			throw new ArgumentException("Instanced mesh parts cannot be skinned.", nameof(part));
-		}
-
-		if (effect.Variant != EffectVariant.Instanced)
-		{
-			throw new InvalidOperationException(
-				"Instanced mesh parts require an effect created for instanced meshes.");
 		}
 
 		if (part.VertexBuffer is null || part.IndexBuffer is null || part.PrimitiveCount <= 0)
@@ -342,7 +304,16 @@ public sealed class Renderer : IDisposable
 			return;
 		}
 
-		var item = new DrawItem(part, world, effect, effect, unionSphere, null, instanceTransforms);
+		BaseEffect effect = DrawItemList.GetMaterialEffect(material, EffectVariant.Instanced);
+		var item = new DrawItem(
+			part,
+			world,
+			material,
+			EffectVariant.Instanced,
+			effect,
+			unionSphere,
+			null,
+			instanceTransforms);
 		if (effect.RequiresScreenBuffer)
 		{
 			_screenItems.Add(item);
@@ -383,9 +354,6 @@ public sealed class Renderer : IDisposable
 		_boundingSphereEffect?.Dispose();
 		_fullScreenVertexBuffer?.Dispose();
 		_skyEffect?.Dispose();
-		_depthEffect?.Dispose();
-		_skinnedDepthEffect?.Dispose();
-		_instancedDepthEffect?.Dispose();
 		_instanceVertexBuffer?.Dispose();
 		_depthViewEffect?.Dispose();
 		_blitEffect?.Dispose();
@@ -397,9 +365,6 @@ public sealed class Renderer : IDisposable
 		_boundingSphereEffect = null;
 		_fullScreenVertexBuffer = null;
 		_skyEffect = null;
-		_depthEffect = null;
-		_skinnedDepthEffect = null;
-		_instancedDepthEffect = null;
 		_instanceVertexBuffer = null;
 		_instanceTransformBuffer = null;
 		_depthViewEffect = null;
@@ -448,7 +413,7 @@ public sealed class Renderer : IDisposable
 		{
 			if (!Nrs.GraphicsSettings.FxaaEnabled)
 			{
-				PrepareDrawItems(_opaqueItems, depthPass: false);
+				_opaqueItems.Prepare(depthPass: false);
 				RenderSky();
 				DrawItems(_opaqueItems, screenBuffer: null, depthBuffer);
 				return;
@@ -475,7 +440,7 @@ public sealed class Renderer : IDisposable
 			EndRenderTargetPass();
 		}
 
-		PrepareDrawItems(_screenItems, depthPass: false);
+		_screenItems.Prepare(depthPass: false);
 		BeginRenderTargetPass(_screenTarget!, Color.Black, false, false);
 		try
 		{
@@ -493,7 +458,7 @@ public sealed class Renderer : IDisposable
 	{
 		foreach (DrawItem item in _opaqueItems)
 		{
-			if (item.Effect.RequiresDepthBuffer)
+			if (item.Material.GetEffect(item.Variant).RequiresDepthBuffer)
 			{
 				return true;
 			}
@@ -501,7 +466,7 @@ public sealed class Renderer : IDisposable
 
 		foreach (DrawItem item in _screenItems)
 		{
-			if (item.Effect.RequiresDepthBuffer)
+			if (item.Material.GetEffect(item.Variant).RequiresDepthBuffer)
 			{
 				return true;
 			}
@@ -512,7 +477,7 @@ public sealed class Renderer : IDisposable
 
 	private void RenderOpaquePass(Texture2D? depthBuffer)
 	{
-		PrepareDrawItems(_opaqueItems, depthPass: false);
+		_opaqueItems.Prepare(depthPass: false);
 		BeginRenderTargetPass(_screenTarget!, _clearColor, true, false);
 		try
 		{
@@ -539,11 +504,11 @@ public sealed class Renderer : IDisposable
 
 	private void RenderDepthPass()
 	{
-		PrepareDrawItems(_opaqueItems, depthPass: true);
+		_opaqueItems.Prepare(depthPass: true);
 		BeginRenderTargetPass(_sceneDepthTarget!, Color.White, true, true);
 		try
 		{
-			DrawItems(_opaqueItems, screenBuffer: null, depthBuffer: null);
+			DrawItems(_opaqueItems, screenBuffer: null, depthBuffer: null, applyMaterial: false);
 		}
 		finally
 		{
@@ -577,34 +542,11 @@ public sealed class Renderer : IDisposable
 		DrawFullScreen(effect);
 	}
 
-	private void PrepareDrawItems(List<DrawItem> items, bool depthPass)
-	{
-		for (int i = 0; i < items.Count; ++i)
-		{
-			DrawItem item = items[i];
-			BaseEffect actualEffect = depthPass ? GetDepthEffect(item) : item.Effect;
-			items[i] = item with { ActualEffect = actualEffect };
-		}
-
-		items.Sort(DrawItemComparer.Instance);
-	}
-
-	private BaseEffect GetDepthEffect(DrawItem item)
-	{
-		if (item.InstanceTransforms is not null)
-		{
-			return _instancedDepthEffect ??= new DepthEffect(EffectVariant.Instanced);
-		}
-
-		if (item.SkinTransforms is not null)
-		{
-			return _skinnedDepthEffect ??= new DepthEffect(EffectVariant.Skinned);
-		}
-
-		return _depthEffect ??= new DepthEffect();
-	}
-
-	private void DrawItems(List<DrawItem> items, Texture2D? screenBuffer, Texture2D? depthBuffer)
+	private void DrawItems(
+		DrawItemList items,
+		Texture2D? screenBuffer,
+		Texture2D? depthBuffer,
+		bool applyMaterial = true)
 	{
 		_effectParameters.ScreenBuffer = screenBuffer;
 		_effectParameters.DepthBuffer = depthBuffer;
@@ -612,7 +554,7 @@ public sealed class Renderer : IDisposable
 		int currentEffectId = -1;
 		foreach (DrawItem item in items)
 		{
-			BaseEffect effect = item.ActualEffect;
+			BaseEffect effect = item.Effect;
 			if (effect.Id != currentEffectId)
 			{
 				effect.SetEffectParameters(_effectParameters);
@@ -623,6 +565,11 @@ public sealed class Renderer : IDisposable
 			_instanceParameters.World = item.World;
 			_instanceParameters.SkinTransforms = item.SkinTransforms;
 			effect.SetInstanceParameters(_instanceParameters);
+			if (applyMaterial)
+			{
+				item.Material.Apply(effect);
+			}
+
 			RenderItem(item);
 		}
 	}
@@ -630,7 +577,7 @@ public sealed class Renderer : IDisposable
 	private void RenderItem(DrawItem item)
 	{
 		DrModelMeshPart part = item.Part;
-		BaseEffect effect = item.ActualEffect;
+		BaseEffect effect = item.Effect;
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
 

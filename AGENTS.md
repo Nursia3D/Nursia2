@@ -26,6 +26,7 @@ Source/
     Graphics/           low-level rendering (namespace Nursia.Graphics)
     Effects/            effect classes (namespace Nursia.Effects)
       Utility/          full-screen utility effects used only by Renderer
+    Materials/          material classes (namespace Nursia.Materials)
     EffectsSource/      effect shaders, variants, and Include/ shared constants; build outputs are ignored
     Resources/          embedded engine textures (water normal maps)
     SceneGraph/         scene graph hierarchy (namespace Nursia.SceneGraph)
@@ -63,6 +64,7 @@ AGENTS.md
 - Keep the engine rendering-only.
 - Low-level rendering code belongs in `Source/Nursia/Graphics/` (namespace `Nursia.Graphics`).
 - Use `Nrs.GraphicsDevice` instead of accepting or storing a `GraphicsDevice` parameter.
+- Use `Nrs.GraphicsDevice` and `Nrs.Game` as the source of global graphics/game state; do not add duplicate static fields that mirror them.
 - Add xUnit tests in `Source/Nursia.Tests/` for testable engine logic.
 - Do not leave the build or tests broken.
 

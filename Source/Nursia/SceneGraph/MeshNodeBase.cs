@@ -1,6 +1,6 @@
 using DigitalRiseModel;
-using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 
 namespace Nursia.SceneGraph;
 
@@ -23,21 +23,21 @@ public abstract class MeshNodeBase : SceneNode
 	public abstract DrModelMeshPart Mesh { get; }
 
 	/// <summary>
-	/// Gets or sets the effect used to render this node. It must be set before rendering.
+	/// Gets or sets the material used to render this node. It must be set before rendering.
 	/// </summary>
-	public BaseEffect? Effect { get; set; }
+	public IMaterial? Material { get; set; }
 
 	/// <inheritdoc/>
 	public override void Render(Renderer renderer)
 	{
 		ArgumentNullException.ThrowIfNull(renderer);
 
-		if (Effect is null)
+		if (Material is null)
 		{
-			throw new InvalidOperationException("The node effect must be set before rendering.");
+			throw new InvalidOperationException("The node material must be set before rendering.");
 		}
 
-		renderer.EnqueuePart(Mesh, GlobalTransform, Effect);
+		renderer.EnqueuePart(Mesh, GlobalTransform, Material);
 		base.Render(renderer);
 	}
 }

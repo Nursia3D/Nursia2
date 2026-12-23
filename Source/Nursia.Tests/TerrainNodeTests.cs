@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Nursia.Materials;
 using Nursia.SceneGraph;
 using Nursia.SceneGraph.Landscape;
 using Xunit;
@@ -163,6 +164,7 @@ public sealed class TerrainNodeTests
 	{
 		var terrain = new TerrainNode(new HeightField(2, 2));
 
+		Assert.IsType<TerrainMaterial>(terrain.Material);
 		Assert.Null(terrain.SplatTexture);
 		Assert.Equal(typeof(Texture2D), typeof(TerrainNode).GetProperty(nameof(TerrainNode.SplatTexture))!.PropertyType);
 		Assert.NotNull(typeof(TerrainNode).GetMethod(nameof(TerrainNode.GenerateLods), Type.EmptyTypes));

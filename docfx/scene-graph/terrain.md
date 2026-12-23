@@ -73,25 +73,26 @@ single-argument constructor uses unit scale.
 | `PatchSize`, `DetailLevels`, `SkirtScale` | Geometry generation settings |
 | `Patches` | Generated `TerrainPatch` list |
 | `Bounds` | Local bounding box of the terrain surface, excluding skirts |
-| `SplatTexture` | Splat map whose RGBA channels determine the paint layer weights |
-| `Layers` | Paint texture layers applied to the terrain; at most 4 |
-| `Effect` | `TerrainEffect` used to draw the terrain, created lazily if not assigned |
+| `SplatTexture` | Splat map whose RGBA channels determine the paint layer weights; delegates to `Material` |
+| `Layers` | Paint texture layers applied to the terrain; at most 4; delegates to `Material` |
+| `Material` | `TerrainMaterial` used to draw the terrain, created lazily if not assigned |
 | `GenerateLods()` | Generates all patch LOD mesh parts; called on first render if omitted |
 | `GetHeight(float x, float z)` | World-space terrain height at the given position |
 | `Render(Renderer)` | Draws each patch at its selected LOD with `GlobalTransform` |
-| `Dispose()` | Releases patch GPU resources and the default effect |
+| `Dispose()` | Releases patch GPU resources |
 
 The terrain is centered on the origin in local space and spans `Columns - 1` by `Rows - 1`
 height field cells scaled by `Scale`. `GetHeight` transforms the world position into terrain
 space, interpolates the height field, and applies the terrain scale and world scale.
 
-## TerrainEffect
+## TerrainMaterial and TerrainEffect
 
-`TerrainEffect` supports up to 4 paint textures with 4 repeats, 4 blend masks, and 4 color tints,
-configured through `SetLayer`, plus one splat texture, directional lighting, and linear fog
-from `RenderEnvironment`. It copies effect-level lighting and fog values from `EffectParameters`
-and the world transform from `InstanceParameters`. See
-[Effects](../graphics/effects.md#terraineffect).
+`TerrainNode.Material` is a `TerrainMaterial` that supplies a `TerrainEffect` and applies the
+terrain's `SplatTexture` and `Layers` before each draw. `TerrainEffect` supports up to 4 paint
+textures with 4 repeats, 4 blend masks, and 4 color tints configured through `SetLayer`, plus one
+splat texture, directional lighting, and linear fog from `RenderEnvironment`. It copies
+effect-level lighting and fog values from `EffectParameters` and the world transform from
+`InstanceParameters`. See [Effects and Materials](../graphics/effects.md#materials).
 
 ## Debug LOD coloring
 

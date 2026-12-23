@@ -1,8 +1,8 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 
 namespace Nursia.SceneGraph;
 
@@ -26,7 +26,7 @@ public sealed class ModelNode : SceneNode, IDisposable
 		ArgumentNullException.ThrowIfNull(instance);
 
 		Instance = instance;
-		Effects = CreateEffects(instance);
+		Materials = CreateMaterials(instance);
 		Flags = SceneNodeFlags.Renderable;
 	}
 
@@ -36,10 +36,10 @@ public sealed class ModelNode : SceneNode, IDisposable
 	public DrModelInstance Instance { get; }
 
 	/// <summary>
-	/// Gets the effects used to render each mesh part, indexed by mesh then mesh part. Effects
-	/// are initialized automatically from each part's <see cref="DrMaterial"/>.
+	/// Gets the materials used to render each mesh part, indexed by mesh then mesh part.
+	/// Materials are initialized automatically from each part's <see cref="DrMaterial"/>.
 	/// </summary>
-	public BaseEffect[][] Effects { get; }
+	public IMaterial[][] Materials { get; }
 
 	/// <summary>
 	/// Gets the scene nodes attached to bones of this model.
@@ -198,7 +198,7 @@ public sealed class ModelNode : SceneNode, IDisposable
 	}
 
 	/// <summary>
-	/// Disposes all effects created for this node.
+	/// Marks the model node as disposed.
 	/// </summary>
 	public void Dispose()
 	{
@@ -208,14 +208,6 @@ public sealed class ModelNode : SceneNode, IDisposable
 		}
 
 		_disposed = true;
-
-		foreach (BaseEffect[] meshEffects in Effects)
-		{
-			foreach (BaseEffect effect in meshEffects)
-			{
-				effect.Dispose();
-			}
-		}
 	}
 
 	/// <inheritdoc/>
@@ -237,13 +229,13 @@ public sealed class ModelNode : SceneNode, IDisposable
 			for (int partIndex = 0; partIndex < parts.Length; ++partIndex)
 			{
 				DrModelMeshPart part = parts[partIndex];
-				BaseEffect effect = Effects[meshIndex][partIndex]
-					?? throw new InvalidOperationException("The mesh part effect must be set before rendering.");
+				IMaterial material = Materials[meshIndex][partIndex]
+					?? throw new InvalidOperationException("The mesh part material must be set before rendering.");
 
 				if (part.Skin is { } skin)
 				{
 					Matrix[] skinTransforms = Instance.GetSkinTransforms(skin.Index);
-					renderer.EnqueuePart(part, globalTransform, effect, skinTransforms);
+					renderer.EnqueuePart(part, globalTransform, material, skinTransforms);
 					continue;
 				}
 
@@ -255,31 +247,31 @@ public sealed class ModelNode : SceneNode, IDisposable
 					world = absoluteBoneTransforms[parentBone.Index] * globalTransform;
 				}
 
-				renderer.EnqueuePart(part, world, effect);
+				renderer.EnqueuePart(part, world, material);
 			}
 		}
 
 		base.Render(renderer);
 	}
 
-	private static BaseEffect[][] CreateEffects(DrModelInstance instance)
+	private static IMaterial[][] CreateMaterials(DrModelInstance instance)
 	{
 		DrModelMesh[] meshes = instance.Model.Meshes;
-		var effects = new BaseEffect[meshes.Length][];
+		var materials = new IMaterial[meshes.Length][];
 
 		for (int meshIndex = 0; meshIndex < meshes.Length; ++meshIndex)
 		{
 			DrModelMeshPart[] parts = meshes[meshIndex].MeshParts;
-			var meshEffects = new BaseEffect[parts.Length];
+			var meshMaterials = new IMaterial[parts.Length];
 
 			for (int partIndex = 0; partIndex < parts.Length; ++partIndex)
 			{
-				meshEffects[partIndex] = ModelEffectFactory.Create(parts[partIndex]);
+				meshMaterials[partIndex] = ModelMaterialFactory.Create(parts[partIndex]);
 			}
 
-			effects[meshIndex] = meshEffects;
+			materials[meshIndex] = meshMaterials;
 		}
 
-		return effects;
+		return materials;
 	}
 }

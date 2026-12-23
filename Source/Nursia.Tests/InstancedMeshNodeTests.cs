@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 using Nursia.SceneGraph;
 using Xunit;
 
@@ -29,9 +30,13 @@ public sealed class InstancedMeshNodeTests
 	}
 
 	[Fact]
-	public void Constructor_CreatesInstancedEffect_RequiresGame()
+	public void Constructor_CreatesMaterial_GetEffectRequiresGame()
 	{
-		Assert.Throws<InvalidOperationException>(() => new InstancedMeshNode(new DrModelMeshPart()));
+		var node = new InstancedMeshNode(new DrModelMeshPart());
+
+		Assert.IsType<BlinnPhongMaterial>(node.Material);
+		Assert.Throws<InvalidOperationException>(
+			() => node.Material.GetEffect(EffectVariant.Instanced));
 	}
 
 	[Fact]
@@ -44,8 +49,8 @@ public sealed class InstancedMeshNodeTests
 			typeof(List<Matrix>),
 			typeof(InstancedMeshNode).GetProperty(nameof(InstancedMeshNode.Instances))!.PropertyType);
 		Assert.Equal(
-			typeof(BaseEffect),
-			typeof(InstancedMeshNode).GetProperty(nameof(InstancedMeshNode.Effect))!.PropertyType);
+			typeof(IMaterial),
+			typeof(InstancedMeshNode).GetProperty(nameof(InstancedMeshNode.Material))!.PropertyType);
 		Assert.True(typeof(IDisposable).IsAssignableFrom(typeof(InstancedMeshNode)));
 	}
 
@@ -57,7 +62,7 @@ public sealed class InstancedMeshNodeTests
 		Assert.NotNull(method);
 		Assert.Equal(typeof(void), method!.ReturnType);
 		Assert.Equal(
-			new[] { typeof(DrModelMeshPart), typeof(Matrix), typeof(BaseEffect), typeof(IReadOnlyList<Matrix>) },
+			new[] { typeof(DrModelMeshPart), typeof(Matrix), typeof(IMaterial), typeof(IReadOnlyList<Matrix>) },
 			method.GetParameters().Select(parameter => parameter.ParameterType).ToArray());
 	}
 }

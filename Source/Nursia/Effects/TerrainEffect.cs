@@ -246,6 +246,11 @@ public sealed class TerrainEffect : BaseEffect
 		get => _splatTexture;
 		set
 		{
+			if (ReferenceEquals(_splatTexture, value))
+			{
+				return;
+			}
+
 			_splatTexture = value;
 			dirtyFlags |= DirtyFlags.SplatTexture;
 		}

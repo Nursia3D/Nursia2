@@ -1,6 +1,6 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
-using Nursia.Effects;
+using Nursia.Materials;
 using Nursia.SceneGraph;
 
 namespace RacingGame;
@@ -62,19 +62,19 @@ internal sealed class CarVisual : IDisposable
 					continue;
 				}
 
-				BaseEffect effect = _node.Effects[meshIndex][partIndex];
-				if (effect is BlinnPhongEffect blinnPhong)
+				IMaterial material = _node.Materials[meshIndex][partIndex];
+				if (material is BlinnPhongMaterial blinnPhong)
 				{
 					blinnPhong.DiffuseColor = diffuseColor;
 				}
-				else if (effect is UnlitEffect unlit)
+				else if (material is UnlitMaterial unlit)
 				{
 					unlit.DiffuseColor = diffuseColor;
 				}
 				else
 				{
 					throw new InvalidOperationException(
-						$"Material '{materialName}' uses an unsupported effect for recoloring.");
+						$"Material '{materialName}' uses an unsupported material type for recoloring.");
 				}
 
 				found = true;

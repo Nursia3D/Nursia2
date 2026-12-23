@@ -10,11 +10,11 @@
 | Member | Description |
 | --- | --- |
 | `Mesh` | Mesh part drawn for the node |
-| `Effect` | `BaseEffect?` used to draw the node; must be set before rendering |
+| `Material` | `IMaterial?` used to draw the node; must be set before rendering |
 | `Flags` | Initialized to `SceneNodeFlags.Renderable` |
 
-`Render(Renderer)` draws `Mesh` with `GlobalTransform` using `Effect`, then renders its
-children. It throws `InvalidOperationException` if `Effect` is not set.
+`Render(Renderer)` draws `Mesh` with `GlobalTransform` using `Material`, then renders its
+children. It throws `InvalidOperationException` if `Material` is not set.
 
 ## ModelNode
 
@@ -23,14 +23,14 @@ children. It throws `InvalidOperationException` if `Effect` is not set.
 
 | Member | Description |
 | --- | --- |
-| `ModelNode(DrModelInstance instance)` | Creates a node for the model instance and initializes part effects |
+| `ModelNode(DrModelInstance instance)` | Creates a node for the model instance and initializes part materials |
 | `Instance` | The rendered `DrModelInstance` |
-| `Effects` | `BaseEffect[][]` indexed by mesh, then mesh part; initialized from each part's `DrMaterial` |
+| `Materials` | `IMaterial[][]` indexed by mesh, then mesh part; initialized from each part's `DrMaterial` |
 | `BoneAttachments` | Bone attachments registered on this model node |
 | `AttachToBone(node, boneName/index, localTransform)` | Attaches a child node to a bone and returns a `BoneAttachment` |
 | `RemoveBoneAttachment(attachment)` | Removes an attachment and detaches its node |
 | `UpdateBoneAttachments()` | Updates attached node transforms from the current bone poses |
-| `Dispose()` | Disposes all effects in `Effects` |
+| `Dispose()` | Marks the node as disposed |
 | `Flags` | Initialized to `SceneNodeFlags.Renderable` |
 
 For each mesh part, `Render(Renderer)` computes:
@@ -39,20 +39,20 @@ For each mesh part, `Render(Renderer)` computes:
   the renderer and `GlobalTransform` is the world transform.
 - Static parts: the part's parent bone absolute transform is multiplied by `GlobalTransform`.
 
-### Effects
+### Materials
 
-`ModelNode` automatically creates one effect per mesh part in `Effects[meshIndex][partIndex]`:
+`ModelNode` automatically creates one material per mesh part in
+`Materials[meshIndex][partIndex]`:
 
-- `material.Unlit == true` creates `UnlitEffect`; otherwise `BlinnPhongEffect`.
-- Skinned parts create the skinned effect variant; static parts create the non-skinned variant.
+- `material.Unlit == true` creates `UnlitMaterial`; otherwise `BlinnPhongMaterial`.
 - `DiffuseColor` and `DiffuseTexture` are initialized from `BaseColorFactor` and
   `BaseColorTexture`.
 - `DoubleSided` sets `RasterizerState = RasterizerState.CullNone`.
 - `AlphaMode == DrAlphaMode.Blend` sets `BlendState = BlendState.AlphaBlend`.
 
-Effects are created in the constructor, so `Nrs.Game` must be set when constructing a
-`ModelNode` for a model with mesh parts. Individual entries can be replaced by assigning to the
-`Effects` arrays. `Dispose()` disposes the effects created for the node.
+Materials are created in the constructor without creating GPU effects; the renderer resolves the
+appropriate shared effect variant from each material when drawing. Individual entries can be
+replaced by assigning to the `Materials` arrays. `Dispose()` marks the node as disposed.
 
 ### Bone attachments
 
@@ -87,20 +87,21 @@ using hardware instancing:
 
 | Member | Description |
 | --- | --- |
-| `InstancedMeshNode(DrModelMeshPart part)` | Creates a node for a static mesh part and initializes its instanced effect |
+| `InstancedMeshNode(DrModelMeshPart part)` | Creates a node for a static mesh part and initializes its material |
 | `Part` | The `DrModelMeshPart` drawn for every instance |
 | `Instances` | `List<Matrix>` of instance transforms relative to the node's transform |
-| `Effect` | `BaseEffect` initialized automatically from the part's `DrMaterial` using `EffectVariant.Instanced` |
-| `Dispose()` | Disposes the effect created for the node |
+| `Material` | `IMaterial` initialized automatically from the part's `DrMaterial` |
+| `Dispose()` | Marks the node as disposed |
 | `Flags` | Initialized to `SceneNodeFlags.Renderable` |
 
 Each instance's transform is combined with `GlobalTransform` when rendering. The renderer culls
 instances against the camera frustum and, if any instance is visible, draws all of them with one
-instanced draw call. `InstancedMeshNode` rejects skinned mesh parts.
+instanced draw call using the material's `EffectVariant.Instanced` effect. `InstancedMeshNode`
+rejects skinned mesh parts.
 
-The effect is created from the mesh part's `DrMaterial` with the same color, texture,
-double-sided, and alpha-blend rules as `ModelNode`. A `null` `DrMaterial` uses the default
-Blinn-Phong instanced variant.
+The material is created from the mesh part's `DrMaterial` with the same color, texture,
+double-sided, and alpha-blend rules as `ModelNode`. A `null` `DrMaterial` uses a default
+`BlinnPhongMaterial`.
 
 ```csharp
 // Reuse one static model part across many chunked instance nodes.
@@ -110,9 +111,8 @@ trees.Instances.Add(Matrix.CreateTranslation(45f, terrainHeight2, -160f));
 root.AddChild(trees);
 ```
 
-`Nrs.Game` must be set when constructing the node because its effect is created immediately.
-`Dispose()` disposes the effect created for the node; the mesh part itself remains owned by its
-model.
+`Nrs.Game` must be set when the effect is first resolved by the renderer. `Dispose()` marks the
+node as disposed; the mesh part itself remains owned by its model.
 
 ## PrimitiveNodeBase
 

@@ -1,9 +1,9 @@
 # Renderer
 
 `Nursia.Graphics.Renderer` draws `DigitalRiseModel.DrModelMeshPart` objects using
-`Nursia.Effects.BaseEffect` instances. The effect is always provided with the mesh part;
-the renderer has no default effect. Mesh parts can be drawn once or instanced at multiple
-transforms.
+`Nursia.Materials.IMaterial` instances. The material is always provided with the mesh part and
+resolves the effect for the required shader variant; the renderer has no default material. Mesh
+parts can be drawn once or instanced at multiple transforms.
 
 ## Construction
 
@@ -42,20 +42,20 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
    `Statistics`, restores the default opaque blend state, default depth-stencil state, and
    `RasterizerState.CullCounterClockwise`, and starts a frame.
 2. `Clear(color)` clears the color and depth buffers.
-3. `EnqueuePart(part, world, effect)` culls the mesh part against the camera frustum using
-   `part.BoundingSphere` transformed by `world` and queues the visible draw. Draws whose effect
-   sets `RequiresScreenBuffer` go to the secondary screen-buffer list; all other draws go
-   to the opaque list. Culled parts are skipped without affecting `Statistics`. The overload
-   `EnqueuePart(part, world, effect, skinTransforms)` supplies bone transforms for skinned parts;
-   skinned parts require a non-empty transform array of at most
-   `Nrs.Constants.MaximumBones` entries and an effect whose `Variant` is
-   `EffectVariant.Skinned`. Static parts cannot use a skinned effect. Non-instanced parts cannot
-   use an effect whose `Variant` is `EffectVariant.Instanced`.
-   `EnqueueInstancedPart(part, world, effect, instanceTransforms)` queues one instanced draw for
-   a static mesh part and a list of node-local instance transforms. Each instance is transformed
-   by `instance * world` for frustum culling; if any instance is visible, the draw is queued.
-   Instanced draws require an effect whose `Variant` is `EffectVariant.Instanced` and reject
-   skinned parts and non-instanced effects.
+3. `EnqueuePart(part, world, material)` culls the mesh part against the camera frustum using
+   `part.BoundingSphere` transformed by `world` and queues the visible draw. Draws whose
+   material effect sets `RequiresScreenBuffer` go to the secondary screen-buffer list; all other
+   draws go to the opaque list. Culled parts are skipped without affecting `Statistics`. The
+   overload `EnqueuePart(part, world, material, skinTransforms)` supplies bone transforms for
+   skinned parts; skinned parts require a non-empty transform array of at most
+   `Nrs.Constants.MaximumBones` entries and a material that returns an effect whose `Variant` is
+   `EffectVariant.Skinned`. Static parts request `EffectVariant.Default`. Non-instanced parts
+   request a non-instanced variant.
+   `EnqueueInstancedPart(part, world, material, instanceTransforms)` queues one instanced draw
+   for a static mesh part and a list of node-local instance transforms. Each instance is
+   transformed by `instance * world` for frustum culling; if any instance is visible, the draw is
+   queued. Instanced draws request `EffectVariant.Instanced` from the material and reject skinned
+   parts.
 4. `End()` renders the queued draws and finishes the frame. The procedural sky is rendered
    automatically when `RenderEnvironment.SkyEnabled` is true. If the screen-buffer list is
    empty and FXAA is disabled, the sky and opaque list render directly to the current target.
@@ -70,15 +70,15 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
      `Nrs.GraphicsSettings.FxaaEnabled` is true or a plain blit otherwise.
 
 During `Begin`, the renderer fills frame-wide `EffectParameters` (`View`, `Projection`,
-`CameraPosition`, direct light and fog values from `RenderEnvironment`). Before each pass it
-updates every draw item's `ActualEffect` (the matching depth effect for the depth pass, or the
-item's `Effect` for visual passes) and sorts the list in place, without allocations, by
-`ActualEffect.Id`. It calls
+`CameraPosition`, direct light and fog values from `RenderEnvironment`). Before each pass, each
+internal `DrawItemList` assigns every draw item's `Effect` (the matching depth effect for the
+depth pass, or the material effect resolved with `IMaterial.GetEffect(variant)` for visual
+passes) and sorts its queued draws in place, without allocations, by `Effect.Id`. It calls
 `SetEffectParameters(EffectParameters)` only when the effect id changes, sets the pass's screen
-and depth buffers, and calls `SetInstanceParameters(InstanceParameters)` with the draw's
-`World` and `SkinTransforms` before every draw. Optional `BlendState`, `DepthStencilState`, and
-`RasterizerState` values from a `BaseEffect` override the frame's default states for the draw and
-are restored afterward.
+and depth buffers, calls `SetInstanceParameters(InstanceParameters)` with the draw's `World` and
+`SkinTransforms` before every draw, and calls `IMaterial.Apply(Effect)` for each visual
+draw. Optional `BlendState`, `DepthStencilState`, and `RasterizerState` values from a `BaseEffect`
+override the frame's default states for the draw and are restored afterward.
 
 The frame must be ended even if drawing throws:
 
@@ -108,9 +108,9 @@ multiply primitive/triangle or line counts by the instance count.
 
 ## Lighting and fog
 
-Lighting, fog, and material parameters belong to the effect attached to the mesh node. `Renderer`
-passes the direct light and fog values from `RenderEnvironment` to effects through
-`EffectParameters`.
+Lighting, fog, and effect-level parameters are supplied by `RenderEnvironment` and materials.
+`Renderer` passes the direct light and fog values from `RenderEnvironment` to effects through
+`EffectParameters`, and calls each material's `Apply` method to set material-level values.
 
 ## Debug rendering
 

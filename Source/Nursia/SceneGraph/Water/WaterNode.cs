@@ -1,8 +1,8 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 
 namespace Nursia.SceneGraph.Water;
 
@@ -13,10 +13,8 @@ public sealed class WaterNode : SceneNode, IDisposable
 {
 	private readonly float _width;
 	private readonly float _depth;
-	private WaterSettings _settings;
+	private WaterMaterial _material;
 	private DrModelMeshPart? _mesh;
-	private WaterEffect? _effect;
-	private bool _ownsEffect;
 	private bool _disposed;
 
 	/// <summary>
@@ -42,7 +40,10 @@ public sealed class WaterNode : SceneNode, IDisposable
 
 		_width = width;
 		_depth = depth;
-		_settings = settings ?? new WaterSettings();
+		_material = new WaterMaterial
+		{
+			Settings = settings ?? new WaterSettings()
+		};
 		Flags = SceneNodeFlags.Renderable;
 	}
 
@@ -64,43 +65,36 @@ public sealed class WaterNode : SceneNode, IDisposable
 	/// </exception>
 	public WaterSettings Settings
 	{
-		get => _settings;
+		get => Material.Settings;
 		set
 		{
 			ArgumentNullException.ThrowIfNull(value);
-			_settings = value;
+			Material.Settings = value;
 		}
 	}
 
 	/// <summary>
 	/// Gets or sets the elapsed animation time in seconds.
 	/// </summary>
-	public float Time { get; set; }
+	public float Time
+	{
+		get => Material.Time;
+		set => Material.Time = value;
+	}
 
 	/// <summary>
-	/// Gets or sets the effect used to render the water. A new <see cref="WaterEffect"/> is
-	/// created on first access when no effect is assigned.
+	/// Gets or sets the material used to render the water.
 	/// </summary>
 	/// <exception cref="ArgumentNullException">
 	/// The assigned value is <see langword="null"/>.
 	/// </exception>
-	public WaterEffect Effect
+	public WaterMaterial Material
 	{
-		get
-		{
-			if (_effect is null)
-			{
-				_effect = new WaterEffect();
-				_ownsEffect = true;
-			}
-
-			return _effect;
-		}
+		get => _material;
 		set
 		{
 			ArgumentNullException.ThrowIfNull(value);
-			_effect = value;
-			_ownsEffect = false;
+			_material = value;
 		}
 	}
 
@@ -112,29 +106,26 @@ public sealed class WaterNode : SceneNode, IDisposable
 
 		_mesh ??= MeshPrimitives.CreatePlane(Nrs.GraphicsDevice, _width, _depth, 1, 1, false);
 
-		WaterEffect effect = Effect;
-		effect.ApplySettings(_settings);
-		effect.Time = Time;
-
+		WaterMaterial material = Material;
 		if (renderer.IsFrameOpen)
 		{
 			RenderEnvironment environment = renderer.Environment;
-			effect.SkyHorizonColor = environment.SkyHorizonColor;
-			effect.SkyZenithColor = environment.SkyZenithColor;
+			material.SkyHorizonColor = environment.SkyHorizonColor;
+			material.SkyZenithColor = environment.SkyZenithColor;
 
 			if (renderer.Camera is Camera camera)
 			{
-				effect.NearPlane = camera.NearPlane;
-				effect.FarPlane = camera.FarPlane;
+				material.NearPlane = camera.NearPlane;
+				material.FarPlane = camera.FarPlane;
 			}
 		}
 
-		renderer.EnqueuePart(_mesh, GlobalTransform, effect);
+		renderer.EnqueuePart(_mesh, GlobalTransform, material);
 		base.Render(renderer);
 	}
 
 	/// <summary>
-	/// Releases the GPU resources used by the water and its default effect.
+	/// Releases the GPU resources used by the water.
 	/// </summary>
 	public void Dispose()
 	{
@@ -147,12 +138,6 @@ public sealed class WaterNode : SceneNode, IDisposable
 
 		_mesh?.Dispose();
 		_mesh = null;
-
-		if (_ownsEffect)
-		{
-			_effect?.Dispose();
-		}
-
-		_effect = null;
+		_material = null!;
 	}
 }

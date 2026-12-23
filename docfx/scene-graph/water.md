@@ -41,16 +41,17 @@ scene.Root.AddChild(water);
 | Member | Description |
 | --- | --- |
 | `Width`, `Depth` | Plane dimensions along X and Z |
-| `Settings` | `WaterSettings` appearance settings |
-| `Time` | Elapsed animation time in seconds |
-| `Effect` | `WaterEffect` used to draw the water, created lazily if not assigned |
-| `Render(Renderer)` | Queues the water plane draw; `WaterEffect` places it in the renderer's screen-buffer list |
-| `Dispose()` | Releases the plane mesh and the default effect |
+| `Settings` | `WaterSettings` appearance settings; delegates to `Material` |
+| `Time` | Elapsed animation time in seconds; delegates to `Material` |
+| `Material` | `WaterMaterial` used to draw the water |
+| `Render(Renderer)` | Queues the water plane draw; the material's `WaterEffect` places it in the renderer's screen-buffer list |
+| `Dispose()` | Releases the plane mesh |
 
 When a scene contains a `WaterNode`, `Scene.Render` queues the scene graph draws and
 `Renderer.End` renders the sky, opaque scene, and depth into offscreen targets, copies the
 opaque color into the screen map, draws the water with depth testing and alpha blending through
 its screen-buffer/depth-buffer requirements, and presents the composed result.
 
-See `WaterEffect` in [Effects](../graphics/effects.md#watereffect) and the
+See `WaterMaterial` and `WaterEffect` in
+[Effects and Materials](../graphics/effects.md#materials) and the
 [Terrain sample](../samples/terrain.md) for a working lake.

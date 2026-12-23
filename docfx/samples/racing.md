@@ -19,8 +19,8 @@ and BepuPhysics2 raycast-suspension vehicle physics.
 - Procedural car and tree GLB models, including a car model rendered with `ModelNode` and wheel
   nodes rotated directly through `DrModelInstance.SetLocalTransform`.
 - Five AI opponents that follow the track in distinct lanes with corner-aware speed control and
-  race-position HUD tracking. Each opponent has its own `ModelNode` effects array, recoloring
-  the `CarPaint` and `CarPaintDark` materials with a different `DiffuseColor` per car.
+  race-position HUD tracking. Each opponent has its own `ModelNode` materials array; changing
+  `DiffuseColor` on the `CarPaint` and `CarPaintDark` materials gives every car its own colors.
 - Kinematic opponent colliders registered in the player's BepuPhysics2 simulation, providing
   car-to-car collision against the player's raycast-suspension chassis.
 - Checkered start/finish line and overhead gantry from the generated `start_marker.glb` model,

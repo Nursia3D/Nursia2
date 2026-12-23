@@ -1,10 +1,36 @@
-# Effects
+# Effects and Materials
 
 Effects derive from `Nursia.Effects.BaseEffect`, which derives from
 `Microsoft.Xna.Framework.Graphics.Effect` and exposes optional graphics state overrides.
-`Renderer` passes effect-level `EffectParameters` and instance-level `InstanceParameters` to
-effects before drawing through `BaseEffect.SetEffectParameters` and
-`BaseEffect.SetInstanceParameters`.
+`Renderer` accepts `Nursia.Materials.IMaterial` for each mesh part and resolves the material's
+effect for the required `EffectVariant`. It passes effect-level `EffectParameters`, instance-level
+`InstanceParameters`, and material-level parameters before drawing.
+
+## Materials
+
+`Nursia.Materials.IMaterial` connects mesh rendering to effects:
+
+| Member | Description |
+| --- | --- |
+| `BaseEffect GetEffect(EffectVariant variant)` | Returns the effect for the requested shader variant |
+| `void Apply(BaseEffect effect)` | Applies material-level parameters such as `DiffuseColor` to the effect |
+
+Materials are lightweight parameter holders without their own GPU resources. `GetEffect` returns a
+shared effect per variant from an internal cache; renderer depth effects use the same cache, and
+the cache is released when `Nrs.Game` changes, so many materials and draws reuse one effect and
+every draw applies its material-level parameters through `Apply`. The
+renderer resolves the visual effect with `GetEffect(variant)` before each visual pass, sorts
+queued draws by `Effect.Id`, calls `SetEffectParameters` when the active effect changes,
+calls `SetInstanceParameters` for each draw, and calls `IMaterial.Apply(effect)` for each visual
+draw. Depth passes use the renderer's depth effects instead of material effects and skip `Apply`.
+
+| Material | Effect | Material-level parameters |
+| --- | --- | --- |
+| `BlinnPhongMaterial` | `BlinnPhongEffect` for all variants | `DiffuseColor`, `DiffuseTexture`, `SpecularColor`, `SpecularPower`, `BlendState`, `RasterizerState` |
+| `UnlitMaterial` | `UnlitEffect` for all variants | `DiffuseColor`, `DiffuseTexture`, `BlendState`, `RasterizerState` |
+| `TerrainMaterial` | `TerrainEffect` (`Default` only) | `SplatTexture`, `Layers` |
+| `WaterMaterial` | `WaterEffect` (`Default` only) | `Settings`, `Time`, sky colors, clip planes, `EdgeFactor` |
+| `SkyMaterial` | `SkyEffect` (`Default` only) | Sky colors, sun, camera, and atmosphere parameters |
 
 ## BaseEffect
 
@@ -26,8 +52,9 @@ afterward.
 
 ### Parameter methods
 
-Before a pass, the renderer assigns each draw item's `ActualEffect` and sorts the list in place,
-without allocations, by `ActualEffect.Id` to group draws that use the same effect.
+Before a pass, the renderer assigns each draw item's `Effect` through its draw item list and
+sorts the list in place, without allocations, by `Effect.Id` to group draws that use the same
+effect.
 
 `BaseEffect.SetEffectParameters(EffectParameters parameters)` is abstract and is called when the
 active effect id changes within a pass. `BaseEffect.SetInstanceParameters(InstanceParameters
@@ -72,20 +99,21 @@ Fog is linear based on camera distance and blends toward `FogColor` between `Fog
 ## Skinning and instancing
 
 Skinned effects accept up to `Nrs.Constants.MaximumBones` (72) bone transforms. The renderer
-requires `BaseEffect.Variant` to be `EffectVariant.Skinned` for skinned mesh parts and passes the
-current bone transforms in `InstanceParameters.SkinTransforms`. Instanced effects set
-`BaseEffect.Variant` to `EffectVariant.Instanced`; the renderer requires it for
-`EnqueueInstancedPart` and rejects it in non-instanced `EnqueuePart`. Instanced shaders read a
-per-instance transform from the `BLENDWEIGHT` vertex stream and apply it before the effect's
-`World` transform; fog for instanced variants is computed from the world-space position using
-the view matrix.
+requests `EffectVariant.Skinned` from the material for skinned mesh parts, requires the returned
+effect's `Variant` to match, and passes the current bone transforms in
+`InstanceParameters.SkinTransforms`. Instanced draws request `EffectVariant.Instanced` from the
+material; the renderer requires the returned effect's `Variant` to match and rejects skinned
+parts. Static parts request `EffectVariant.Default`. Instanced shaders read a per-instance
+transform from the `BLENDWEIGHT` vertex stream and apply it before the effect's `World`
+transform; fog for instanced variants is computed from the world-space position using the view
+matrix.
 
 ## Screen and depth buffers
 
-Effects that set `BaseEffect.RequiresScreenBuffer` are queued in the screen-buffer list and
-rendered after the opaque scene has been rendered and copied. Effects that set
-`BaseEffect.RequiresDepthBuffer` cause the renderer to produce the opaque scene depth pass. Both
-textures are supplied through `EffectParameters.ScreenBuffer` and
+Effects returned by materials that set `BaseEffect.RequiresScreenBuffer` are queued in the
+screen-buffer list and rendered after the opaque scene has been rendered and copied. Effects that
+set `BaseEffect.RequiresDepthBuffer` cause the renderer to produce the opaque scene depth pass.
+Both textures are supplied through `EffectParameters.ScreenBuffer` and
 `EffectParameters.DepthBuffer`.
 
 ## EffectVariant
@@ -209,9 +237,11 @@ screen-map refraction. It sets `RequiresScreenBuffer` and `RequiresDepthBuffer`,
 effect-level values (including screen/depth buffers) from `EffectParameters` and the world
 transform from `InstanceParameters`.
 
+`WaterMaterial` wraps `WaterEffect` and is configured by `WaterNode` from the node's
+`WaterSettings`, animation `Time`, camera near/far planes, and the frame's sky colors.
 `WaterEffect` uses two embedded normal maps (`Lake` and `Ocean`) selected through
-`WaterSettings`. The effect is configured by `WaterNode` using the node's `WaterSettings`, the
-camera near/far planes, and the frame's sky colors and light:
+`WaterSettings`, reads effect-level values (including screen/depth buffers) from
+`EffectParameters`, and reads the world transform from `InstanceParameters`.
 
 | Property | Description |
 | --- | --- |

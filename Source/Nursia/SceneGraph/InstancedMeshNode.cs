@@ -1,7 +1,7 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
-using Nursia.Effects;
 using Nursia.Graphics;
+using Nursia.Materials;
 
 namespace Nursia.SceneGraph;
 
@@ -32,7 +32,7 @@ public sealed class InstancedMeshNode : SceneNode, IDisposable
 		}
 
 		Part = part;
-		Effect = ModelEffectFactory.Create(part, instanced: true);
+		Material = ModelMaterialFactory.Create(part);
 		Flags = SceneNodeFlags.Renderable;
 	}
 
@@ -47,13 +47,13 @@ public sealed class InstancedMeshNode : SceneNode, IDisposable
 	public List<Matrix> Instances { get; } = [];
 
 	/// <summary>
-	/// Gets the effect used to render the mesh part. It is initialized automatically from the
+	/// Gets the material used to render the mesh part. It is initialized automatically from the
 	/// part's <see cref="DrMaterial"/>.
 	/// </summary>
-	public BaseEffect Effect { get; }
+	public IMaterial Material { get; }
 
 	/// <summary>
-	/// Disposes the effect created for this node.
+	/// Marks the instanced mesh node as disposed.
 	/// </summary>
 	public void Dispose()
 	{
@@ -63,7 +63,6 @@ public sealed class InstancedMeshNode : SceneNode, IDisposable
 		}
 
 		_disposed = true;
-		Effect.Dispose();
 	}
 
 	/// <inheritdoc/>
@@ -76,7 +75,7 @@ public sealed class InstancedMeshNode : SceneNode, IDisposable
 
 		if (Instances.Count > 0)
 		{
-			renderer.EnqueueInstancedPart(Part, GlobalTransform, Effect, Instances);
+			renderer.EnqueueInstancedPart(Part, GlobalTransform, Material, Instances);
 		}
 
 		base.Render(renderer);

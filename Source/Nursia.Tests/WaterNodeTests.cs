@@ -1,4 +1,6 @@
 using Microsoft.Xna.Framework;
+using Nursia.Effects;
+using Nursia.Materials;
 using Nursia.SceneGraph.Water;
 using Xunit;
 
@@ -49,11 +51,13 @@ public sealed class WaterNodeTests
 	}
 
 	[Fact]
-	public void Effect_WithoutGame_Throws()
+	public void Material_GetEffectWithoutGame_Throws()
 	{
 		var node = new WaterNode(10f, 10f);
 
-		Assert.Throws<InvalidOperationException>(() => _ = node.Effect);
+		Assert.IsType<WaterMaterial>(node.Material);
+		Assert.Throws<InvalidOperationException>(
+			() => node.Material.GetEffect(EffectVariant.Default));
 	}
 
 	[Fact]
