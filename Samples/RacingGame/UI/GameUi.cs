@@ -54,6 +54,7 @@ public partial class GameUi
 		double frameTimeMs,
 		int drawCalls,
 		int triangles,
+		int effectSwitches,
 		Vector3 position,
 		float speedMetersPerSecond,
 		int lap,
@@ -75,6 +76,7 @@ public partial class GameUi
 
 		_fpsLabel.Text = FormattableString.Invariant($"FPS: {fps:0.0}  ({frameTimeMs:0.0} ms)");
 		_drawCallsLabel.Text = FormattableString.Invariant($"Draw calls: {drawCalls}");
+		_effectSwitchesLabel.Text = FormattableString.Invariant($"Effect switches: {effectSwitches}");
 		_trianglesLabel.Text = FormattableString.Invariant($"Triangles: {triangles:N0}");
 		_positionLabel.Text = FormattableString.Invariant(
 			$"Position: {position.X:0.0}, {position.Y:0.0}, {position.Z:0.0}");

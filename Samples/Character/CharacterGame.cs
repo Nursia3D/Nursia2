@@ -416,9 +416,10 @@ internal sealed class CharacterGame : Game
 
 		int drawCalls = _renderer?.Statistics.DrawCalls ?? 0;
 		int triangles = _renderer?.Statistics.Triangles ?? 0;
+		int effectSwitches = _renderer?.Statistics.EffectSwitches ?? 0;
 		double fps = _smoothedFrameTimeMs > 0 ? 1000.0 / _smoothedFrameTimeMs : 0.0;
 
-		_statsPanel.SetValues(fps, _smoothedFrameTimeMs, drawCalls, triangles);
+		_statsPanel.SetValues(fps, _smoothedFrameTimeMs, drawCalls, triangles, effectSwitches);
 	}
 
 	private void UpdateTreePanel()

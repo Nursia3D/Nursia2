@@ -10,6 +10,7 @@
       <Label Id="_pitchLabel" Text="Pitch: 0.0°" />
       <Label Id="_rollLabel" Text="Roll: 0.0°" />
       <Label Id="_drawCallsLabel" Text="Draw calls: 0" />
+      <Label Id="_effectSwitchesLabel" Text="Effect switches: 0" />
       <Label Id="_trianglesLabel" Text="Triangles: 0" />
       <CheckButton Id="_terrainLodsCheck" CheckContentSpacing="4" Margin="0,6,0,0">
         <Label Text="Terrain LODs" />

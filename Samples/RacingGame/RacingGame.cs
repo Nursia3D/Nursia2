@@ -786,6 +786,7 @@ internal sealed class RacingGame : Game
 			_smoothedFrameTimeMs,
 			statistics?.DrawCalls ?? 0,
 			statistics?.Triangles ?? 0,
+			statistics?.EffectSwitches ?? 0,
 			_car?.Position ?? Vector3.Zero,
 			_car?.ForwardSpeed ?? 0f,
 			_lap,

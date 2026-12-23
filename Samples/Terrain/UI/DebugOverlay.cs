@@ -104,11 +104,13 @@ namespace Terrain
 			if (statistics is null)
 			{
 				_drawCallsLabel.Text = "Draw calls: 0";
+				_effectSwitchesLabel.Text = "Effect switches: 0";
 				_trianglesLabel.Text = "Triangles: 0";
 			}
 			else
 			{
 				_drawCallsLabel.Text = $"Draw calls: {statistics.DrawCalls}";
+				_effectSwitchesLabel.Text = $"Effect switches: {statistics.EffectSwitches}";
 				_trianglesLabel.Text = $"Triangles: {statistics.Triangles:N0}";
 			}
 		}

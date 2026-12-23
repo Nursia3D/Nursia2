@@ -126,7 +126,9 @@ passes the direct light and fog values from `RenderEnvironment` to effects throu
 
 ## Statistics
 
-`Statistics` reports `DrawCalls`, `Triangles` and `Lines` for the current or last frame.
+`Statistics` reports `DrawCalls`, `Triangles`, `Lines`, and `EffectSwitches` for the current or
+last frame. `EffectSwitches` counts the times the active draw-item effect changes, including the
+first effect bound in each queued pass.
 
 ## Disposal
 

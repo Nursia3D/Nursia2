@@ -16,6 +16,7 @@
       <Label TextColor="#E8A23AFF" Text="DEBUG" />
       <Label Id="_fpsLabel" Text="FPS: 0" />
       <Label Id="_drawCallsLabel" Text="Draw calls: 0" />
+      <Label Id="_effectSwitchesLabel" Text="Effect switches: 0" />
       <Label Id="_trianglesLabel" Text="Triangles: 0" />
       <Label Id="_positionLabel" Text="Position: 0.0, 0.0, 0.0" />
       <CheckButton Id="_terrainLodsCheck" CheckContentSpacing="4" Margin="0,6,0,0">

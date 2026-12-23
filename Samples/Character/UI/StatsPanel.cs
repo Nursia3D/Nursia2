@@ -38,10 +38,16 @@ public partial class StatsPanel
 	/// <summary>
 	/// Updates the counters shown by the panel.
 	/// </summary>
-	public void SetValues(double fps, double frameTimeMs, int drawCalls, int triangles)
+	public void SetValues(
+		double fps,
+		double frameTimeMs,
+		int drawCalls,
+		int triangles,
+		int effectSwitches)
 	{
 		_fpsLabel.Text = FormattableString.Invariant($"{fps:0.0} FPS  {frameTimeMs:0.0} ms");
 		_drawCallsLabel.Text = FormattableString.Invariant($"Draw calls: {drawCalls}");
+		_effectSwitchesLabel.Text = FormattableString.Invariant($"Effect switches: {effectSwitches}");
 		_trianglesLabel.Text = FormattableString.Invariant($"Triangles: {triangles:N0}");
 	}
 }

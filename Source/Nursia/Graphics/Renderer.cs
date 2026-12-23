@@ -617,6 +617,7 @@ public sealed class Renderer : IDisposable
 			{
 				effect.SetEffectParameters(_effectParameters);
 				currentEffectId = effect.Id;
+				++Statistics.EffectSwitches;
 			}
 
 			_instanceParameters.World = item.World;
