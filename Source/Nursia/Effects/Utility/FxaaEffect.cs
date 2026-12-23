@@ -6,7 +6,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Full-screen FXAA post-processing effect.
 /// </summary>
-public sealed class FxaaEffect : BaseEffect
+internal sealed class FxaaEffect : Effect
 {
 	[Flags]
 	private enum DirtyFlags
@@ -71,12 +71,6 @@ public sealed class FxaaEffect : BaseEffect
 			_inverseResolution = value;
 			dirtyFlags |= DirtyFlags.InverseResolution;
 		}
-	}
-
-	/// <inheritdoc/>
-	public override void SetParameters(RenderParameters parameters)
-	{
-		ArgumentNullException.ThrowIfNull(parameters);
 	}
 
 	/// <inheritdoc/>

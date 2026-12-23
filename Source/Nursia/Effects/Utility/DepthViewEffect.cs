@@ -5,7 +5,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Full-screen debug visualization of the scene depth buffer.
 /// </summary>
-internal sealed class DepthViewEffect : BaseEffect
+internal sealed class DepthViewEffect : Effect
 {
 	[Flags]
 	private enum DirtyFlags
@@ -80,12 +80,6 @@ internal sealed class DepthViewEffect : BaseEffect
 			_depthBuffer = value;
 			dirtyFlags |= DirtyFlags.DepthBuffer;
 		}
-	}
-
-	/// <inheritdoc/>
-	public override void SetParameters(RenderParameters parameters)
-	{
-		ArgumentNullException.ThrowIfNull(parameters);
 	}
 
 	/// <inheritdoc/>

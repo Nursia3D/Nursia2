@@ -25,6 +25,7 @@ Source/
   Nursia/               engine source + Nursia.MonoGame.csproj
     Graphics/           low-level rendering (namespace Nursia.Graphics)
     Effects/            effect classes (namespace Nursia.Effects)
+      Utility/          full-screen utility effects used only by Renderer
     EffectsSource/      effect shaders, variants, and Include/ shared constants; build outputs are ignored
     Resources/          embedded engine textures (water normal maps)
     SceneGraph/         scene graph hierarchy (namespace Nursia.SceneGraph)

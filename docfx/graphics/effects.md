@@ -177,7 +177,8 @@ gradient, horizon haze, sun halo, and sun disc:
 
 ## FxaaEffect
 
-`Nursia.Effects.FxaaEffect` is a full-screen FXAA post-processing effect. When
+`Nursia.Effects.FxaaEffect` is an internal full-screen FXAA post-processing effect implemented in
+`Effects/Utility/` and deriving directly from `Effect`. When
 `Nrs.GraphicsSettings.FxaaEnabled` is true, `Renderer` presents the composed frame through this
 effect:
 

@@ -865,7 +865,7 @@ public sealed class Renderer : IDisposable
 		DrawFullScreen(_blitEffect);
 	}
 
-	private void DrawFullScreen(BaseEffect effect)
+	private void DrawFullScreen(Effect effect)
 	{
 		GraphicsDevice device = Nrs.GraphicsDevice;
 		EnsureFullScreenVertexBuffer(device);

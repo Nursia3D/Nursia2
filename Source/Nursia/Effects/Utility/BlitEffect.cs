@@ -5,7 +5,7 @@ namespace Nursia.Effects;
 /// <summary>
 /// Copies a texture to a full-screen target.
 /// </summary>
-internal sealed class BlitEffect : BaseEffect
+internal sealed class BlitEffect : Effect
 {
 	private readonly EffectParameter _sourceParam;
 	private Texture2D? _source;
@@ -28,12 +28,6 @@ internal sealed class BlitEffect : BaseEffect
 
 		_source = source;
 		_parametersDirty = true;
-	}
-
-	/// <inheritdoc/>
-	public override void SetParameters(RenderParameters parameters)
-	{
-		ArgumentNullException.ThrowIfNull(parameters);
 	}
 
 	/// <inheritdoc/>

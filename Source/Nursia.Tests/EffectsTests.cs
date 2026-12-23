@@ -18,7 +18,6 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(BaseEffect), typeof(TerrainEffect).BaseType);
 		Assert.Equal(typeof(BaseEffect), typeof(SkyEffect).BaseType);
 		Assert.Equal(typeof(BaseEffect), typeof(WaterEffect).BaseType);
-		Assert.Equal(typeof(BaseEffect), typeof(FxaaEffect).BaseType);
 	}
 
 	[Fact]
