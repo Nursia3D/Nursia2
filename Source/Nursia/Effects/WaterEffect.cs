@@ -90,7 +90,6 @@ public sealed class WaterEffect : BaseEffect
 		_lakeNormalTexture = LoadTexture("water_lake_normal.png");
 		_oceanNormalTexture = LoadTexture("water_ocean_normal.png");
 
-		BlendState = BlendState.NonPremultiplied;
 		RequiresScreenBuffer = true;
 		RequiresDepthBuffer = true;
 		_worldParam = GetParameter("World");

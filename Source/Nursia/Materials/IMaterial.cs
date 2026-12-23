@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
 
 namespace Nursia.Materials;
@@ -7,6 +8,21 @@ namespace Nursia.Materials;
 /// </summary>
 public interface IMaterial
 {
+	/// <summary>
+	/// Gets or sets the optional blend state used when drawing with this material.
+	/// </summary>
+	BlendState? BlendState { get; set; }
+
+	/// <summary>
+	/// Gets or sets the optional depth-stencil state used when drawing with this material.
+	/// </summary>
+	DepthStencilState? DepthStencilState { get; set; }
+
+	/// <summary>
+	/// Gets or sets the optional rasterizer state used when drawing with this material.
+	/// </summary>
+	RasterizerState? RasterizerState { get; set; }
+
 	/// <summary>
 	/// Gets the effect used to render the material with the specified shader variant.
 	/// </summary>

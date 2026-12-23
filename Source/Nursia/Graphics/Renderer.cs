@@ -570,37 +570,41 @@ public sealed class Renderer : IDisposable
 				item.Material.Apply(effect);
 			}
 
-			RenderItem(item);
+			RenderItem(item, applyMaterial);
 		}
 	}
 
-	private void RenderItem(DrawItem item)
+	private void RenderItem(DrawItem item, bool applyMaterial)
 	{
 		DrModelMeshPart part = item.Part;
 		BaseEffect effect = item.Effect;
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
 
+		BlendState? blendState = applyMaterial ? item.Material.BlendState : null;
+		DepthStencilState? depthStencilState = applyMaterial ? item.Material.DepthStencilState : null;
+		RasterizerState? rasterizerState = applyMaterial ? item.Material.RasterizerState : null;
+
 		BlendState? oldBlendState = null;
 		DepthStencilState? oldDepthStencilState = null;
 		RasterizerState? oldRasterizerState = null;
 
-		if (effect.BlendState != null)
+		if (blendState != null)
 		{
 			oldBlendState = device.BlendState;
-			device.BlendState = effect.BlendState;
+			device.BlendState = blendState;
 		}
 
-		if (effect.DepthStencilState != null)
+		if (depthStencilState != null)
 		{
 			oldDepthStencilState = device.DepthStencilState;
-			device.DepthStencilState = effect.DepthStencilState;
+			device.DepthStencilState = depthStencilState;
 		}
 
-		if (effect.RasterizerState != null && !Nrs.Debug.Wireframe)
+		if (rasterizerState != null && !Nrs.Debug.Wireframe)
 		{
 			oldRasterizerState = device.RasterizerState;
-			device.RasterizerState = effect.RasterizerState;
+			device.RasterizerState = rasterizerState;
 		}
 
 		IReadOnlyList<Matrix>? instanceTransforms = item.InstanceTransforms;
@@ -681,12 +685,12 @@ public sealed class Renderer : IDisposable
 			}
 		}
 
-		if (effect.BlendState != null)
+		if (blendState != null)
 		{
 			device.BlendState = oldBlendState!;
 		}
 
-		if (effect.DepthStencilState != null)
+		if (depthStencilState != null)
 		{
 			device.DepthStencilState = oldDepthStencilState!;
 		}

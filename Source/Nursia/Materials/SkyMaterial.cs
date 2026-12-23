@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
 
 namespace Nursia.Materials;
@@ -6,7 +7,7 @@ namespace Nursia.Materials;
 /// <summary>
 /// Material that renders the procedural sky.
 /// </summary>
-public sealed class SkyMaterial : IMaterial
+public sealed class SkyMaterial : BaseMaterial
 {
 	/// <summary>
 	/// Gets or sets the inverse view-projection matrix used to reconstruct view rays.
@@ -57,7 +58,7 @@ public sealed class SkyMaterial : IMaterial
 	/// <exception cref="NotSupportedException">
 	/// <paramref name="variant"/> is not <see cref="EffectVariant.Default"/>.
 	/// </exception>
-	public BaseEffect GetEffect(EffectVariant variant)
+	public override BaseEffect GetEffect(EffectVariant variant)
 	{
 		if (variant != EffectVariant.Default)
 		{
@@ -69,7 +70,7 @@ public sealed class SkyMaterial : IMaterial
 	}
 
 	/// <inheritdoc/>
-	public void Apply(BaseEffect effect)
+	public override void Apply(BaseEffect effect)
 	{
 		ArgumentNullException.ThrowIfNull(effect);
 

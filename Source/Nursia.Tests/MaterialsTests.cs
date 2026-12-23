@@ -27,6 +27,30 @@ public sealed class MaterialsTests
 	}
 
 	[Fact]
+	public void IMaterial_HasOptionalStates()
+	{
+		Assert.Equal(typeof(BlendState), typeof(IMaterial).GetProperty(nameof(IMaterial.BlendState))!.PropertyType);
+		Assert.Equal(
+			typeof(DepthStencilState),
+			typeof(IMaterial).GetProperty(nameof(IMaterial.DepthStencilState))!.PropertyType);
+		Assert.Equal(
+			typeof(RasterizerState),
+			typeof(IMaterial).GetProperty(nameof(IMaterial.RasterizerState))!.PropertyType);
+	}
+
+	[Fact]
+	public void MainMaterials_DeriveFromBaseMaterial()
+	{
+		Assert.True(typeof(BaseMaterial).IsAbstract);
+		Assert.True(typeof(IMaterial).IsAssignableFrom(typeof(BaseMaterial)));
+		Assert.Equal(typeof(BaseMaterial), typeof(BlinnPhongMaterial).BaseType);
+		Assert.Equal(typeof(BaseMaterial), typeof(UnlitMaterial).BaseType);
+		Assert.Equal(typeof(BaseMaterial), typeof(TerrainMaterial).BaseType);
+		Assert.Equal(typeof(BaseMaterial), typeof(WaterMaterial).BaseType);
+		Assert.Equal(typeof(BaseMaterial), typeof(SkyMaterial).BaseType);
+	}
+
+	[Fact]
 	public void MainMaterials_ImplementIMaterial()
 	{
 		Assert.True(typeof(IMaterial).IsAssignableFrom(typeof(BlinnPhongMaterial)));
@@ -46,6 +70,7 @@ public sealed class MaterialsTests
 		Assert.Equal(new Vector4(0.04f, 0.04f, 0.04f, 1f), material.SpecularColor);
 		Assert.Equal(32f, material.SpecularPower);
 		Assert.Null(material.BlendState);
+		Assert.Null(material.DepthStencilState);
 		Assert.Null(material.RasterizerState);
 	}
 
@@ -57,6 +82,7 @@ public sealed class MaterialsTests
 		Assert.Null(material.DiffuseTexture);
 		Assert.Equal(Vector4.One, material.DiffuseColor);
 		Assert.Null(material.BlendState);
+		Assert.Null(material.DepthStencilState);
 		Assert.Null(material.RasterizerState);
 	}
 
@@ -68,6 +94,9 @@ public sealed class MaterialsTests
 		Assert.Null(material.SplatTexture);
 		Assert.NotNull(material.Layers);
 		Assert.Empty(material.Layers);
+		Assert.Null(material.BlendState);
+		Assert.Null(material.DepthStencilState);
+		Assert.Null(material.RasterizerState);
 		Assert.Equal(
 			typeof(IList<TerrainLayer>),
 			typeof(TerrainMaterial).GetProperty(nameof(TerrainMaterial.Layers))!.PropertyType);
@@ -79,6 +108,9 @@ public sealed class MaterialsTests
 		var material = new WaterMaterial();
 
 		Assert.NotNull(material.Settings);
+		Assert.Same(BlendState.NonPremultiplied, material.BlendState);
+		Assert.Null(material.DepthStencilState);
+		Assert.Null(material.RasterizerState);
 		Assert.Equal(0f, material.Time);
 		Assert.Equal(new Vector3(0.62f, 0.78f, 0.92f), material.SkyHorizonColor);
 		Assert.Equal(new Vector3(0.12f, 0.34f, 0.72f), material.SkyZenithColor);
@@ -93,6 +125,9 @@ public sealed class MaterialsTests
 	{
 		var material = new SkyMaterial();
 
+		Assert.Null(material.BlendState);
+		Assert.Null(material.DepthStencilState);
+		Assert.Null(material.RasterizerState);
 		Assert.Equal(Matrix.Identity, material.InverseViewProjection);
 		Assert.Equal(Vector3.Zero, material.CameraPosition);
 		Assert.Equal(Vector3.Normalize(new Vector3(0.5f, 1f, 0.4f)), material.SunDirection);

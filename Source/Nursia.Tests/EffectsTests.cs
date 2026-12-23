@@ -22,11 +22,11 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void BaseEffect_HasOptionalStates()
+	public void BaseEffect_HasNoGraphicsStates()
 	{
-		Assert.Equal(typeof(BlendState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.BlendState))!.PropertyType);
-		Assert.Equal(typeof(DepthStencilState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.DepthStencilState))!.PropertyType);
-		Assert.Equal(typeof(RasterizerState), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RasterizerState))!.PropertyType);
+		Assert.Null(typeof(BaseEffect).GetProperty("BlendState"));
+		Assert.Null(typeof(BaseEffect).GetProperty("DepthStencilState"));
+		Assert.Null(typeof(BaseEffect).GetProperty("RasterizerState"));
 	}
 
 	[Fact]

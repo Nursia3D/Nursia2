@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Nursia.Effects;
 
 /// <summary>
-/// Base class for Nursia effects with optional graphics states and renderer parameter binding.
+/// Base class for Nursia effects with renderer parameter binding and render feature flags.
 /// </summary>
 public abstract class BaseEffect : Effect
 {
@@ -26,21 +26,6 @@ public abstract class BaseEffect : Effect
 	/// Gets the unique identifier of this effect.
 	/// </summary>
 	public int Id { get; }
-
-	/// <summary>
-	/// Gets or sets the optional blend state used when drawing with this effect.
-	/// </summary>
-	public BlendState? BlendState { get; set; }
-
-	/// <summary>
-	/// Gets or sets the optional depth-stencil state used when drawing with this effect.
-	/// </summary>
-	public DepthStencilState? DepthStencilState { get; set; }
-
-	/// <summary>
-	/// Gets or sets the optional rasterizer state used when drawing with this effect.
-	/// </summary>
-	public RasterizerState? RasterizerState { get; set; }
 
 	/// <summary>
 	/// Gets the shader variant loaded by this effect.

@@ -8,7 +8,7 @@ namespace Nursia.Materials;
 /// <summary>
 /// Material that renders terrain with blended paint layers.
 /// </summary>
-public sealed class TerrainMaterial : IMaterial
+public sealed class TerrainMaterial : BaseMaterial
 {
 	/// <summary>
 	/// Gets or sets the splat texture whose RGBA channels determine the paint layer weights.
@@ -28,7 +28,7 @@ public sealed class TerrainMaterial : IMaterial
 	/// <exception cref="NotSupportedException">
 	/// <paramref name="variant"/> is not <see cref="EffectVariant.Default"/>.
 	/// </exception>
-	public BaseEffect GetEffect(EffectVariant variant)
+	public override BaseEffect GetEffect(EffectVariant variant)
 	{
 		if (variant != EffectVariant.Default)
 		{
@@ -44,7 +44,7 @@ public sealed class TerrainMaterial : IMaterial
 	/// More than <see cref="TerrainEffect.MaxLayers"/> layers are configured, or a layer is
 	/// <see langword="null"/>.
 	/// </exception>
-	public void Apply(BaseEffect effect)
+	public override void Apply(BaseEffect effect)
 	{
 		ArgumentNullException.ThrowIfNull(effect);
 

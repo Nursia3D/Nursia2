@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Nursia.Effects;
 using Nursia.SceneGraph.Water;
 
@@ -7,9 +8,17 @@ namespace Nursia.Materials;
 /// <summary>
 /// Material that renders animated water surfaces.
 /// </summary>
-public sealed class WaterMaterial : IMaterial
+public sealed class WaterMaterial : BaseMaterial
 {
 	private WaterSettings _settings = new();
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="WaterMaterial"/> class.
+	/// </summary>
+	public WaterMaterial()
+	{
+		BlendState = BlendState.NonPremultiplied;
+	}
 
 	/// <summary>
 	/// Gets or sets the water appearance settings.
@@ -61,7 +70,7 @@ public sealed class WaterMaterial : IMaterial
 	/// <exception cref="NotSupportedException">
 	/// <paramref name="variant"/> is not <see cref="EffectVariant.Default"/>.
 	/// </exception>
-	public BaseEffect GetEffect(EffectVariant variant)
+	public override BaseEffect GetEffect(EffectVariant variant)
 	{
 		if (variant != EffectVariant.Default)
 		{
@@ -73,7 +82,7 @@ public sealed class WaterMaterial : IMaterial
 	}
 
 	/// <inheritdoc/>
-	public void Apply(BaseEffect effect)
+	public override void Apply(BaseEffect effect)
 	{
 		ArgumentNullException.ThrowIfNull(effect);
 

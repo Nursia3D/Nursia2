@@ -77,8 +77,8 @@ passes) and sorts its queued draws in place, without allocations, by `Effect.Id`
 `SetEffectParameters(EffectParameters)` only when the effect id changes, sets the pass's screen
 and depth buffers, calls `SetInstanceParameters(InstanceParameters)` with the draw's `World` and
 `SkinTransforms` before every draw, and calls `IMaterial.Apply(Effect)` for each visual
-draw. Optional `BlendState`, `DepthStencilState`, and `RasterizerState` values from a `BaseEffect`
-override the frame's default states for the draw and are restored afterward.
+draw. Non-null material `BlendState`, `DepthStencilState`, and `RasterizerState` values override
+the frame's default states for the draw and are restored afterward.
 
 The frame must be ended even if drawing throws:
 
@@ -115,7 +115,7 @@ Lighting, fog, and effect-level parameters are supplied by `RenderEnvironment` a
 ## Debug rendering
 
 - `Nrs.Debug.Wireframe` switches the frame's default rasterizer state to wireframe fill mode.
-  When enabled, effect-provided `RasterizerState` values are ignored so wireframe mode cannot be
+  When enabled, material-provided `RasterizerState` values are ignored so wireframe mode cannot be
   overridden.
 - `Nrs.Debug.ShowBoundingSpheres` draws the transformed bounding sphere of each rendered mesh
   part using a yellow line sphere. For instanced draws, a sphere is drawn for every visible

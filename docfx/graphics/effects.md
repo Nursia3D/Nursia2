@@ -12,43 +12,47 @@ effect for the required `EffectVariant`. It passes effect-level `EffectParameter
 
 | Member | Description |
 | --- | --- |
+| `BlendState? BlendState` | Optional blend state applied during visual draws |
+| `DepthStencilState? DepthStencilState` | Optional depth-stencil state applied during visual draws |
+| `RasterizerState? RasterizerState` | Optional rasterizer state applied during visual draws |
 | `BaseEffect GetEffect(EffectVariant variant)` | Returns the effect for the requested shader variant |
 | `void Apply(BaseEffect effect)` | Applies material-level parameters such as `DiffuseColor` to the effect |
 
-Materials are lightweight parameter holders without their own GPU resources. `GetEffect` returns a
+Material classes derive from `Nursia.Materials.BaseMaterial`, which implements the optional
+`BlendState`, `DepthStencilState`, and `RasterizerState` properties. They are lightweight
+parameter holders without their own GPU resources. `GetEffect` returns a
 shared effect per variant from an internal cache; renderer depth effects use the same cache, and
 the cache is released when `Nrs.Game` changes, so many materials and draws reuse one effect and
 every draw applies its material-level parameters through `Apply`. The
 renderer resolves the visual effect with `GetEffect(variant)` before each visual pass, sorts
 queued draws by `Effect.Id`, calls `SetEffectParameters` when the active effect changes,
 calls `SetInstanceParameters` for each draw, and calls `IMaterial.Apply(effect)` for each visual
-draw. Depth passes use the renderer's depth effects instead of material effects and skip `Apply`.
+draw. Non-null material `BlendState`, `DepthStencilState`, and `RasterizerState` values override
+the frame defaults for that visual draw and are restored afterward. Depth passes use the
+renderer's depth effects instead of material effects and skip `Apply` and material states.
 
 | Material | Effect | Material-level parameters |
 | --- | --- | --- |
-| `BlinnPhongMaterial` | `BlinnPhongEffect` for all variants | `DiffuseColor`, `DiffuseTexture`, `SpecularColor`, `SpecularPower`, `BlendState`, `RasterizerState` |
-| `UnlitMaterial` | `UnlitEffect` for all variants | `DiffuseColor`, `DiffuseTexture`, `BlendState`, `RasterizerState` |
+| `BlinnPhongMaterial` | `BlinnPhongEffect` for all variants | `DiffuseColor`, `DiffuseTexture`, `SpecularColor`, `SpecularPower` |
+| `UnlitMaterial` | `UnlitEffect` for all variants | `DiffuseColor`, `DiffuseTexture` |
 | `TerrainMaterial` | `TerrainEffect` (`Default` only) | `SplatTexture`, `Layers` |
 | `WaterMaterial` | `WaterEffect` (`Default` only) | `Settings`, `Time`, sky colors, clip planes, `EdgeFactor` |
 | `SkyMaterial` | `SkyEffect` (`Default` only) | Sky colors, sun, camera, and atmosphere parameters |
 
+All materials also expose optional `BlendState`, `DepthStencilState`, and `RasterizerState`
+properties.
+
 ## BaseEffect
 
-`Nursia.Effects.BaseEffect` is the abstract base class for Nursia effects. It adds graphics state
-properties and render feature flags:
+`Nursia.Effects.BaseEffect` is the abstract base class for Nursia effects. It adds render
+parameter binding methods and render feature flags:
 
 | Property | Description |
 | --- | --- |
 | `int Id` | Auto-incrementing unique identifier assigned when the effect is created |
-| `BlendState? BlendState` | Optional blend state |
-| `DepthStencilState? DepthStencilState` | Optional depth-stencil state |
-| `RasterizerState? RasterizerState` | Optional rasterizer state |
 | `EffectVariant Variant` | Shader variant loaded by the effect (`Default`, `Skinned`, or `Instanced`) |
 | `bool RequiresScreenBuffer` | Whether the effect renders after the opaque scene with the scene color copy |
 | `bool RequiresDepthBuffer` | Whether the effect requires the scene depth buffer |
-
-`Renderer` applies a non-null graphics state for the draw and restores the previous state
-afterward.
 
 ### Parameter methods
 
