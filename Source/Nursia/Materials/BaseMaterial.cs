@@ -9,6 +9,9 @@ namespace Nursia.Materials;
 public abstract class BaseMaterial : IMaterial
 {
 	/// <inheritdoc/>
+	public abstract MaterialFlags Flags { get; }
+
+	/// <inheritdoc/>
 	public BlendState? BlendState { get; set; }
 
 	/// <inheritdoc/>

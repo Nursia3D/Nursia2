@@ -107,11 +107,11 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void BaseEffect_HasVariantAndBufferFlags()
+	public void BaseEffect_HasVariantAndNoBufferFlags()
 	{
 		Assert.Equal(typeof(EffectVariant), typeof(BaseEffect).GetProperty(nameof(BaseEffect.Variant))!.PropertyType);
-		Assert.Equal(typeof(bool), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RequiresScreenBuffer))!.PropertyType);
-		Assert.Equal(typeof(bool), typeof(BaseEffect).GetProperty(nameof(BaseEffect.RequiresDepthBuffer))!.PropertyType);
+		Assert.Null(typeof(BaseEffect).GetProperty("RequiresScreenBuffer"));
+		Assert.Null(typeof(BaseEffect).GetProperty("RequiresDepthBuffer"));
 	}
 
 	[Fact]
@@ -280,7 +280,7 @@ public sealed class EffectsTests
 	}
 
 	[Fact]
-	public void WaterEffect_ExposesPropertiesAndBufferRequirements()
+	public void WaterEffect_ExposesProperties()
 	{
 		Assert.Equal(typeof(Matrix), typeof(WaterEffect).GetProperty(nameof(WaterEffect.World))!.PropertyType);
 		Assert.Equal(typeof(Vector3), typeof(WaterEffect).GetProperty(nameof(WaterEffect.CameraPosition))!.PropertyType);
@@ -294,8 +294,6 @@ public sealed class EffectsTests
 		Assert.Equal(typeof(float), typeof(WaterEffect).GetProperty(nameof(WaterEffect.FarPlane))!.PropertyType);
 		Assert.Equal(typeof(Texture2D), typeof(WaterEffect).GetProperty(nameof(WaterEffect.ScreenBuffer))!.PropertyType);
 		Assert.Equal(typeof(Texture2D), typeof(WaterEffect).GetProperty(nameof(WaterEffect.DepthBuffer))!.PropertyType);
-		Assert.NotNull(typeof(WaterEffect).GetProperty(nameof(WaterEffect.RequiresScreenBuffer)));
-		Assert.NotNull(typeof(WaterEffect).GetProperty(nameof(WaterEffect.RequiresDepthBuffer)));
 	}
 
 	[Fact]

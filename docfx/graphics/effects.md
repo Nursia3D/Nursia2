@@ -12,14 +12,15 @@ effect for the required `EffectVariant`. It passes effect-level `EffectParameter
 
 | Member | Description |
 | --- | --- |
+| `MaterialFlags Flags` | Read-only renderer buffer requirements (`None`, `RequiresDepthBuffer`, `RequiresScreenBuffer`) |
 | `BlendState? BlendState` | Optional blend state applied during visual draws |
 | `DepthStencilState? DepthStencilState` | Optional depth-stencil state applied during visual draws |
 | `RasterizerState? RasterizerState` | Optional rasterizer state applied during visual draws |
 | `BaseEffect GetEffect(EffectVariant variant)` | Returns the effect for the requested shader variant |
 | `void Apply(BaseEffect effect)` | Applies material-level parameters such as `DiffuseColor` to the effect |
 
-Material classes derive from `Nursia.Materials.BaseMaterial`, which implements the optional
-`BlendState`, `DepthStencilState`, and `RasterizerState` properties. They are lightweight
+Material classes derive from `Nursia.Materials.BaseMaterial`, which declares abstract `Flags` and
+implements `BlendState`, `DepthStencilState`, and `RasterizerState`. They are lightweight
 parameter holders without their own GPU resources. `GetEffect` returns a
 shared effect per variant from an internal cache; renderer depth effects use the same cache, and
 the cache is released when `Nrs.Game` changes, so many materials and draws reuse one effect and
@@ -44,15 +45,13 @@ properties.
 
 ## BaseEffect
 
-`Nursia.Effects.BaseEffect` is the abstract base class for Nursia effects. It adds render
-parameter binding methods and render feature flags:
+`Nursia.Effects.BaseEffect` is the abstract base class for Nursia effects. It adds renderer
+parameter binding methods and shader variant metadata:
 
 | Property | Description |
 | --- | --- |
 | `int Id` | Auto-incrementing unique identifier assigned when the effect is created |
 | `EffectVariant Variant` | Shader variant loaded by the effect (`Default`, `Skinned`, or `Instanced`) |
-| `bool RequiresScreenBuffer` | Whether the effect renders after the opaque scene with the scene color copy |
-| `bool RequiresDepthBuffer` | Whether the effect requires the scene depth buffer |
 
 ### Parameter methods
 
@@ -114,11 +113,10 @@ matrix.
 
 ## Screen and depth buffers
 
-Effects returned by materials that set `BaseEffect.RequiresScreenBuffer` are queued in the
-screen-buffer list and rendered after the opaque scene has been rendered and copied. Effects that
-set `BaseEffect.RequiresDepthBuffer` cause the renderer to produce the opaque scene depth pass.
-Both textures are supplied through `EffectParameters.ScreenBuffer` and
-`EffectParameters.DepthBuffer`.
+Materials whose `Flags` include `RequiresScreenBuffer` are queued in the screen-buffer list and
+rendered after the opaque scene has been rendered and copied. Materials whose `Flags` include
+`RequiresDepthBuffer` cause the renderer to produce the opaque scene depth pass. Both textures
+are supplied through `EffectParameters.ScreenBuffer` and `EffectParameters.DepthBuffer`.
 
 ## EffectVariant
 
@@ -237,9 +235,10 @@ effect:
 
 `Nursia.Effects.WaterEffect` renders water with animated normal-map ripple normals, Schlick
 Fresnel sky reflection, sun specular highlighting, depth-based shoreline alpha, murkiness, and
-screen-map refraction. It sets `RequiresScreenBuffer` and `RequiresDepthBuffer`, reading
-effect-level values (including screen/depth buffers) from `EffectParameters` and the world
-transform from `InstanceParameters`.
+screen-map refraction. Its material sets `MaterialFlags.RequiresScreenBuffer` and
+`MaterialFlags.RequiresDepthBuffer`. `WaterEffect` reads effect-level values (including
+screen/depth buffers) from `EffectParameters` and the world transform from
+`InstanceParameters`.
 
 `WaterMaterial` wraps `WaterEffect` and is configured by `WaterNode` from the node's
 `WaterSettings`, animation `Time`, camera near/far planes, and the frame's sky colors.

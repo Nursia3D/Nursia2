@@ -167,8 +167,7 @@ public sealed class Renderer : IDisposable
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
 	/// A renderer frame is not open, the skinning configuration does not match the mesh part,
-	/// the material does not provide a matching effect, or the mesh requires more than
-	/// <see cref="Nrs.Constants.MaximumBones"/> bone transforms.
+	/// or the mesh requires more than <see cref="Nrs.Constants.MaximumBones"/> bone transforms.
 	/// </exception>
 	public void EnqueuePart(
 		DrModelMeshPart part,
@@ -225,9 +224,8 @@ public sealed class Renderer : IDisposable
 			return;
 		}
 
-		BaseEffect effect = DrawItemList.GetMaterialEffect(material, variant);
-		var item = new DrawItem(part, world, material, variant, effect, sphere, skinTransforms, null);
-		if (effect.RequiresScreenBuffer)
+		var item = new DrawItem(part, world, material, variant, null, sphere, skinTransforms, null);
+		if ((material.Flags & MaterialFlags.RequiresScreenBuffer) != 0)
 		{
 			_screenItems.Add(item);
 		}
@@ -252,8 +250,7 @@ public sealed class Renderer : IDisposable
 	/// <paramref name="part"/> is skinned.
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
-	/// A renderer frame is not open, or <paramref name="material"/> does not provide an effect
-	/// created for instanced meshes.
+	/// A renderer frame is not open.
 	/// </exception>
 	public void EnqueueInstancedPart(
 		DrModelMeshPart part,
@@ -304,17 +301,16 @@ public sealed class Renderer : IDisposable
 			return;
 		}
 
-		BaseEffect effect = DrawItemList.GetMaterialEffect(material, EffectVariant.Instanced);
 		var item = new DrawItem(
 			part,
 			world,
 			material,
 			EffectVariant.Instanced,
-			effect,
+			null,
 			unionSphere,
 			null,
 			instanceTransforms);
-		if (effect.RequiresScreenBuffer)
+		if ((material.Flags & MaterialFlags.RequiresScreenBuffer) != 0)
 		{
 			_screenItems.Add(item);
 		}
@@ -458,7 +454,7 @@ public sealed class Renderer : IDisposable
 	{
 		foreach (DrawItem item in _opaqueItems)
 		{
-			if (item.Material.GetEffect(item.Variant).RequiresDepthBuffer)
+			if ((item.Material.Flags & MaterialFlags.RequiresDepthBuffer) != 0)
 			{
 				return true;
 			}
@@ -466,7 +462,7 @@ public sealed class Renderer : IDisposable
 
 		foreach (DrawItem item in _screenItems)
 		{
-			if (item.Material.GetEffect(item.Variant).RequiresDepthBuffer)
+			if ((item.Material.Flags & MaterialFlags.RequiresDepthBuffer) != 0)
 			{
 				return true;
 			}
@@ -554,7 +550,7 @@ public sealed class Renderer : IDisposable
 		int currentEffectId = -1;
 		foreach (DrawItem item in items)
 		{
-			BaseEffect effect = item.Effect;
+			BaseEffect effect = item.Effect!;
 			if (effect.Id != currentEffectId)
 			{
 				effect.SetEffectParameters(_effectParameters);
@@ -577,7 +573,7 @@ public sealed class Renderer : IDisposable
 	private void RenderItem(DrawItem item, bool applyMaterial)
 	{
 		DrModelMeshPart part = item.Part;
-		BaseEffect effect = item.Effect;
+		BaseEffect effect = item.Effect!;
 		bool isLine = part.PrimitiveType is PrimitiveType.LineList or PrimitiveType.LineStrip;
 		GraphicsDevice device = Nrs.GraphicsDevice;
 

@@ -9,6 +9,9 @@ namespace Nursia.Materials;
 /// </summary>
 public sealed class BlinnPhongMaterial : BaseMaterial
 {
+	/// <inheritdoc/>
+	public override MaterialFlags Flags => MaterialFlags.None;
+
 	/// <summary>
 	/// Gets or sets the diffuse texture of the rendered geometry. When
 	/// <see langword="null"/>, a white texture is used.

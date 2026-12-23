@@ -44,7 +44,7 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
 2. `Clear(color)` clears the color and depth buffers.
 3. `EnqueuePart(part, world, material)` culls the mesh part against the camera frustum using
    `part.BoundingSphere` transformed by `world` and queues the visible draw. Draws whose
-   material effect sets `RequiresScreenBuffer` go to the secondary screen-buffer list; all other
+   material sets `MaterialFlags.RequiresScreenBuffer` go to the secondary screen-buffer list; all other
    draws go to the opaque list. Culled parts are skipped without affecting `Statistics`. The
    overload `EnqueuePart(part, world, material, skinTransforms)` supplies bone transforms for
    skinned parts; skinned parts require a non-empty transform array of at most
@@ -60,8 +60,8 @@ The sun direction is the opposite of `LightDirection`, and the sun color is `Lig
    automatically when `RenderEnvironment.SkyEnabled` is true. If the screen-buffer list is
    empty and FXAA is disabled, the sky and opaque list render directly to the current target.
    Otherwise `End()`:
-   - renders a depth pass for the opaque list when any queued effect sets
-     `RequiresDepthBuffer`;
+   - renders a depth pass for the opaque list when any queued material sets
+     `MaterialFlags.RequiresDepthBuffer`;
    - renders the sky and opaque list into an offscreen color target;
    - copies the opaque color into the screen map and renders the screen-buffer list into the
      preserved target with depth testing, passing `ScreenBuffer` and `DepthBuffer` through
@@ -97,8 +97,8 @@ finally
 
 Scenes without screen-buffer effects render directly to the current target only when FXAA is
 disabled; the offscreen pipeline is used when the screen-buffer list is non-empty or
-`Nrs.GraphicsSettings.FxaaEnabled` is true. A depth buffer is only created when a queued effect
-sets `RequiresDepthBuffer`. The depth pass uses `Depth_SKINNED.efb` for skinned parts,
+`Nrs.GraphicsSettings.FxaaEnabled` is true. A depth buffer is only created when a queued material
+sets `MaterialFlags.RequiresDepthBuffer`. The depth pass uses `Depth_SKINNED.efb` for skinned parts,
 `Depth_INSTANCED.efb` for instanced parts, and `Depth.efb` for static parts.
 
 Instanced draws upload transposed instance matrices to a renderer-owned dynamic vertex buffer

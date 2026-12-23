@@ -10,6 +10,9 @@ namespace Nursia.Materials;
 /// </summary>
 public sealed class TerrainMaterial : BaseMaterial
 {
+	/// <inheritdoc/>
+	public override MaterialFlags Flags => MaterialFlags.None;
+
 	/// <summary>
 	/// Gets or sets the splat texture whose RGBA channels determine the paint layer weights.
 	/// When <see langword="null"/>, a white texture is used.

@@ -10,7 +10,7 @@ internal readonly record struct DrawItem(
 	Matrix World,
 	IMaterial Material,
 	EffectVariant Variant,
-	BaseEffect Effect,
+	BaseEffect? Effect,
 	BoundingSphere Sphere,
 	Matrix[]? SkinTransforms,
 	IReadOnlyList<Matrix>? InstanceTransforms);

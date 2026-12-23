@@ -15,7 +15,7 @@ internal sealed class DrawItemList
 
 		public int Compare(DrawItem x, DrawItem y)
 		{
-			return x.Effect.Id.CompareTo(y.Effect.Id);
+			return x.Effect!.Id.CompareTo(y.Effect!.Id);
 		}
 	}
 
@@ -23,7 +23,7 @@ internal sealed class DrawItemList
 
 	public int Count => _items.Count;
 
-	public static BaseEffect GetMaterialEffect(IMaterial material, EffectVariant variant)
+	private static BaseEffect GetMaterialEffect(IMaterial material, EffectVariant variant)
 	{
 		BaseEffect effect = material.GetEffect(variant);
 		if (effect is null)

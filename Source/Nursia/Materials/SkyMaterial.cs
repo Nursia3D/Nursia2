@@ -9,6 +9,9 @@ namespace Nursia.Materials;
 /// </summary>
 public sealed class SkyMaterial : BaseMaterial
 {
+	/// <inheritdoc/>
+	public override MaterialFlags Flags => MaterialFlags.None;
+
 	/// <summary>
 	/// Gets or sets the inverse view-projection matrix used to reconstruct view rays.
 	/// </summary>

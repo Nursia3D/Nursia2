@@ -33,17 +33,6 @@ public abstract class BaseEffect : Effect
 	public EffectVariant Variant { get; protected set; } = EffectVariant.Default;
 
 	/// <summary>
-	/// Gets whether the effect requires the opaque scene color copy and renders after the
-	/// opaque scene.
-	/// </summary>
-	public bool RequiresScreenBuffer { get; protected set; }
-
-	/// <summary>
-	/// Gets whether the effect requires the scene depth buffer.
-	/// </summary>
-	public bool RequiresDepthBuffer { get; protected set; }
-
-	/// <summary>
 	/// Applies effect-level renderer parameters used by this effect for a pass.
 	/// </summary>
 	/// <param name="parameters">The effect-level parameters for the current pass.</param>

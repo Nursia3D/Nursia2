@@ -9,6 +9,11 @@ namespace Nursia.Materials;
 public interface IMaterial
 {
 	/// <summary>
+	/// Gets the renderer buffer requirements declared by this material.
+	/// </summary>
+	MaterialFlags Flags { get; }
+
+	/// <summary>
 	/// Gets or sets the optional blend state used when drawing with this material.
 	/// </summary>
 	BlendState? BlendState { get; set; }

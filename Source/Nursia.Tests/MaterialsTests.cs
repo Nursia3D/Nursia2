@@ -27,8 +27,12 @@ public sealed class MaterialsTests
 	}
 
 	[Fact]
-	public void IMaterial_HasOptionalStates()
+	public void IMaterial_HasFlagsAndOptionalStates()
 	{
+		PropertyInfo? flags = typeof(IMaterial).GetProperty(nameof(IMaterial.Flags));
+		Assert.NotNull(flags);
+		Assert.Equal(typeof(MaterialFlags), flags!.PropertyType);
+		Assert.False(flags.CanWrite);
 		Assert.Equal(typeof(BlendState), typeof(IMaterial).GetProperty(nameof(IMaterial.BlendState))!.PropertyType);
 		Assert.Equal(
 			typeof(DepthStencilState),
@@ -39,10 +43,25 @@ public sealed class MaterialsTests
 	}
 
 	[Fact]
+	public void MaterialFlags_HasExpectedValues()
+	{
+		Assert.True(typeof(MaterialFlags).IsDefined(typeof(FlagsAttribute), false));
+		Assert.Equal(
+			new[] { MaterialFlags.None, MaterialFlags.RequiresDepthBuffer, MaterialFlags.RequiresScreenBuffer },
+			Enum.GetValues<MaterialFlags>());
+		Assert.Equal(0, (int)MaterialFlags.None);
+		Assert.Equal(
+			MaterialFlags.RequiresDepthBuffer | MaterialFlags.RequiresScreenBuffer,
+			MaterialFlags.RequiresScreenBuffer | MaterialFlags.RequiresDepthBuffer);
+	}
+
+	[Fact]
 	public void MainMaterials_DeriveFromBaseMaterial()
 	{
 		Assert.True(typeof(BaseMaterial).IsAbstract);
 		Assert.True(typeof(IMaterial).IsAssignableFrom(typeof(BaseMaterial)));
+		Assert.True(typeof(BaseMaterial).GetProperty(nameof(BaseMaterial.Flags))!.GetMethod!.IsAbstract);
+		Assert.Null(typeof(BaseMaterial).GetProperty(nameof(BaseMaterial.Flags))!.SetMethod);
 		Assert.Equal(typeof(BaseMaterial), typeof(BlinnPhongMaterial).BaseType);
 		Assert.Equal(typeof(BaseMaterial), typeof(UnlitMaterial).BaseType);
 		Assert.Equal(typeof(BaseMaterial), typeof(TerrainMaterial).BaseType);
@@ -69,6 +88,7 @@ public sealed class MaterialsTests
 		Assert.Equal(Vector4.One, material.DiffuseColor);
 		Assert.Equal(new Vector4(0.04f, 0.04f, 0.04f, 1f), material.SpecularColor);
 		Assert.Equal(32f, material.SpecularPower);
+		Assert.Equal(MaterialFlags.None, material.Flags);
 		Assert.Null(material.BlendState);
 		Assert.Null(material.DepthStencilState);
 		Assert.Null(material.RasterizerState);
@@ -81,6 +101,7 @@ public sealed class MaterialsTests
 
 		Assert.Null(material.DiffuseTexture);
 		Assert.Equal(Vector4.One, material.DiffuseColor);
+		Assert.Equal(MaterialFlags.None, material.Flags);
 		Assert.Null(material.BlendState);
 		Assert.Null(material.DepthStencilState);
 		Assert.Null(material.RasterizerState);
@@ -94,6 +115,7 @@ public sealed class MaterialsTests
 		Assert.Null(material.SplatTexture);
 		Assert.NotNull(material.Layers);
 		Assert.Empty(material.Layers);
+		Assert.Equal(MaterialFlags.None, material.Flags);
 		Assert.Null(material.BlendState);
 		Assert.Null(material.DepthStencilState);
 		Assert.Null(material.RasterizerState);
@@ -109,6 +131,9 @@ public sealed class MaterialsTests
 
 		Assert.NotNull(material.Settings);
 		Assert.Same(BlendState.NonPremultiplied, material.BlendState);
+		Assert.Equal(
+			MaterialFlags.RequiresScreenBuffer | MaterialFlags.RequiresDepthBuffer,
+			material.Flags);
 		Assert.Null(material.DepthStencilState);
 		Assert.Null(material.RasterizerState);
 		Assert.Equal(0f, material.Time);
@@ -125,6 +150,7 @@ public sealed class MaterialsTests
 	{
 		var material = new SkyMaterial();
 
+		Assert.Equal(MaterialFlags.None, material.Flags);
 		Assert.Null(material.BlendState);
 		Assert.Null(material.DepthStencilState);
 		Assert.Null(material.RasterizerState);

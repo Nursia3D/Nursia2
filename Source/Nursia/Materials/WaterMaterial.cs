@@ -12,6 +12,10 @@ public sealed class WaterMaterial : BaseMaterial
 {
 	private WaterSettings _settings = new();
 
+	/// <inheritdoc/>
+	public override MaterialFlags Flags =>
+		MaterialFlags.RequiresScreenBuffer | MaterialFlags.RequiresDepthBuffer;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WaterMaterial"/> class.
 	/// </summary>
