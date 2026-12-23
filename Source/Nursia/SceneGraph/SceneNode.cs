@@ -31,6 +31,11 @@ public class SceneNode
 	public SceneNodeFlags Flags { get; set; } = SceneNodeFlags.None;
 
 	/// <summary>
+	/// Gets or sets the user-defined data associated with this node.
+	/// </summary>
+	public object? Tag { get; set; }
+
+	/// <summary>
 	/// Gets the child nodes.
 	/// </summary>
 	public IReadOnlyList<SceneNode> Children => _children;

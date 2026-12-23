@@ -100,6 +100,17 @@ public sealed class SceneNodeTests
 	}
 
 	[Fact]
+	public void Tag_DefaultsToNullAndCanBeSet()
+	{
+		var node = new SceneNode();
+		Assert.Null(node.Tag);
+
+		object tag = new();
+		node.Tag = tag;
+		Assert.Same(tag, node.Tag);
+	}
+
+	[Fact]
 	public void GlobalTransform_ForRoot_EqualsLocalTransform()
 	{
 		var node = new SceneNode { LocalTransform = Matrix.CreateTranslation(1f, 2f, 3f) };

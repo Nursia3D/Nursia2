@@ -25,6 +25,10 @@ adding the node would create a cycle.
 `LocalTransform * Parent.GlobalTransform`. It is cached and invalidated when a transform changes
 or the hierarchy changes.
 
+## Metadata
+
+`Tag` stores optional user-defined data associated with the node and defaults to `null`.
+
 ## Rendering
 
 `Render(Renderer)` is virtual. The base implementation renders all children. `MeshNodeBase`
